@@ -27,7 +27,9 @@ Unit and widget evidence in [foundation tests](test/foundation_test.dart) and [w
 
 **Backend-only scope.** T1 remains pending by request. T2 passed clean install, build, lint, formatting, four unit tests and three HTTP end-to-end tests including the generated OpenAPI contract. npm audit reported zero vulnerabilities.
 
-T3 passed Prisma validation, a read-only runtime query and a migration rehearsal using separate roles on disposable PostgreSQL 17. The isolated probe applied once across two runs. Missing migration configuration failed without runtime fallback. Invalid runtime credentials produced a sanitized error. No migration SQL was added to the project. Neon was not contacted.
+T3 passed Prisma validation, a read-only runtime query and a migration rehearsal using separate roles on disposable PostgreSQL 17. The isolated probe applied once across two runs. Missing migration configuration failed without runtime fallback. Invalid runtime credentials produced a sanitized error. No migration SQL was added to the project. The initial migration rehearsal used local PostgreSQL only.
+
+**v0.1.1 database follow-up.** Verified the configured Neon development database through Prisma 7.10.1 with a pooled runtime SELECT 1 and a direct Prisma CLI SELECT 1. Both passed. The running backend returned 200 on two readiness checks and 200 on liveness before and after. SIGTERM completed with exit code 0. No migrations or writes ran on Neon. All 11 tests passed, including unavailable database 503, recovery, liveness isolation, shared concurrent probes, shutdown and rejection of pooled migration settings. Build, lint, type checks, formatting, Prisma validation and OpenAPI regeneration passed. See the [migration and Cloud SQL guide](backend/README.md).
 
 **T4 in progress.** Docker image built and ran as non-root on PORT 9187. Health, production Swagger denial, sanitized request logs, a container database check and graceful SIGTERM exit passed. Flutter REST integration, Android offline checks and APK review remain outstanding. See [backend setup](backend/README.md).
 

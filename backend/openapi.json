@@ -34,6 +34,69 @@
           "health"
         ]
       }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "getReadinessV1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 503
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "UNAVAILABLE"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Service Unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check database readiness",
+        "tags": [
+          "health"
+        ]
+      }
     }
   },
   "info": {

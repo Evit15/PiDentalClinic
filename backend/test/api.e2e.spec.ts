@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import { IsString } from 'class-validator';
 import { createApp, contract } from '../src/app.js';
 import { readEnvironment } from '../src/common/environment.js';
+import { Database } from '../src/database/database.js';
 import { configureHttp } from '../src/common/http.js';
 
 test('production health matches OpenAPI with unreachable DB and no public docs', async (t) => {
@@ -23,10 +24,21 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
     document,
     JSON.parse(await readFile('openapi.json', 'utf8')),
   );
-  assert.deepEqual(Object.keys(document.paths), ['/api/v1/health']);
+  assert.deepEqual(Object.keys(document.paths), [
+    '/api/v1/health',
+    '/api/v1/health/ready',
+  ]);
   const response = await fetch(url + '/api/v1/health');
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ok' });
+  const unavailable = await fetch(url + '/api/v1/health/ready');
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), {
+    statusCode: 503,
+    code: 'UNAVAILABLE',
+    message: 'Service Unavailable',
+  });
+  assert.equal((await fetch(url + '/api/v1/health')).status, 200);
   for (const path of [
     '/health',
     '/api/v2/health',
@@ -52,6 +64,27 @@ test('development Swagger UI and JSON describe the versioned route', async (t) =
   assert.equal((await fetch(url + '/api/docs')).status, 200);
   const result = await fetch(url + '/api/docs-json');
   assert.deepEqual(await result.json(), contract(app));
+});
+
+test('readiness recovers without restarting and liveness never queries the database', async (t) => {
+  const app = await createApp(readEnvironment({ NODE_ENV: 'test' }));
+  t.after(() => app.close());
+  await app.listen(0, '127.0.0.1');
+  const base = (await app.getUrl()) + '/api/v1/health';
+  assert.equal((await fetch(base + '/ready')).status, 503);
+  const probe = t.mock.method(app.get(Database), 'check', async () => {});
+  probe.mock.mockImplementationOnce(async () => {
+    throw new Error('private-fixture');
+  });
+  const failed = await fetch(base + '/ready');
+  assert.equal(failed.status, 503);
+  assert.doesNotMatch(await failed.text(), /private-fixture/);
+  assert.equal((await fetch(base)).status, 200);
+  const ready = await fetch(base + '/ready');
+  assert.equal(ready.status, 200);
+  assert.equal(ready.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await ready.json(), { status: 'ready' });
+  assert.equal(probe.mock.callCount(), 2);
 });
 
 // Test-only routes exercise the production pipeline without adding domain APIs.

@@ -1,3 +1,26 @@
+import { config } from 'dotenv';
+
+export function runtimeSettings() {
+  const local: NodeJS.ProcessEnv = {};
+  config({ quiet: true, processEnv: local });
+  return readEnvironment({
+    NODE_ENV: process.env.NODE_ENV ?? local.NODE_ENV,
+    PORT: process.env.PORT ?? local.PORT,
+    DATABASE_URL: process.env.DATABASE_URL ?? local.DATABASE_URL,
+  });
+}
+
+export function migrationUrl(value: string) {
+  const url = new URL(postgresUrl(value, 'MIGRATION_DATABASE_URL'));
+  if (
+    url.hostname.split('.')[0].endsWith('-pooler') ||
+    url.searchParams.get('pgbouncer') === 'true'
+  ) {
+    throw new Error('MIGRATION_DATABASE_URL requires a direct connection');
+  }
+  return value;
+}
+
 export function postgresUrl(value: string, name: string): string {
   if (URL.canParse(value)) {
     const parsed = new URL(value);

@@ -32,7 +32,7 @@ npm run build
 npm start
 ```
 
-Check [health](http://localhost:8080/api/v1/health) and [development Swagger](http://localhost:8080/api/docs). See the [backend guide](backend/README.md) for PostgreSQL, testing and Docker. Flutter integration remains pending.
+Check [health](http://localhost:8080/api/v1/health), [database readiness](http://localhost:8080/api/v1/health/ready) and [development Swagger](http://localhost:8080/api/docs). See the [backend guide](backend/README.md) for PostgreSQL, testing and Docker. Flutter integration remains pending.
 
 ## Current v0.1 layout
 

@@ -59,6 +59,7 @@ Use versioned paths under `/api/v1`. Generate the OpenAPI document from NestJS c
 | Contract | Behavior |
 | --- | --- |
 | GET /api/v1/health | Minimal public liveness status only. No user, environment, connectivity or database details |
+| GET /api/v1/health/ready | Read-only PostgreSQL check through the runtime pool. Return 200 ready or a sanitized 503 without connection details |
 | POST /api/v1/account/bootstrap | From v0.2.0, verify the token and ensure one internal account for the caller. Safe to retry. No client-selected account or privileges |
 | GET /api/v1/me | From v0.2.0, verified caller's internal identity. Add authorized clinic context and roles in v0.3 |
 | Feature operations | Later releases define validated inputs, permitted output fields, bearer requirements and applicable error cases before shipping |

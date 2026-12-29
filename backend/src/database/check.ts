@@ -1,10 +1,8 @@
-import { config } from 'dotenv';
-import { readEnvironment } from '../common/environment.js';
+import { runtimeSettings } from '../common/environment.js';
 import { Database } from './database.js';
 
 async function check() {
-  config({ quiet: true });
-  const db = new Database(readEnvironment(process.env).databaseUrl);
+  const db = new Database(runtimeSettings().databaseUrl);
   try {
     await db.check();
     console.log('Database check passed');
