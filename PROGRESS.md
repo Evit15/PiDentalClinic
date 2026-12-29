@@ -1,8 +1,8 @@
 # Android development progress
 
-**All 68 tasks pending. No release started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**All 76 tasks pending. No release started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
-Unchecked means pending. Mark a task complete only after its matching specification test passes. Record blockers and evidence beside the task. A and B identify five-hour sessions within a version. Estimates include verification.
+Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
 ## [v0.1 Project Foundation](docs/releases/v0.1.md)
 
@@ -12,28 +12,30 @@ Unchecked means pending. Mark a task complete only after its matching specificat
 
 ## [v0.2 Authentication](docs/releases/v0.2.md)
 
-- [ ] v0.2-T1 · A · 1.5h — Connect Google sign-in and handle cancellation
-- [ ] v0.2-T2 · A · 2h — Restore sessions and guard routes
-- [ ] v0.2-T3 · A · 1.5h — Verify identity reuse and logout cleanup
+- [ ] v0.2-T1 · A · 5h — Connect Google sign-in and handle cancellation
+- [ ] v0.2-T2 · B · 2.5h — Restore sessions and guard routes
+- [ ] v0.2-T3 · B · 2.5h — Verify identity reuse and logout cleanup
 
 ## [v0.3 Role Management](docs/releases/v0.3.md)
 
-- [ ] v0.3-T1 · A · 1.5h — Define clinic membership and approved first Admin setup
-- [ ] v0.3-T2 · A · 2h — Implement atomic role assignment and audit
-- [ ] v0.3-T3 · A · 1.5h — Expose role selection and assignment in Vietnamese
+- [ ] v0.3-T1 · A · 2h — Define clinic membership and approved first Admin setup
+- [ ] v0.3-T2 · A · 3h — Implement atomic role assignment and audit
+- [ ] v0.3-T3 · B · 2h — Expose role selection and assignment in Vietnamese
+- [ ] v0.3-T4 · B · 3h — End roles with audited Admin controls
 
 ## [v0.4 Patient Management](docs/releases/v0.4.md)
 
-- [ ] v0.4-T1 · A · 1.5h — Create patient registration and code validation
-- [ ] v0.4-T2 · A · 2h — Implement scoped patient search
-- [ ] v0.4-T3 · A · 1.5h — Connect registration and result screens
+- [ ] v0.4-T1 · A · 5h — Create patient registration and code validation
+- [ ] v0.4-T2 · B · 2.5h — Implement scoped patient search
+- [ ] v0.4-T3 · B · 2.5h — Connect registration and result screens
 
 ## [v0.5 Patient Linking](docs/releases/v0.5.md)
 
-- [ ] v0.5-T1 · A · 2h — Submit requests and display own status
-- [ ] v0.5-T2 · A · 3h — Handle clarification, response and rejection
-- [ ] v0.5-T3 · B · 2h — Approve verified requests atomically
-- [ ] v0.5-T4 · B · 3h — Support individual revocation and review history
+- [ ] v0.5-T1 · A · 5h — Submit requests and display own status
+- [ ] v0.5-T2 · B · 5h — Handle clarification, response and rejection
+- [ ] v0.5-T3 · C · 5h — Approve verified requests atomically
+- [ ] v0.5-T5 · D · 2h — Verify independent review and grant scope
+- [ ] v0.5-T4 · D · 3h — Support individual revocation and review history
 
 ## [v0.6 Service Management](docs/releases/v0.6.md)
 
@@ -43,21 +45,22 @@ Unchecked means pending. Mark a task complete only after its matching specificat
 
 ## [v0.7 Doctor Schedule](docs/releases/v0.7.md)
 
-- [ ] v0.7-T1 · A · 1.5h — Store working windows and validate bounds
-- [ ] v0.7-T2 · A · 2h — Add local day-off handling and availability checks
-- [ ] v0.7-T3 · A · 1.5h — Connect schedule editor and readback
+- [ ] v0.7-T1 · A · 5h — Store working windows and validate bounds
+- [ ] v0.7-T2 · B · 2.5h — Add local day-off handling and availability checks
+- [ ] v0.7-T3 · B · 2.5h — Connect schedule editor and readback
 
 ## [v0.8 Appointment Booking](docs/releases/v0.8.md)
 
-- [ ] v0.8-T1 · A · 1.5h — Add booking constraints and concurrency tests
-- [ ] v0.8-T2 · A · 2h — Integrate schedule and booking validation
-- [ ] v0.8-T3 · A · 1.5h — Build patient and Receptionist booking flows
+- [ ] v0.8-T1 · A · 5h — Add booking constraints and concurrency tests
+- [ ] v0.8-T2 · B · 5h — Integrate schedule and booking validation
+- [ ] v0.8-T3 · C · 2h — Build patient and Receptionist booking flows
+- [ ] v0.8-T4 · C · 3h — Verify availability privacy and grant revocation
 
 ## [v0.9 Appointment Management](docs/releases/v0.9.md)
 
-- [ ] v0.9-T1 · A · 1.5h — Add confirmation, check-in and cancellation
-- [ ] v0.9-T2 · A · 2h — Implement atomic moves
-- [ ] v0.9-T3 · A · 1.5h — Register a walk-in independently of treatment
+- [ ] v0.9-T1 · A · 5h — Add confirmation, check-in and cancellation
+- [ ] v0.9-T2 · B · 2.5h — Implement atomic moves
+- [ ] v0.9-T3 · B · 2.5h — Register a walk-in independently of treatment
 
 ## [v0.10 Daily Schedule](docs/releases/v0.10.md)
 
@@ -67,22 +70,23 @@ Unchecked means pending. Mark a task complete only after its matching specificat
 
 ## [v0.11 Treatment Records](docs/releases/v0.11.md)
 
-- [ ] v0.11-T1 · A · 2h — Create encounters and record authorized participants
-- [ ] v0.11-T2 · A · 3h — Capture clinical fields and revisions
-- [ ] v0.11-T3 · B · 2h — Implement Doctor confirmation
-- [ ] v0.11-T4 · B · 3h — Provide scoped patient and clinical reads
+- [ ] v0.11-T1 · A · 5h — Create encounters and record authorized participants
+- [ ] v0.11-T2 · B · 5h — Capture clinical fields and revisions
+- [ ] v0.11-T3 · C · 5h — Implement Doctor confirmation
+- [ ] v0.11-T5 · D · 2h — Test independent clinical authority and correction limits
+- [ ] v0.11-T4 · D · 3h — Provide scoped patient and clinical reads
 
 ## [v0.12 Treatment Procedures](docs/releases/v0.12.md)
 
-- [ ] v0.12-T1 · A · 1.5h — Save multiple procedures atomically
-- [ ] v0.12-T2 · A · 2h — Capture historical prices and revisions
-- [ ] v0.12-T3 · A · 1.5h — Integrate procedure list and confirmation
+- [ ] v0.12-T1 · A · 5h — Save multiple procedures atomically
+- [ ] v0.12-T2 · B · 2.5h — Capture historical prices and revisions
+- [ ] v0.12-T3 · B · 2.5h — Integrate procedure list and confirmation
 
 ## [v0.13 Treatment Plans](docs/releases/v0.13.md)
 
-- [ ] v0.13-T1 · A · 1.5h — Create and list separate plans
-- [ ] v0.13-T2 · A · 2h — Track planned dates and item transitions
-- [ ] v0.13-T3 · A · 1.5h — Link actual care to planned work
+- [ ] v0.13-T1 · A · 5h — Create and list separate plans
+- [ ] v0.13-T2 · B · 2.5h — Track planned dates and item transitions
+- [ ] v0.13-T3 · B · 2.5h — Link actual care to planned work
 
 ## [v0.14 Staff History](docs/releases/v0.14.md)
 
@@ -92,22 +96,24 @@ Unchecked means pending. Mark a task complete only after its matching specificat
 
 ## [v0.15 Billing](docs/releases/v0.15.md)
 
-- [ ] v0.15-T1 · A · 1.5h — Build server total and discount validation
-- [ ] v0.15-T2 · A · 2h — Issue and persist immutable lines
-- [ ] v0.15-T3 · A · 1.5h — Display itemized invoice and outstanding amount
+- [ ] v0.15-T1 · A · 5h — Build server total and discount validation
+- [ ] v0.15-T2 · B · 5h — Issue and persist immutable lines
+- [ ] v0.15-T3 · C · 2h — Display itemized invoice and outstanding amount
+- [ ] v0.15-T4 · C · 3h — Protect invoice retries and procedure billing limits
 
 ## [v0.16 Payment History](docs/releases/v0.16.md)
 
 - [ ] v0.16-T1 · A · 2h — Record cash and bank receipts with safe retries
 - [ ] v0.16-T2 · A · 3h — Show receipt history and unapplied deposits
-- [ ] v0.16-T3 · B · 2h — Allocate credit transactionally
-- [ ] v0.16-T4 · B · 3h — Reconcile partial payments and balances
+- [ ] v0.16-T3 · B · 5h — Allocate credit transactionally
+- [ ] v0.16-T4 · C · 2h — Reconcile partial payments and balances
+- [ ] v0.16-T5 · C · 3h — Verify allocation retry behavior
 
 ## [v0.17 Daily Report](docs/releases/v0.17.md)
 
-- [ ] v0.17-T1 · A · 1.5h — Count appointments and clinical activity
-- [ ] v0.17-T2 · A · 2h — Reconcile service value, receipts and balances
-- [ ] v0.17-T3 · A · 1.5h — Present daily totals and verify permissions
+- [ ] v0.17-T1 · A · 5h — Count appointments and clinical activity
+- [ ] v0.17-T2 · B · 2.5h — Reconcile service value, receipts and balances
+- [ ] v0.17-T3 · B · 2.5h — Present daily totals and verify permissions
 
 ## [v0.18 Share Zalo](docs/releases/v0.18.md)
 
@@ -117,20 +123,22 @@ Unchecked means pending. Mark a task complete only after its matching specificat
 
 ## [v0.19 Notification](docs/releases/v0.19.md)
 
-- [ ] v0.19-T1 · A · 2h — Register test devices and configure offsets
-- [ ] v0.19-T2 · A · 3h — Schedule default and custom reminders
-- [ ] v0.19-T3 · B · 2h — Invalidate stale jobs and emit change events
-- [ ] v0.19-T4 · B · 3h — Dispatch current jobs through FCM
+- [ ] v0.19-T1 · A · 5h — Register test devices and configure offsets
+- [ ] v0.19-T2 · B · 5h — Schedule default and custom reminders
+- [ ] v0.19-T3 · C · 5h — Invalidate stale jobs and emit change events
+- [ ] v0.19-T4 · D · 2h — Dispatch current jobs through FCM
+- [ ] v0.19-T5 · D · 3h — Protect account changes and retry delivery
 
 ## [v0.20 Security and QA](docs/releases/v0.20.md)
 
-- [ ] v0.20-T1 · A · 2h — Run two-clinic role and revocation matrix
-- [ ] v0.20-T2 · A · 3h — Exercise rollback, concurrency and audit trails
-- [ ] v0.20-T3 · B · 2h — Rehearse backup and restore in isolation
-- [ ] v0.20-T4 · B · 3h — Run Android regression and artifact privacy checks
+- [ ] v0.20-T1 · A · 5h — Run two-clinic role and revocation matrix
+- [ ] v0.20-T5 · B · 5h — Verify permission changes across existing sessions
+- [ ] v0.20-T2 · C · 5h — Exercise rollback, concurrency and audit trails
+- [ ] v0.20-T3 · D · 2h — Rehearse backup and restore in isolation
+- [ ] v0.20-T4 · D · 3h — Run Android regression and artifact privacy checks
 
 ## [v1.0 Android Release](docs/releases/v1.0.md)
 
-- [ ] v1.0-T1 · A · 1.5h — Prepare versioned Android candidate and build record
-- [ ] v1.0-T2 · A · 2h — Smoke-test end-to-end synthetic clinic workflows
-- [ ] v1.0-T3 · A · 1.5h — Review final artifact and handoff checklist
+- [ ] v1.0-T1 · A · 5h — Prepare versioned Android candidate and build record
+- [ ] v1.0-T2 · B · 2.5h — Smoke-test end-to-end synthetic clinic workflows
+- [ ] v1.0-T3 · B · 2.5h — Review final artifact and handoff checklist

@@ -14,23 +14,30 @@ Apply this matrix on the server for each operation. It maps [requirements](REQUI
 | Operation | Allowed actor and scope | Boundary or OPEN decision |
 | --- | --- | --- |
 | Sign in, link provider, sign out | Account owner through Auth | Provider conflict handling D-02 |
-| Assign staff roles | Authorized Admin in that clinic | First Admin and delegation scope D-03 |
+| Assign or end staff roles | Authorized Admin in that clinic | Bootstrap, delegation, last Admin protection and offboarding D-03. Ended roles confer no authority even in an existing session |
 | Create or search patient profiles | Staff within clinic | Exact staff subset D-03. Search excludes clinical details |
 | Submit, view or supplement a link request | Authenticated requester for own request | No reviewer-only notes, candidate profiles or other requests |
-| Review, request information, approve or reject | Admin or Receptionist in request clinic | Verification required. Reviewer access to matching demographics only. Self-review policy OPEN, block pending decision |
+| Review, request information, approve or reject | Admin or Receptionist in request clinic | Verification required. Reviewer access to matching demographics only. Block own review, including through another role. Independent review procedure OPEN D-04 |
 | Revoke a grant | OPEN D-04 | Scope to one grant |
-| Read patient treatment records | Patient access path through active self or family grant | No access to staff audit, internal revisions or unrelated profiles. Draft visibility OPEN |
+| Read patient treatment records | Active grant for this patient authorizing record viewing | No access to staff audit, internal revisions or unrelated profiles. Draft visibility OPEN |
 | Book appointment | Patient with verified self access, or Receptionist within clinic | Family booking OPEN D-04. Show available slots without other patient identities |
 | Register walk-in | Receptionist within clinic | No clinical write implied |
 | View daily schedule | Doctor or Assistant within authorized schedule scope | Exact scope D-03/D-05 |
 | Maintain availability, confirm, move, cancel or check in | OPEN D-05 | Booking permission alone does not resolve these actions |
-| Read or enter encounter and procedure data | Doctor or Assistant in clinic with verified clinical duties | D-03 defines duty evidence. No self-assignment to obtain access |
+| Read or enter encounter and procedure data | Doctor or Assistant in clinic with verified clinical duties | D-03 defines duty evidence. Check independently of participation history. No self-assignment to obtain access |
 | Confirm treatment | Doctor within clinical scope | An Assistant role alone cannot confirm |
 | Amend confirmed records or manage plans | OPEN D-06 | Preserve revisions and restrict to patient scope |
 | View personal treatment history | Doctor or Assistant in scope, matching own participant row | Filter by service and date. No other staff member's history |
 | Create service | Doctor or Admin in clinic | Catalog editing and price-change authority OPEN D-07 |
 | Issue invoices, discount, receive or allocate payments | OPEN D-03/D-07 | Report access does not confer billing rights |
 | Generate and share daily report | Receptionist or Admin in clinic | Aggregate data only |
+| Assign or end clinical duties | OPEN D-03 | Require independent authority, a patient or encounter scope and a validity rule |
+| View catalog | Authorized clinic users for permitted service workflows | Exact reader roles OPEN D-07. No public catalog implied |
+| Read booking availability | Eligible self-booker or Receptionist in clinic | Available times only |
+| Read appointment details | Staff within approved schedule scope, patient access OPEN D-05 | No family access by inference |
+| Read invoices and payment history | Approved billing readers only, OPEN D-03 | Limit to permitted patients. Reporting alone grants no detail access |
+| Register or unlink device | Signed-in account for its own device association | Never expose another account’s tokens. Dispatch is server-only |
+| Change reminder offsets | OPEN D-08 | Restrict to approved configuration scope |
 | Read audit trail | OPEN D-10 | No client role may alter or erase entries |
 
 ## Multi-role examples
@@ -40,3 +47,5 @@ Apply this matrix on the server for each operation. It maps [requirements](REQUI
 - A Receptionist can verify a request using demographic data. The same request does not authorize access to treatment notes.
 
 See [security verification](SECURITY.md) for direct API checks.
+
+No demographic edits, financial corrections, refunds or other unlisted operations are authorized by this matrix. Decide the operational response to errors before enabling affected workflows. A recorded participant, assigned appointment or past duty alone is insufficient proof of current clinical authority.

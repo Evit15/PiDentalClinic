@@ -37,4 +37,8 @@ For later notifications, keep due reminders in PostgreSQL. A scheduled server jo
 - [Business rules](BUSINESS_RULES.md) defines transitions, calculations and OPEN decisions.
 - [Security](SECURITY.md) covers enforcement, audit and recovery.
 
-For each approved release, test plain Dart rules, Riverpod state and Vietnamese screen flows. Exercise RPCs and policies against synthetic data, including concurrent sessions. Run formatting, static analysis and tests and update the changelog and progress after implementation. D-01 remains OPEN. Select one roughly five-hour release at a time.
+For each approved release, test plain Dart rules, Riverpod state and Vietnamese screen flows. Exercise RPCs and policies against synthetic data, including concurrent sessions. Run formatting, static analysis and tests and update the changelog and progress after implementation. D-01 sets the [Android sequence](ROADMAP.md). Work on one approved milestone at a time in roughly five-hour sessions.
+
+## Choosing a data path
+
+Use a direct RLS query for simple authorized reads, a narrow RPC for audited reads or atomic business changes, and an Edge Function for external calls. Use a privileged private helper only when ordinary caller privileges cannot perform a required step. Avoid an extra service layer for simple queries. For uncertain financial responses, reconcile the original command ID before retrying.

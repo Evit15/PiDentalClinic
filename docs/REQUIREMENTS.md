@@ -11,7 +11,7 @@ Each row has a unique ID, a priority, a business rule and an observable acceptan
 - **Future** identifies improvements outside the initial scope. Their criteria describe the intended outcome if commissioned.
 - **OPEN** marks a decision that needs clarification before implementing the affected behavior.
 
-Implement one release at a time, targeting roughly five hours of development per release. Release boundaries remain OPEN. This document does not authorize future releases.
+Implement one release at a time, targeting roughly five hours of development per release. The [Android roadmap](ROADMAP.md) sets the milestone sequence. Larger milestones span independently testable five-hour sessions. This document does not authorize future releases.
 
 ## Product scope
 
@@ -34,7 +34,7 @@ Implement one release at a time, targeting roughly five hours of development per
 | ID | Priority | Business rule | Acceptance criteria |
 | --- | --- | --- | --- |
 | ROLE-01 | Core | Support Admin, Doctor, Receptionist, Assistant and Patient. One user may hold multiple roles. | A Doctor who is also a Patient can use both sets of authorized actions from one account. Clinical access restrictions still apply. |
-| ROLE-02 | Core | Only authorized Admins may assign staff roles, including Admin. | An authorized Admin can grant a staff role. An unauthorized user attempting the same operation directly through the API is denied. |
+| ROLE-02 | Core | Only authorized Admins may assign or end staff roles, including Admin. | An authorized Admin can grant a staff role. An unauthorized user attempting the same operation directly through the API is denied. |
 
 ## 3. Patient management
 
@@ -51,7 +51,7 @@ A provider link connects a sign-in method to an account. A patient access permis
 | --- | --- | --- | --- |
 | LINK-01 | Core | Users may request access for themselves or family members. Collect name, phone number, date of birth, relationship and notes, with an optional identity number. | Both self and family requests can be submitted without an identity number. The reviewer sees the submitted details. Submission grants no access. |
 | LINK-02 | Core | Admins and Receptionists can verify a request, ask for more information, approve or reject it. | Either reviewer role can request clarification and review the response. Pending, incomplete and rejected requests create no permission. Other roles alone cannot approve. |
-| LINK-03 | Core | Verify consent or legal guardianship before approval. Approval creates permission for the specific account and patient. | Approval without verification fails. Successful approval grants access to the selected profile only, even when others share its phone number. |
+| LINK-03 | Core | Verify consent or legal guardianship before approval. Independent approval records the verified relationship and allowed actions for the specific account and patient. | Self-approval and approval without verification fail. Successful approval grants access to the selected profile only, even when others share its phone number. |
 | LINK-04 | Core | Support multiple linked family members and multiple authorized guardians per patient. Allow individual permissions to be revoked. | One account can access two approved profiles and two guardians can access the same profile. Revoking one grant blocks subsequent reads through that grant and leaves the others intact. |
 | LINK-05 | Core | Preserve review history and audit permission changes. | Reviewers can trace requests for information, approvals, rejections and revocations to the relevant request or grant, actor and time. Revocation preserves prior decisions. |
 
@@ -144,13 +144,13 @@ A provider link connects a sign-in method to an account. A patient access permis
 
 | Decision | Status | Related requirements | Question |
 | --- | --- | --- | --- |
-| D-01 | OPEN | All | Which capabilities belong in the first release and each subsequent release? |
-| D-02 | OPEN | AUTH-02–04 | What session lifetime, OTP provider and verification process apply when a provider identity already belongs to another account or a phone is shared? |
-| D-03 | OPEN | ROLE-02, PAT-01, TRT-03, BILL-01–03 | How is the first Admin established? Which staff roles manage profiles and billing, and what determines clinical duty scope? |
-| D-04 | OPEN | LINK-01–04 | Are notes required? What evidence establishes identity, consent or guardianship? Who may revoke access, and may guardians book for linked patients? |
-| D-05 | OPEN | APT-01–04 | Who manages schedules and appointment changes? What determines duration, walk-in availability and handling of existing bookings when days off change? |
-| D-06 | OPEN | TRT-05, PLAN-01–02, HIST-01 | Who may amend confirmed records or manage plans? What establishes staff participation and when is an encounter counted as completed? |
-| D-07 | OPEN | SVC-02, BILL-01–03 | When is the historical price fixed? How are deposits allocated and which discount rules apply? |
-| D-08 | OPEN | NTF-01–03 | Who configures offsets and receives appointment updates? How should the server handle reminder times already past at booking? |
-| D-09 | OPEN | RPT-01–02 | Which clinic time zone and appointment statuses define counts? Is service value before or after discounts? Are balances clinic-wide at day end or limited to that day's invoices? |
-| D-10 | OPEN | SEC-03–04 | Which actions require auditing, who can review logs and how long are they retained? What backup frequency, retention, acceptable data loss and restore time are required? |
+| D-01 | Resolved | All | Follow v0.1 through v1.0 in roadmap order. Estimates remain revisable. |
+| D-02 | OPEN | AUTH-02–04 | What session lifetime, logout validation, OTP provider and verification process apply when a provider identity already belongs to another account or a phone is shared? |
+| D-03 | OPEN | ROLE-02, PAT-01, TRT-03, BILL-01–03 | How is the first Admin established? Which staff roles manage profiles and billing, and who establishes, verifies and ends clinical duties? How are Patient roles provisioned, staff roles ended and the last Admin protected? What search normalization should staff expect? |
+| D-04 | OPEN | LINK-01–04 | Are notes required? What evidence establishes identity, consent or guardianship? Which relationship and allowed actions are verified, how is independent review enforced, who may revoke access, and may guardians book for linked patients? |
+| D-05 | OPEN | APT-01–04 | Who manages schedules, reads appointment details and makes appointment changes? How are duration, walk-in storage, late arrivals, no-shows, past bookings, patient overlaps and existing bookings during schedule or staffing changes handled? |
+| D-06 | OPEN | TRT-05, PLAN-01–02, HIST-01 | Who may amend confirmed records or manage plans? What establishes staff participation and when is an encounter counted as completed? Decide draft visibility, correction procedure, current allergy and history source, and plan, appointment and encounter cardinalities. |
+| D-07 | OPEN | SVC-02, BILL-01–03 | When is the historical price fixed? How are deposits allocated and which discount rules apply? Who may read and edit the catalog? Decide duplicate and split billing, standalone lines and the process for incorrect financial entries. |
+| D-08 | OPEN | NTF-01–03 | Who configures offsets and receives appointment updates? How should the server handle reminder times already past at booking? Decide guardian eligibility, accounts without devices, shared devices and failed deliveries. |
+| D-09 | OPEN | RPT-01–02 | Use Asia/Ho_Chi_Minh. Which appointment statuses count? Is service value before or after discounts? Are balances clinic-wide at day end or limited to that day's invoices? |
+| D-10 | OPEN | SEC-03–04 | What search audit detail is required, which actions require auditing, who can review logs and how long are they retained? What backup frequency, retention, acceptable data loss and restore time are required? |

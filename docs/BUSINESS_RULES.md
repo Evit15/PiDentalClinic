@@ -15,7 +15,7 @@ Provider linking adds a verified sign-in method to an existing account. Never me
 | Pending | Reviewer rejects | Rejected, no grant |
 | Active grant | Authorized revocation | Grant ends, prior approval remains in history |
 
-Require name, phone, birth date and relationship. Identity number is optional. Notes policy is OPEN. Do not approve incomplete requests. A second review of the same terminal request cannot create a grant. Reapproval after revocation should use a fresh request to preserve the chain of decisions.
+Require name, phone, birth date and relationship. Identity number is optional. Notes policy is OPEN. Do not approve incomplete requests. Block review of one’s own request even when the requester also holds a reviewer role. Record the verified relationship and approved actions independently of the submitted claim. Do not infer booking authority from permission to read. A second review of the same terminal request cannot create a grant. Reapproval after revocation should use a fresh request to preserve the chain of decisions.
 
 ## Scheduling · APT
 
@@ -25,7 +25,7 @@ Require name, phone, birth date and relationship. Identity number is optional. N
 
 ## Clinical work · TRT, PLAN, HIST
 
-Record actual work in an encounter for one patient. Capture diagnosis, notes, history and allergies with that encounter. Record each procedure separately. A save appends a revision with the actor and timestamp. Reject stale versions so one edit cannot silently replace another. Only an authorized Doctor can confirm. Proposed reporting rule counts a confirmed encounter once. Keep amendments to confirmed records disabled pending D-06.
+Record actual work in an encounter for one patient. Capture diagnosis, notes, history and allergies with that encounter. Record each procedure separately. A save appends a revision with the actor and timestamp. Reject stale versions so one edit cannot silently replace another. Only an authorized Doctor can confirm. Proposed reporting rule counts a confirmed encounter once. Keep amendments to confirmed records disabled pending D-06. Decide who corrects errors, how a reason and prior version are preserved, whether reconfirmation is needed and what patients see. Confirm how staff identify current allergies and medical history before copying earlier information.
 
 A plan groups work over time. A planned date alone does not reserve a slot. A plan item can move from planned to completed or cancelled independently. Link performed work only to the matching plan, patient and service. One completed item does not close the entire plan. For personal history, select encounters by participant, then filter by local date and existence of a matching procedure. Return each encounter once.
 
@@ -40,7 +40,7 @@ Use integer VND throughout. Validate amounts and calculate totals on the server.
 | Unapplied payment | Payment amount less all its allocations |
 | Invoice outstanding | Issued total less allocations to this invoice |
 
-Reject negative totals and allocations exceeding either remaining amount. Record cash or bank transfer once. Repeating the same request ID and payload returns the existing receipt. Reject reuse with different data. Applying a deposit moves credit against an invoice without generating a receipt. Keep payment history intact.
+Reject negative totals and allocations exceeding either remaining amount. Use a stable command ID for each invoice issue, receipt and allocation. Record cash or bank transfer once. Repeating the same request ID and payload returns the existing receipt. Reject reuse with different data. Applying a deposit moves credit against an invoice without generating a receipt. Keep payment history intact.
 
 **Example.** Two items of 100,000 and 200,000 VND less 30,000 VND give a 270,000 VND invoice. A 50,000 VND deposit received yesterday and 100,000 VND received today, both applied, leave 120,000 VND due. Today's receipts are 100,000 VND even if both allocations were made today.
 
@@ -58,17 +58,27 @@ Schedule on the server. Default offsets are 15 minutes before for the Doctor and
 
 ## Decision register
 
-The [original decisions](REQUIREMENTS.md#decisions-requiring-clarification) remain authoritative. The time zone portion of D-09 is resolved by this design request. The following questions remain **OPEN**.
+The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) is authoritative. D-01 is resolved by the roadmap. D-09 uses Asia/Ho_Chi_Minh. The following questions remain **OPEN**.
 
 | ID | Decision needed before affected implementation |
 | --- | --- |
-| D-01 | Release order and scope |
 | D-02 | Session lifetime, OTP provider, shared phones and conflicting identities |
 | D-03 | First Admin, role assignment scope, profile and billing roles, clinical duty evidence and Patient role provisioning |
-| D-04 | Notes requirement, verification evidence, self-review, revocation authority and guardian booking |
+| D-04 | Notes requirement, verification evidence, independent review procedure, revocation authority and guardian booking |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Participation, draft visibility, amendments, plan ownership, completion criteria and reporting timestamp. Confirm the proposed clinical cardinalities in DATABASE.md |
 | D-07 | Price lock point, catalog edits, discount rules, deposit allocation and split billing |
 | D-08 | Reminder configuration, recipients and offsets already past when booked |
 | D-09 | Counted appointment statuses, gross or discounted service value and balance population at cutoff |
 | D-10 | Auditable actions, log readers, retention, backup frequency, acceptable loss and recovery time |
+
+## Decisions that affect workflow design
+
+These are questions for the clinic, not additional release features. Leave undecided actions disabled.
+
+- **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. Decide how to prevent loss of the last Admin and resolve outstanding work on departure. Confirm accent handling for Nguyễn versus Nguyen, phone normalization and any duplicate warning. Shared numbers remain valid.
+- **D-05** Decide who may confirm, move, cancel and check in at each stage, including late arrival and missed visits. Define duration, past booking rules and patient overlaps. A reserved walk-in can use a doctor slot. If arrival must precede assignment, decide how to persist arrival independently of appointments and encounters before v0.9.
+- **D-06** Decide whether a visit can have multiple encounters, whether a follow-up needs an explicit appointment link and what completes a multi-procedure plan item. A planned date alone never reserves time.
+- **D-07** Decide if standalone lines and split billing are permitted. Until resolved, do not bill a procedure twice. Define the authorized correction process for incorrect invoices, payments and applications before use. Preserve original entries and agree how corrections affect reports. Void, reversal and refund features require separate approval.
+- **D-08** Decide recipient and device rules, missing accounts, retry limits and late reminders. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
+- **D-09** Example for reconciliation assuming confirmed work counts on the service day and balances are cumulative. Monday’s services total 300,000 VND before a 30,000 discount. A 50,000 deposit received Sunday is applied Monday. Monday closes with 220,000 due and no new receipts. Tuesday’s 100,000 payment yields 100,000 receipts, zero new service value and 120,000 due. Agree whether Monday reports 300,000 gross or 270,000 net and how to attribute discounts across dates.

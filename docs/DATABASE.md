@@ -58,9 +58,9 @@ erDiagram
 | patients | patient_code, name, phone, birth_date | Unique patient_code. Phone is searchable and nonunique. No account FK |
 | link_requests | requester_id → user, name, phone, birth_date, identity_number?, relationship, notes?, status | No patient selection exposed to requester. Notes policy OPEN D-04 |
 | link_events | request_id → link_requests, actor_id → user, kind, occurred_at, message?, verification_basis?, patient_id? → patients | Append-only. Approval identifies patient and verification basis |
-| patient_grants | request_id → link_requests, user_id → user, patient_id → patients, granted_at, revoked_at?, revoked_by? → user | Unique request_id and unique active (user_id, patient_id). Revocation fields set together |
+| patient_grants | request_id → link_requests, user_id → user, patient_id → patients, verified_relationship, approved_actions, granted_at, revoked_at?, revoked_by? → user | Unique request_id and unique active (user_id, patient_id). Revocation fields set together |
 
-Derive grant recipient from the locked request and target from the reviewer's verified selection. Require the same target on the approval event. A request's approved status remains historical after revocation. Only an unrevoked grant confers patient access.
+Derive grant recipient from the locked request and target from the reviewer's verified selection. Require the same target on the approval event. A request's approved status remains historical after revocation. Require an unrevoked grant whose approved actions include the requested patient operation. Use narrow fixed action values per D-04. Bind reviewer, verified basis and target to the decision event. Reject requester review.
 
 ### Scheduling and clinical work
 
@@ -74,7 +74,7 @@ Derive grant recipient from the locked request and target from the reviewer's ve
 | plans | patient_id → patients, title | Many plans per patient |
 | plan_items | plan_id → plans, service_id → services, planned_date?, status | Independent status and follow-up date per item |
 | services | name, current_price | Nonnegative price |
-| procedures | encounter_id → encounters, service_id → services, plan_item_id? → plan_items, performed_at, unit_price | One row per performed service. Nonnegative historical price |
+| procedures | encounter_id → encounters, service_id → services, plan_item_id? → plan_items, performed_at, service_name, unit_price | One row per performed service. Nonnegative historical price |
 
 Use explicit windows initially. For appointments use a PostgreSQL [GiST exclusion constraint](https://www.postgresql.org/docs/current/rangetypes.html#RANGETYPES-CONSTRAINT) with `btree_gist` equality for clinic and doctor and overlap for the half-open `tstzrange(starts_at, ends_at, '[)')`. Include all noncancelled rows. Adjacent intervals are valid. Validate work windows and days off separately inside the booking transaction.
 
@@ -82,10 +82,10 @@ Use explicit windows initially. For appointments use a PostgreSQL [GiST exclusio
 
 | Table | Fields and references | Constraints |
 | --- | --- | --- |
-| invoices | patient_id → patients, issued_at, discount, total | Nonnegative discount and total. Compute at issue from at least one line |
+| invoices | patient_id → patients, issued_at, discount, total, request_id | Unique request_id. Nonnegative discount and total. Compute at issue from at least one line |
 | invoice_lines | invoice_id → invoices, service_id → services, procedure_id? → procedures, service_name, quantity, unit_price | Positive integer quantity and nonnegative price. Snapshot name and price |
 | payments | patient_id → patients, received_at, amount, method, kind, recorded_by → user, request_id | Positive receipt. Unique request_id for retry safety |
-| allocations | payment_id → payments, invoice_id → invoices, amount, applied_at | Positive amount. Each application is a separate entry |
+| allocations | payment_id → payments, invoice_id → invoices, amount, applied_at, request_id | Unique request_id. Positive amount. Each application is a separate entry |
 | audit_events | actor_id → user, action, target_type, target_id, occurred_at | Append-only. Polymorphic target validated by the operation, no generic FK. Use the clinic as target for aggregate reports |
 
 Keep invoice settlement derived from allocations. Do not store a second mutable balance or a paid flag. Use [billing rules](BUSINESS_RULES.md) for totals.
@@ -128,11 +128,11 @@ Each row below describes one PostgreSQL RPC transaction per action. Check the au
 
 | Command | Atomic work and concurrency control |
 | --- | --- |
-| Assign or end role | Check current Admin authority, lock affected role if present, update assignment and audit. Active uniqueness handles concurrent inserts |
+| Assign or end role | Check current Admin authority, lock affected role if present, update assignment and audit. Serialize changes affecting the last Admin on the clinic row. End roles without deleting participants or patient grants. Active uniqueness handles concurrent inserts |
 | Review or revoke | Lock request for review, check current state and verification, append decision and create grant only on approval. For revocation lock the grant, mark it revoked and append its event |
 | Book, move or edit availability | Serialize on the active Doctor role row for that clinic before reading windows. Lock both doctors in stable ID order for a transfer. Lock existing appointment and recheck expected state. Validate window and exclusion. A failed move restores the old slot |
 | Check in or cancel | Lock appointment, validate transition and change status. Later retire obsolete reminders in the same transaction |
-| Save or confirm encounter | Lock encounter, compare expected revision, check appointment and plan patient, participant authority and item plan/service. Save procedures, applicable item changes and a new revision together |
+| Save or confirm encounter | Lock encounter, compare expected revision, check appointment and plan patient, independently verified clinical duty and item plan/service. Save procedures, applicable item changes and a new revision together |
 | Issue invoice | Validate patient and procedure/service matches, read agreed price snapshots, calculate lines, discount and total, insert header and lines together |
 | Record or apply money | Insert receipt once per request ID. For application lock payment then invoice, verify same patient and re-read sums before inserting allocation. If recorded and applied together, commit both or neither |
 | Read sensitive data | Authorize, select permitted fields and append access audit before returning. Aggregate each report source independently in one consistent query |
@@ -142,3 +142,11 @@ Each row below describes one PostgreSQL RPC transaction per action. Check the au
 Enable RLS on every application table. Match current actor and clinic, then apply [operation-specific permissions](PERMISSIONS.md). Restrict direct client grants as described in [security](SECURITY.md). Protect clinical revisions like the underlying clinical data, keep linking evidence in restricted review history and keep generic audit records free of clinical payloads. No client may rewrite history.
 
 **OPEN modeling assumptions**. The diagram permits several encounters per appointment, one optional plan per encounter and multiple procedures per plan item. Confirm these cardinalities and whether a procedure can be billed across invoices before implementing those links. D-06 and D-07 govern completion and pricing.
+
+## Relationship and retry checks
+
+- Treat participants as historical facts. Under D-03 identify the independent source of clinical authorization, who assigns it and when it ends before adding a duty predicate. Verify that source for encounter creation as well as subsequent access.
+- The nullable appointment reference supports care without a booking. It cannot represent someone waiting before treatment. Resolve arrival storage under D-05. A plan date has no appointment FK unless the clinic confirms that requirement under D-06.
+- Preserve performed service names and prices when catalog entries change. Keep referenced services intact. Resolve retirement policy before removing catalog entries.
+- Scope financial request IDs by clinic and command type. Check current caller authority before returning an existing result. Compare the original actor and payload, reject mismatches and serialize concurrent retries using the unique key. A new request ID must not bypass procedure billing limits. If split billing is excluded, enforce uniqueness for billed procedure references. Otherwise define and enforce the allowed total under lock before enabling splits.
+- For v0.19 only, associate device registrations with the current account and clinic. Model job states as pending, sent, failed or cancelled. Identify a job by source event/version, recipient, destination and reminder offset. Claim it atomically and recheck eligibility before sending. Provider acceptance does not establish delivery to a device.
