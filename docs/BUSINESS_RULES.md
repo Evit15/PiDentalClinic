@@ -4,7 +4,7 @@ These rules interpret [the requirements](REQUIREMENTS.md) for the [database desi
 
 ## Identity and linking · AUTH, ROLE, PAT, LINK
 
-Provider linking adds a verified sign-in method to an existing account. Never merge accounts or attach a patient by matching a phone number, name or birth date. If an identity belongs to another account, stop without transferring permissions. Staff can register two patients sharing a phone without creating either login. Use the clinic's patient code to distinguish them.
+Firebase provider linking adds a verified sign-in method to an existing account. NestJS maps the verified Firebase identity to a stable internal UUID. A provider change grants no role, clinic membership or patient permission. Never merge accounts or attach a patient by matching a phone number, name or birth date. If an identity belongs to another account, stop without transferring permissions. Staff can register two patients sharing a phone without creating either login. Use the clinic's patient code to distinguish them.
 
 | Current state | Action | Result |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Compose the Vietnamese share text from aggregate fields only. Preview it before 
 
 ## Later reminders · NTF
 
-Schedule on the server. Default offsets are 15 minutes before for the Doctor and 24 hours and 3 hours before for the Patient. Use configured offsets when available. On a move, retire old reminders and create replacements atomically. On cancellation retire all pending reminders. Before dispatch recheck the appointment version, recipient eligibility and due time. Notify affected users of changes and requesters of approval or rejection. Keep lock-screen text generic.
+Schedule in PostgreSQL through NestJS. A future authenticated Cloud Scheduler invocation triggers FCM dispatch. Default offsets are 15 minutes before for the Doctor and 24 hours and 3 hours before for the Patient. Use configured offsets when available. On a move, retire old reminders and create replacements atomically. On cancellation retire all pending reminders. Before dispatch recheck the appointment version, recipient eligibility and due time. Notify affected users of changes and requesters of approval or rejection. Keep lock-screen text generic.
 
 ## Decision register
 
@@ -62,7 +62,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 
 | ID | Decision needed before affected implementation |
 | --- | --- |
-| D-02 | Session lifetime, OTP provider, shared phones and conflicting identities |
+| D-02 | Session lifetime, Firebase phone OTP configuration, shared phones and conflicting identities |
 | D-03 | First Admin, role assignment scope, profile and billing roles, clinical duty evidence and Patient role provisioning |
 | D-04 | Notes requirement, verification evidence, independent review procedure, revocation authority and guardian booking |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |

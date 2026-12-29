@@ -24,7 +24,7 @@ Implement one release at a time, targeting roughly five hours of development per
 
 | ID | Priority | Business rule | Acceptance criteria |
 | --- | --- | --- | --- |
-| AUTH-01 | Core | Support Google sign-in through Supabase Authentication. | Successful sign-in establishes a session. Repeating sign-in with the same identity returns the same account. |
+| AUTH-01 | Core | Support Google sign-in through Firebase Authentication. | Successful sign-in establishes a session. Firebase Admin SDK verifies the ID token in NestJS. Repeated sign-in returns the same internal UUID independent of Firebase UID. |
 | AUTH-02 | Core | Manage sessions and allow logout. | A valid session allows authorized actions. After logout or loss of a valid session, the client requires authentication for protected actions. |
 | AUTH-03 | Core | Linking a provider must preserve one user account. A patient phone number alone cannot establish account ownership. | After linking, either provider opens the same account with the same permissions. An identity already linked elsewhere does not create a duplicate or silently transfer access. |
 | AUTH-04 | Later | Support phone number login by one-time password (OTP). | A valid OTP authenticates the associated account. Invalid or expired codes fail. |
@@ -122,8 +122,8 @@ A provider link connects a sign-in method to an account. A patient access permis
 
 | ID | Priority | Business rule | Acceptance criteria |
 | --- | --- | --- | --- |
-| SEC-01 | Core | Isolate clinic data using PostgreSQL Row Level Security (RLS) and server-side authorization. Keep service-role keys out of clients. | A user authorized only for clinic A cannot read or modify clinic B data through direct queries or server operations. Client artifacts contain no service-role key. |
-| SEC-02 | Core | Enforce permissions and transactional business operations on the server using database RPC or Supabase Edge Functions. | A forced failure while creating a grant leaves neither a new grant nor an approved request. Concurrent bookings satisfy APT-02. |
+| SEC-01 | Core | Enforce clinic isolation, RBAC and resource-level access in NestJS. Flutter uses the REST API only. | A user authorized only for clinic A cannot read or modify clinic B data by forging roles, clinic IDs or resource IDs. Client artifacts contain no database or Admin credentials. |
+| SEC-02 | Core | Enforce permissions and transactional business operations on the server through NestJS services and Prisma transactions. | A forced failure while creating a grant leaves neither a new grant nor an approved request. Concurrent bookings satisfy APT-02. |
 | SEC-03 | Core | Audit sensitive access and changes. | An authorized sensitive record read and a modification each produce an audit entry identifying the actor, action, target, clinic and time. |
 | SEC-04 | Core | Maintain a backup and restore strategy. | Document backup and restoration steps. Restore a synthetic backup in isolation and verify records, relationships and clinic access boundaries. |
 | SEC-05 | Core | Never use real patient data in development or testing. Never commit secrets or real patient data. | Development and test fixtures contain only synthetic patient data. Repository review finds no committed credentials or real patient information. |
@@ -144,8 +144,8 @@ A provider link connects a sign-in method to an account. A patient access permis
 
 | Decision | Status | Related requirements | Question |
 | --- | --- | --- | --- |
-| D-01 | Resolved | All | Follow v0.1 through v1.0 in roadmap order. Estimates remain revisable. |
-| D-02 | OPEN | AUTH-02–04 | What session lifetime, logout validation, OTP provider and verification process apply when a provider identity already belongs to another account or a phone is shared? |
+| D-01 | Resolved | All | Insert v0.1.1 before v0.2.0 and follow the remaining milestones through v1.0 in roadmap order. Estimates remain revisable. |
+| D-02 | OPEN | AUTH-02–04 | What session lifetime, logout validation, Firebase phone OTP configuration and verification process apply when a provider identity already belongs to another account or a phone is shared? |
 | D-03 | OPEN | ROLE-02, PAT-01, TRT-03, BILL-01–03 | How is the first Admin established? Which staff roles manage profiles and billing, and who establishes, verifies and ends clinical duties? How are Patient roles provisioned, staff roles ended and the last Admin protected? What search normalization should staff expect? |
 | D-04 | OPEN | LINK-01–04 | Are notes required? What evidence establishes identity, consent or guardianship? Which relationship and allowed actions are verified, how is independent review enforced, who may revoke access, and may guardians book for linked patients? |
 | D-05 | OPEN | APT-01–04 | Who manages schedules, reads appointment details and makes appointment changes? How are duration, walk-in storage, late arrivals, no-shows, past bookings, patient overlaps and existing bookings during schedule or staffing changes handled? |

@@ -1,10 +1,12 @@
 # Android development progress
 
-**v0.1 complete. 3 tasks verified, 73 pending. All later milestones remain unstarted.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**v0.1 complete. 3 tasks verified, 78 pending. v0.1.1 is planned only. No later implementation has started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
 ## [v0.1 Project Foundation](docs/releases/v0.1.md)
+
+Historical evidence for the existing Flutter shell. The client below will be retired in v0.1.1.
 
 - [x] v0.1-T1 · A · 1.5h — Create the Flutter Android project and feature folders
 - [x] v0.1-T2 · A · 2h — Wire Riverpod, GoRouter and Supabase configuration
@@ -16,11 +18,19 @@ Unit and widget evidence in [foundation tests](test/foundation_test.dart) and [w
 
 **D-10 setup assessment.** No database exists in v0.1. An encrypted off-site export is the free-tier candidate and requires an operator, storage and restore checks. Compare managed backups if the clinic needs shorter recovery intervals. Ownership, retention, acceptable loss and recovery time remain OPEN. Agree targets before billing and rehearse before live use.
 
-## [v0.2 Authentication](docs/releases/v0.2.md)
+## [v0.1.1 Google Cloud Ready Architecture](docs/releases/v0.1.1.md)
 
-- [ ] v0.2-T1 · A · 5h — Connect Google sign-in and handle cancellation
-- [ ] v0.2-T2 · B · 2.5h — Restore sessions and guard routes
-- [ ] v0.2-T3 · B · 2.5h — Verify identity reuse and logout cleanup
+- [ ] v0.1.1-T1 · A · 5h — Remove the old Flutter client and replace settings with a public API origin
+- [ ] v0.1.1-T2 · B · 5h — Create a NestJS TypeScript package with minimal health REST endpoint and OpenAPI contract
+- [ ] v0.1.1-T3 · C · 5h — Configure Prisma PostgreSQL connectivity and versioned migration workflow
+- [ ] v0.1.1-T4 · D · 5h — Package the API for Docker and verify Android integration and offline fallback
+
+## [v0.2.0 Authentication](docs/releases/v0.2.md)
+
+- [ ] v0.2-T1 · A · 5h — Connect Firebase Google sign-in and handle cancellation
+- [ ] v0.2-T4 · B · 5h — Verify ID tokens in NestJS and map internal users through Prisma
+- [ ] v0.2-T2 · C · 2.5h — Restore sessions and guard routes
+- [ ] v0.2-T3 · C · 2.5h — Verify identity reuse and logout cleanup
 
 ## [v0.3 Role Management](docs/releases/v0.3.md)
 

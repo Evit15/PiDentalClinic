@@ -4,31 +4,32 @@ Logical model for [the requirements](REQUIREMENTS.md). Build only the tables nee
 
 ## Keys and tenant boundaries
 
-- `auth.users` is the global account authority managed by Supabase. Provider identities belong to Auth. No separate password or duplicate app account table.
-- `clinics` has UUID primary key `id` and a name. Every other application table has a required `clinic_id` FK to `clinics.id`. This includes child rows, revisions and logs.
-- Unless marked otherwise, each tenant table has a UUID `id` primary key and unique `(clinic_id, id)` for composite references. In the tables below, `→` denotes an FK. Every tenant FK includes `clinic_id` on both sides. References to **user** point to `auth.users.id`. A user FK establishes identity only. Check staff eligibility in the same clinic at the time of action.
-- `?` means nullable. Unique keys below are clinic-scoped. Use restrictive deletion for referenced history. End roles or revoke grants without deleting prior events. Use UTC instants in `timestamptz` for all event times, `date` for birth and planned calendar dates, and `bigint` for whole VND. Give mutable rows creation and update times.
+- Global `users` and `firebase_identities` are the only account tables. Use internal UUIDs for all business references. Firebase manages sign-in methods outside PostgreSQL.
+- `clinics` has UUID primary key `id` and a name. Every clinic-owned table has a required `clinic_id` FK to `clinics.id`. This includes child rows, revisions and logs.
+- Unless marked otherwise, each tenant table has a UUID `id` primary key and unique `(clinic_id, id)` for composite references. In the tables below, `→` denotes an FK. Every tenant FK includes `clinic_id` on both sides. References to **user** point to `users.id`. A user FK establishes identity only. Check staff eligibility in the same clinic at the time of action.
+- `?` means nullable. Unique keys on clinic-owned tables are clinic-scoped. Use restrictive deletion for referenced history. End roles or revoke grants without deleting prior events. Use UTC instants in `timestamptz` for all event times, `date` for birth and planned calendar dates, and `bigint` for whole VND. Give mutable rows creation and update times.
 
 ## Entity relationship diagram
 
-Clinic ownership is implicit for every application entity. The diagram shows workflow relationships. The dictionary also specifies actor references and scope checks.
+Clinic ownership is implicit for tenant entities only. The diagram shows workflow relationships. The dictionary also specifies actor references and scope checks.
 
 ```mermaid
 erDiagram
-    AUTH_USERS ||--o{ CLINIC_ROLES : holds
+    USERS ||--|| FIREBASE_IDENTITIES : maps
+    USERS ||--o{ CLINIC_ROLES : holds
     CLINICS ||--o{ CLINIC_ROLES : scopes
     CLINICS ||--o{ PATIENTS : registers
-    AUTH_USERS ||--o{ LINK_REQUESTS : submits
+    USERS ||--o{ LINK_REQUESTS : submits
     LINK_REQUESTS ||--|{ LINK_EVENTS : records
     LINK_REQUESTS ||--o| PATIENT_GRANTS : authorizes
-    AUTH_USERS ||--o{ PATIENT_GRANTS : receives
+    USERS ||--o{ PATIENT_GRANTS : receives
     PATIENTS ||--o{ PATIENT_GRANTS : permits
-    AUTH_USERS ||--o{ DOCTOR_WINDOWS : schedules
-    AUTH_USERS ||--o{ APPOINTMENTS : treats
+    USERS ||--o{ DOCTOR_WINDOWS : schedules
+    USERS ||--o{ APPOINTMENTS : treats
     PATIENTS ||--o{ APPOINTMENTS : books
     APPOINTMENTS |o--o{ ENCOUNTERS : precedes
     PATIENTS ||--o{ ENCOUNTERS : receives
-    AUTH_USERS ||--o{ PARTICIPANTS : joins
+    USERS ||--o{ PARTICIPANTS : joins
     ENCOUNTERS ||--o{ PARTICIPANTS : involves
     ENCOUNTERS ||--|{ REVISIONS : preserves
     PATIENTS ||--o{ PLANS : owns
@@ -45,7 +46,7 @@ erDiagram
     PATIENTS ||--o{ PAYMENTS : credits
     PAYMENTS ||--o{ ALLOCATIONS : supplies
     INVOICES ||--o{ ALLOCATIONS : receives
-    AUTH_USERS ||--o{ AUDIT_EVENTS : performs
+    USERS ||--o{ AUDIT_EVENTS : performs
 ```
 
 ## Data dictionary
@@ -54,11 +55,15 @@ erDiagram
 
 | Table | Fields and references | Constraints |
 | --- | --- | --- |
+| users | id UUID PK, created_at | Global internal application user, independent of provider and patient |
+| firebase_identities | user_id UUID PK → users, firebase_project_id, firebase_uid | Global unique (firebase_project_id, firebase_uid). One mapping per account initially |
 | clinic_roles | user_id → user, role, assigned_by → user, assigned_at, ended_at? | Unique active (user_id, role). Bootstrap procedure OPEN D-03 |
 | patients | patient_code, name, phone, birth_date | Unique patient_code. Phone is searchable and nonunique. No account FK |
 | link_requests | requester_id → user, name, phone, birth_date, identity_number?, relationship, notes?, status | No patient selection exposed to requester. Notes policy OPEN D-04 |
 | link_events | request_id → link_requests, actor_id → user, kind, occurred_at, message?, verification_basis?, patient_id? → patients | Append-only. Approval identifies patient and verification basis |
 | patient_grants | request_id → link_requests, user_id → user, patient_id → patients, verified_relationship, approved_actions, granted_at, revoked_at?, revoked_by? → user | Unique request_id and unique active (user_id, patient_id). Revocation fields set together |
+
+From v0.2.0, resolve the verified Firebase project and UID in a transaction. Create the user and mapping together on verified account bootstrap. If concurrent registration hits the mapping uniqueness constraint, roll back the loser and re-read the winning mapping. Never merge by email, phone or display name. Linking a provider retains the Firebase UID and internal ID. A new identity starts without clinic privileges. Account recovery or project changes must preserve internal IDs through reviewed mapping changes.
 
 Derive grant recipient from the locked request and target from the reviewer's verified selection. Require the same target on the approval event. A request's approved status remains historical after revocation. Require an unrevoked grant whose approved actions include the requested patient operation. Use narrow fixed action values per D-04. Bind reviewer, verified basis and target to the decision event. Reject requester review.
 
@@ -67,7 +72,7 @@ Derive grant recipient from the locked request and target from the reviewer's ve
 | Table | Fields and references | Constraints |
 | --- | --- | --- |
 | doctor_windows | doctor_id → user, kind, starts_at, ends_at | Positive interval. A day off blocks the local calendar day |
-| appointments | doctor_id → user, patient_id → patients, starts_at, ends_at, status, checked_in_at? | Positive interval and exclusion constraint below |
+| appointments | doctor_id → user, patient_id → patients, starts_at, ends_at, status, checked_in_at? | Positive interval and serialized overlap check below |
 | encounters | patient_id → patients, appointment_id? → appointments, plan_id? → plans, started_at, status, diagnosis, notes, medical_history, allergies, confirmed_by? → user, confirmed_at? | Confirmation fields required together on confirmation. Optional appointment supports walk-ins |
 | participants | encounter_id → encounters, user_id → user, clinical_role | Composite PK (clinic_id, encounter_id, user_id, clinical_role). Doctor or Assistant only |
 | revisions | encounter_id → encounters, version, editor_id → user, edited_at, snapshot | Unique (encounter_id, version). Immutable structured snapshot of clinical fields, procedures and confirmation |
@@ -76,7 +81,7 @@ Derive grant recipient from the locked request and target from the reviewer's ve
 | services | name, current_price | Nonnegative price |
 | procedures | encounter_id → encounters, service_id → services, plan_item_id? → plan_items, performed_at, service_name, unit_price | One row per performed service. Nonnegative historical price |
 
-Use explicit windows initially. For appointments use a PostgreSQL [GiST exclusion constraint](https://www.postgresql.org/docs/current/rangetypes.html#RANGETYPES-CONSTRAINT) with `btree_gist` equality for clinic and doctor and overlap for the half-open `tstzrange(starts_at, ends_at, '[)')`. Include all noncancelled rows. Adjacent intervals are valid. Validate work windows and days off separately inside the booking transaction.
+Use explicit windows initially. Prevent overlap with standard PostgreSQL transactions and row locks, without requiring extensions. All writers that affect availability must lock the same active Doctor role row for the clinic before checking windows and bookings. Under READ COMMITTED, run a fresh query after acquiring the lock. Reject any other noncancelled booking where existing start is before requested end and existing end is after requested start. Exclude the row being moved. Adjacent slots are valid. Recheck the active role and booking version after waiting. Lock source and destination doctors in stable order. Test with independent concurrent connections.
 
 ### Money and audit
 
@@ -108,7 +113,7 @@ Use text with named check constraints for these logical enums. No additional lif
 
 ## Indexes
 
-Use the primary, unique and exclusion indexes above first. Prefix the following lookup indexes with `clinic_id`. Avoid duplicating indexes already covered by a leading key.
+Use the primary and unique indexes above first. Prefix the following lookup indexes with `clinic_id`. Avoid duplicating indexes already covered by a leading key.
 
 | Tables | Remaining index columns |
 | --- | --- |
@@ -124,22 +129,22 @@ Use the same normalization on search inputs and indexed expressions. Measure bef
 
 ## Transaction boundaries
 
-Each row below describes one PostgreSQL RPC transaction per action. Check the authenticated actor and clinic before mutation. Validate same-patient relationships in the RPC and keep parent identities immutable. Write associated history and audit events before commit. Any failure rolls back the entire command.
+Each row below describes one NestJS service transaction through Prisma per action. Check the authenticated actor and clinic before mutation. Validate same-patient relationships inside that transaction and keep parent identities immutable. Write associated history and audit events before commit. Any failure rolls back the entire command.
 
 | Command | Atomic work and concurrency control |
 | --- | --- |
 | Assign or end role | Check current Admin authority, lock affected role if present, update assignment and audit. Serialize changes affecting the last Admin on the clinic row. End roles without deleting participants or patient grants. Active uniqueness handles concurrent inserts |
 | Review or revoke | Lock request for review, check current state and verification, append decision and create grant only on approval. For revocation lock the grant, mark it revoked and append its event |
-| Book, move or edit availability | Serialize on the active Doctor role row for that clinic before reading windows. Lock both doctors in stable ID order for a transfer. Lock existing appointment and recheck expected state. Validate window and exclusion. A failed move restores the old slot |
-| Check in or cancel | Lock appointment, validate transition and change status. Later retire obsolete reminders in the same transaction |
+| Book, move or edit availability | Serialize on the active Doctor role row for that clinic before reading windows. Lock both doctors in stable ID order for a transfer. Lock existing appointment and recheck expected state. Validate full window and overlap after locking. A failed move restores the old slot |
+| Check in or cancel | Take doctor lock then lock appointment, validate transition and change status. Later retire obsolete reminders in the same transaction |
 | Save or confirm encounter | Lock encounter, compare expected revision, check appointment and plan patient, independently verified clinical duty and item plan/service. Save procedures, applicable item changes and a new revision together |
 | Issue invoice | Validate patient and procedure/service matches, read agreed price snapshots, calculate lines, discount and total, insert header and lines together |
 | Record or apply money | Insert receipt once per request ID. For application lock payment then invoice, verify same patient and re-read sums before inserting allocation. If recorded and applied together, commit both or neither |
 | Read sensitive data | Authorize, select permitted fields and append access audit before returning. Aggregate each report source independently in one consistent query |
 
-## RLS and history
+## Authorization and history
 
-Enable RLS on every application table. Match current actor and clinic, then apply [operation-specific permissions](PERMISSIONS.md). Restrict direct client grants as described in [security](SECURITY.md). Protect clinical revisions like the underlying clinical data, keep linking evidence in restricted review history and keep generic audit records free of clinical payloads. No client may rewrite history.
+NestJS derives the actor and authorized clinic. Scope every Prisma read and mutation by clinic and resource, then apply [operation-specific permissions](PERMISSIONS.md). Exclude direct client access as described in [security](SECURITY.md). Protect clinical revisions like the underlying clinical data, keep linking evidence in restricted review history and keep generic audit records free of clinical payloads. No client may rewrite history.
 
 **OPEN modeling assumptions**. The diagram permits several encounters per appointment, one optional plan per encounter and multiple procedures per plan item. Confirm these cardinalities and whether a procedure can be billed across invoices before implementing those links. D-06 and D-07 govern completion and pricing.
 
@@ -150,3 +155,12 @@ Enable RLS on every application table. Match current actor and clinic, then appl
 - Preserve performed service names and prices when catalog entries change. Keep referenced services intact. Resolve retirement policy before removing catalog entries.
 - Scope financial request IDs by clinic and command type. Check current caller authority before returning an existing result. Compare the original actor and payload, reject mismatches and serialize concurrent retries using the unique key. A new request ID must not bypass procedure billing limits. If split billing is excluded, enforce uniqueness for billed procedure references. Otherwise define and enforce the allowed total under lock before enabling splits.
 - For v0.19 only, associate device registrations with the current account and clinic. Model job states as pending, sent, failed or cancelled. Identify a job by source event/version, recipient, destination and reminder offset. Claim it atomically and recheck eligibility before sending. Provider acceptance does not establish delivery to a device.
+
+
+## Migration policy
+
+Use the standard PostgreSQL connector in Prisma for Neon development and Cloud SQL production. Do not depend on provider APIs, extensions, serverless drivers or database-managed login identities. Apply the same reviewed SQL in both environments. Keep role, grant and audit lookups in the application database. Composite tenant foreign keys defend against accidental cross-clinic relationships but cannot authorize reads.
+
+Track schema and ordered SQL in backend/prisma. Generate and inspect migrations in isolated development, including hand-reviewed SQL for partial uniqueness, checks or locking needs that Prisma cannot express directly. Use parameterized queries for row locks inside the same transaction client. Never interpolate client input into SQL. Test migration from empty and from the prior release. Use a direct migration connection and restricted runtime credentials. Run [Prisma migration deployment](https://www.prisma.io/docs/orm/prisma-migrate/workflows/development-and-production) once per approved environment outside application startup. Do not edit applied migrations or use schema push for production.
+
+Prefer additive changes compatible with the previous app revision. Check backup and recovery before destructive changes. A container rollback does not undo a database migration. v0.1.1 rehearses connectivity and tooling only. Identity tables begin in v0.2.0 and clinic tables in v0.3.

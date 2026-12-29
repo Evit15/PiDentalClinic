@@ -1,50 +1,38 @@
 # Security and recovery
 
-Protect clinic records at the database boundary. Treat every client input, including clinic, role and patient identifiers, as untrusted. [Permissions](PERMISSIONS.md) defines intended access. [Database](DATABASE.md) defines storage and transactions.
+## Identity boundary
 
-## Identity and secrets
+Flutter accesses clinic data only through the NestJS REST API. Never ship database URLs, Firebase Admin credentials, private keys or backend secrets. The Flutter application may contain only public configuration such as an API origin and later Firebase client settings. Keep development credentials separate and ignored. Use an attached least-privilege identity and Google Secret Manager when approved for Cloud Run.
 
-Use Supabase Auth for Google sign-in and session management. Keep session credentials in platform-protected storage. Clear session and sensitive state on logout. Do not rely on logout alone for immediate removal of a role or grant. Check current database rows even with a still-valid token. Never derive authorization from editable user metadata, a matching phone or navigation state.
+- Deny protected endpoints by default. In v0.2.0 accept a Firebase ID token over HTTPS. Use [Firebase Admin SDK verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens) for the expected project, including signature, expiry, issuer and audience. Reject invalid tokens, wrong-project tokens and arbitrary user IDs. Never use an unverified decoded token or Google access token as an application identity.
+- Map the verified UID and project to an internal UUID. Never infer clinic access from a token role, editable profile, client selection or matching phone. Resolve active roles and patient grants on each operation under the [permission matrix](PERMISSIONS.md).
+- Clear protected state and account-specific notification bindings on sign-out or account changes. Standard verification alone does not establish revocation. Resolve D-02 before authentication, including when to use [revocation-aware verification](https://firebase.google.com/docs/auth/admin/manage-sessions), handling disabled users and the acceptable logout window. Removing staff authority or patient grants must deny subsequent requests independently of token lifetime.
+- Later Scheduler requests use a separate machine identity with verified audience and explicit dispatch authority. Never treat them as end users.
 
-The Android build receives only the project URL and publishable client key. Never include service-role keys, database credentials or provider secrets in app assets, build output, source control or logs. Keep any later integration secrets server-side. Use synthetic data in development, testing, screenshots and examples.
+## Enforcement and privacy
 
-## Database enforcement
+Validate request DTOs against OpenAPI, reject unexpected privileged fields and allowlist response fields. Scope every Prisma query by the authorized clinic and resource, including nested writes, joins, history, searches and aggregates. Check authority at the transaction boundary and keep the runtime database principal separate from migrations. Limit database connectivity to trusted backend and operational paths using encrypted connections. No client database access. Use generic errors for unavailable profiles.
 
-1. Enable [PostgreSQL RLS in Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security) on every application table. Start with no access. Grant only needed schema, table, column and function privileges. Deny anonymous clinic access. Keep sensitive tables outside exposed schemas.
-2. Permit narrow direct reads such as own active roles and authorized catalog entries. For roles, restrict reads by caller ID without querying the same policy recursively. For dependent rows, require the same clinic and a permitted parent. Apply predicates to existing rows and proposed new values. Never combine a permissive clinic-only policy with a separate role-only policy that could pass independently.
-3. Deny direct client writes to business tables and direct reads of sensitive data, including through views. Expose narrowly scoped security-invoker RPCs. When extra privileges are needed, delegate to a private, unexposed security-definer function owned by a dedicated non-login role without table ownership or RLS bypass. Give it only required privileges and matching policies. Set an empty search path, qualify object names and restrict execution, including revoking default public execution. Recheck the caller inside each privileged operation. See [Supabase function privileges](https://supabase.com/docs/guides/database/functions).
-4. Use the authenticated user ID for authorization and audit, never the function owner's identity. Each operation validates the clinic, action and target together. For example, a clinical read requires current clinical duties or an active grant permitting that read for the exact patient. A patient grant cannot satisfy the clinical write predicate. Reject cross-clinic references even when the caller works at both clinics.
-5. Return only necessary fields. Use generic unavailable responses for inaccessible profiles. Do not expose candidate matches through linking, raw database errors or occupied appointment details. Recheck permissions on refresh and discard stale protected state on denial.
+Write successful sensitive access events and changes in the same transaction as the operation. Return data only after the required audit succeeds. Log actor UUID, clinic, action, target and UTC time. Use clinic scope for reports and searches. Decide under D-10 whether searches need individual result IDs. Preserve restricted revisions and review evidence separately. Failed transactions cannot retain their own denial event. Use sanitized security logging if denial evidence is required.
 
-## Audit and privacy
+Exclude authorization headers, tokens, OTPs, request bodies, patient identifiers and clinical details from operational logs, crash reports and analytics. Keep reports aggregate-only. Do not enable Crashlytics until privacy review. Never commit credentials or use real patient records in tests.
 
-Record successful sensitive reads inside the RPC that selects the data. A write trigger alone cannot capture reads. For searches, record the clinic, actor, time and action without search text. Decide under D-10 whether individual result IDs are required. Keep individual targets for sensitive record reads and changes. Record writes, role changes, link decisions, revocations and report generation in the transaction that performs the action. Fail closed if a required audit write fails. A rolled-back transaction cannot preserve its own denial event. If denial logging is required under D-10, use separate restricted server logs.
+## Recovery and migration
 
-Keep actor, clinic, action, target and server UTC time in append-only audit events. Keep actual clinical revisions and verification messages in their separately protected histories. Exclude tokens, OTPs, identity numbers, free text and medical content from operational logs and analytics. Limit audit readers and retention per D-10. Do not infer that a report was sent merely because the share sheet opened. Share only the [approved aggregate fields](BUSINESS_RULES.md).
+1. Under D-10 select recovery owners, retention, recovery time and acceptable loss before billing. Verify Cloud SQL backup and restore coverage, cost and region before production. Neon development data is synthetic only.
+2. Inventory PostgreSQL schema, Prisma migration history, account mappings, tenant data, privileges and external Firebase project settings. PostgreSQL backups do not restore Firebase accounts. Plan separate protected identity recovery and verify project/UID mappings before reopening access.
+3. In v0.20 rehearse isolated restoration using synthetic identities and data with dispatch disabled. Apply only missing migrations. Compare counts, relationships, grants, historical revisions, invoice totals and allocations. Measure restore time and backup age.
+4. For a live incident restrict writes, preserve evidence, restore into a restricted recovery environment and reconcile changed identities, role removals, revoked grants, bookings and receipts before reopening. Never copy production records to development or test systems.
 
-## Backup and recovery plan
+## Verification by release
 
-Assess backup feasibility in v0.1, agree recovery targets before billing, rehearse restoration in v0.20 and resolve D-10 before live use and verify [backup coverage for the selected Supabase plan](https://supabase.com/docs/guides/platform/backups). Choose a managed backup or scheduled encrypted export meeting those targets. Do not assume a free plan includes the required retention. Document who can restore, where separate encrypted copies and recovery keys reside, and how failed backups are detected.
-
-1. Inventory application data, Auth identities and references, roles, RLS policies, functions, extensions, migrations and external Auth configuration. Verify coverage explicitly. Securely maintain separate recovery instructions for anything omitted by the backup method.
-2. Rehearse with a synthetic backup in an isolated environment. Disable outbound notifications. Restore compatible configuration and schema, identities and dependent data according to the chosen restore method. Apply only missing migrations.
-3. Compare row counts, FK integrity, historical revisions, invoice and allocation totals, active and revoked grants. Test login, clinic isolation and denied direct reads. Record actual recovery time and backup age against agreed targets.
-4. For a live incident, restrict writes, preserve the failed state and restore into a restricted recovery environment. Reconcile permission revocations, bookings and receipts since the recovery point before reopening access. Never copy production patient data into development or test environments.
-
-## Verification before release
-
-| Synthetic test | Expected outcome |
+| Scenario | Expected result |
 | --- | --- |
-| Anonymous, cross-clinic and forged child references through direct API and RPC | No protected result or mutation |
-| Same phone, two patients and two guardians, one grant revoked while signed in | Only independently authorized reads succeed |
-| Assistant attempts confirmation or user assigns own staff role | Denied, no partial changes |
-| Inject failure between approval and grant creation | Neither approval nor grant persists |
-| Concurrent overlapping bookings or competing allocations | No double booking or excess allocation |
-| Sensitive read followed by edit | Separate access and modification events, prior clinical revision preserved |
-| Report preview and client artifact review | No patient details in shared text and no privileged secrets in the build |
-
-## Access changes and verification
-
-Check current role, independent duty scope and action-specific grants on the server even if a token remains valid. Ending a staff role must immediately deny subsequent role-dependent requests without destroying unrelated patient access. Test the last-Admin policy under concurrent changes. Reject review of the caller’s own link request. Test a participant without a current duty and a family reader attempting a booking.
-
-Clear protected state and detach account-specific notification destinations on sign-out or account change. Revalidate destination ownership before dispatch. Under D-02 decide when sensitive operations need an active session check beyond token expiry. See [Supabase session behavior](https://supabase.com/docs/guides/auth/sessions).
+| v0.1.1 health and container | Minimal response, no configuration leak, no privileged credentials in image or APK |
+| Missing, expired, wrong-project or invalid token | Protected endpoint returns 401 with no data |
+| Forged role, clinic or child reference, including a caller active in two clinics | No unauthorized access or mutation |
+| Former staff, revoked guardian or participant without duty on an existing session | Only independently authorized operations succeed |
+| Own link review, Assistant confirmation or self-promotion | Denied |
+| Failed grant creation, concurrent bookings or competing allocations | Atomic rollback, no overlap or excess allocation |
+| Sensitive read and edit | Separate audit entries and preserved clinical history |
+| Recovery, shared report and artifact inspection | Restored relationships, no exposed patient details or secrets |

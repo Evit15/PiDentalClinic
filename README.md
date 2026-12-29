@@ -15,19 +15,13 @@ flutter run -d ANDROID_DEVICE_ID
 
 The default launch needs no credentials. Expect **Nha khoa Pi** and a Vietnamese offline notice. No backend request is made.
 
-## Optional development settings
+## Architecture transition
 
-Copy [the empty template](config/development.example.json) to the ignored file `config/development.json`. For an isolated development project only, supply its HTTPS origin as `SUPABASE_URL` and public `sb_publishable_` key as `SUPABASE_PUBLISHABLE_KEY`. Rebuild after changing values.
+The [target design](docs/ARCHITECTURE.md) preserves Flutter at the root and proposes a Docker-compatible NestJS backend in `backend/`. Flutter will call an OpenAPI-described REST API. Prisma will connect to Neon PostgreSQL in development and Cloud SQL PostgreSQL in production. Firebase Authentication is planned for v0.2.0.
 
-```sh
-cp config/development.example.json config/development.json
-# Edit the local copy before running with settings.
-flutter run -d ANDROID_DEVICE_ID --dart-define-from-file=config/development.json
-```
+**Current code is still v0.1.** It includes the previous Supabase dependency and configuration template. Leave the template empty. The offline notice is expected. [v0.1.1](docs/releases/v0.1.1.md) will replace these settings with a public API origin. No backend or Firebase configuration is needed to run the current shell. Never embed server credentials in Flutter.
 
-Compile-time values can be extracted from the app. Never pass a service-role key, private credential or patient data. The home screen checks syntax only. It does not verify connectivity. Missing or invalid values leave the client disabled without displaying the values.
-
-## Layout
+## Current v0.1 layout
 
 - `lib/main.dart` initializes time zone data and Riverpod. `lib/app/` owns the GoRouter root route, Material 3 theme and Vietnamese localization.
 - `lib/features/home/presentation/` contains the placeholder screen.

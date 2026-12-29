@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.1.1 — Google Cloud Ready Architecture (documentation only)
+
+- Planned client cleanup, a NestJS REST/OpenAPI modular monolith, Docker verification and portable Prisma migrations from Neon development to Cloud SQL production.
+- Revised the identity model, backend authorization, risk register, recovery and future Cloud Run plan. Firebase authentication remains a separate v0.2.0 milestone.
+- Added four pending foundation sessions and a pending backend identity session to the roadmap. No application, dependency or infrastructure changes.
+
 ### v0.1.0 — Project Foundation
 
 - Initialized the Android-only Flutter project with Riverpod, GoRouter and a Vietnamese Material 3 home screen.

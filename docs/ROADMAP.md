@@ -1,15 +1,16 @@
 # Android roadmap
 
-**Planning only.** The requested sequence sets the Android milestones for D-01. No release has started. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**v0.1 complete.** v0.1.1 is planned and blocks v0.2.0. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
 
 ## Estimates and order
 
-The 21 milestones contain 76 independently checkable tasks across 48 planned five-hour sessions, approximately 240 development hours. Milestones retain their version numbers across one to four sessions (A–D). Reassess estimates after v0.3. Each session ends with its listed tests. Use fixtures to test tasks before downstream screens exist. Keep incomplete workflows inaccessible until integrated. Estimates assume decisions and test credentials are available. If work exceeds a session, record remaining checks and split the task further without dropping security or testing.
+The 22 milestones contain 81 tasks across 53 five-hour sessions, approximately 265 hours including v0.1. The new foundation adds 20 hours and backend identity verification adds five hours to the existing authentication estimate. Later estimates remain provisional. Milestones retain their version numbers across one to four sessions (A–D). Reassess estimates after v0.3. Each session ends with its listed tests. Use fixtures to test tasks before downstream screens exist. Keep incomplete workflows inaccessible until integrated. Estimates assume decisions and test credentials are available. If work exceeds a session, record remaining checks and split the task further without dropping security or testing.
 
 | Android milestone | Hours | Primary requirements |
 | --- | ---: | --- |
 | [v0.1 Project Foundation](releases/v0.1.md) | 5 | SCP-01 SCP-02 SEC-05 |
-| [v0.2 Authentication](releases/v0.2.md) | 10 | AUTH-01 AUTH-02 AUTH-03 (partial) |
+| [v0.1.1 Google Cloud Ready Architecture](releases/v0.1.1.md) | 20 | SCP-01 SCP-02 SEC-01 SEC-02 SEC-05 (foundation) |
+| [v0.2.0 Authentication](releases/v0.2.md) | 15 | AUTH-01 AUTH-02 AUTH-03 (partial) |
 | [v0.3 Role Management](releases/v0.3.md) | 10 | ROLE-01 ROLE-02 SEC-01 SEC-03 |
 | [v0.4 Patient Management](releases/v0.4.md) | 10 | PAT-01 PAT-02 |
 | [v0.5 Patient Linking](releases/v0.5.md) | 20 | LINK-01 LINK-02 LINK-03 LINK-04 LINK-05 SEC-02 |
@@ -40,17 +41,17 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 
 | When | Check |
 | --- | --- |
-| v0.1 | Compare an encrypted off-site export with [managed backups](https://supabase.com/docs/guides/platform/backups). Confirm recovery targets before v0.15 and rehearse in v0.20. |
-| v0.2 | Check [session controls](https://supabase.com/docs/guides/auth/sessions) against the chosen plan. Advanced controls may require Pro. Future OTP requires an [SMS provider](https://supabase.com/docs/guides/auth/phone-login) and may incur charges. |
-| v0.19 | [FCM](https://firebase.google.com/products/cloud-messaging) has no messaging fee. Check [Edge Function quotas](https://supabase.com/docs/guides/functions/pricing) and database usage separately. |
+| v0.1.1 | Confirm free Neon development access or use disposable PostgreSQL to test locally. Review Cloud Run, Cloud SQL, Secret Manager and backup costs before any deployment. |
+| v0.2.0 | Verify Firebase Authentication project boundaries. Defer phone SMS billing and quota decisions until OTP is requested. |
+| v0.15–v0.20 | Agree Cloud SQL recovery targets before billing. Review Scheduler and FCM costs and quotas before notifications. Rehearse restoration in v0.20. |
 | v1.0 | Review hosting, backup and distribution costs. [Google Play registration](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) carries a fee if that channel is selected. |
 
 ## Shared release checks
 
 - Match the [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md). Resolve applicable OPEN decisions with the clinic before implementing dependent behavior. Keep unapproved permissions denied. The business timezone portion of D-09 is settled.
-- Follow the [architecture](ARCHITECTURE.md). Use Flutter feature folders, Riverpod, GoRouter and Supabase. Keep domain logic platform-independent, identifiers English and Android UI Vietnamese. Store structured data only, monetary values in whole VND and instants in UTC. Use Asia/Ho_Chi_Minh for business dates.
-- Apply [database](DATABASE.md), [permission](PERMISSIONS.md) and [security](SECURITY.md) rules from the first affected task. Version every database change as a SQL migration. Check clean migration and upgrade where applicable. Test RLS, direct API denial across two synthetic clinics, transactional rollback and sensitive access auditing as relevant. v0.20 verifies protections already built.
-- Run Dart formatting, Flutter static analysis and tests. Record results for task scenarios and an Android smoke check. Use synthetic data only. Never commit secrets or expose service-role keys.
+- Follow the [architecture](ARCHITECTURE.md). Use Flutter feature folders, Riverpod, GoRouter and a NestJS REST API with OpenAPI. Keep domain logic platform-independent, identifiers English and Android UI Vietnamese. Store structured data only, monetary values in whole VND and instants in UTC. Use Asia/Ho_Chi_Minh for business dates.
+- Apply [database](DATABASE.md), [permission](PERMISSIONS.md) and [security](SECURITY.md) rules from the first affected task. Version every database change as a Prisma SQL migration. Check clean migration and upgrade where applicable. Test backend RBAC, resource checks and REST denial across two synthetic clinics, transactional rollback and sensitive access auditing as relevant. v0.20 verifies protections already built.
+- Run Dart formatting, Flutter analysis, tests and Android debug build. For backend changes also run TypeScript formatting, lint, type checking, tests, container build and OpenAPI contract checks. Record results for task scenarios and an Android smoke check. Use synthetic data only. Never commit secrets or expose backend credentials.
 - Update [PROGRESS.md](../PROGRESS.md) and [CHANGELOG.md](../CHANGELOG.md) with actual outcomes and remaining issues. No commit, push or deployment without explicit approval.
 
 ## Future phases

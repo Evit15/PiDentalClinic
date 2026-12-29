@@ -1,44 +1,93 @@
-# Architecture
+# Google Cloud ready architecture
 
-This is a design for [clinic operations](REQUIREMENTS.md). It does not replace an official EMR. Start with one Android app and one Supabase project per environment. The initial deployment serves one clinic. Use the same tenant boundaries in every environment and test with two synthetic clinics.
+**Target design.** The checked-in [v0.1 foundation](releases/v0.1.md) still contains a Supabase client and no backend. [v0.1.1](releases/v0.1.1.md) is planned. It removes that dependency and establishes the REST boundary. Firebase sign-in starts only with separate approval for v0.2.0.
 
-## Request path
+Keep one clinic initially, test isolation with two synthetic clinics and retain the [original product requirements](REQUIREMENTS.md). Android comes first. Web and iOS remain future phases.
 
-1. Flutter signs in with Google through Supabase Auth. A session identifies a user. A small bootstrap read returns permitted clinic context and roles. A signed-in newcomer can submit a link request to the configured clinic without browsing its patients.
-2. GoRouter observes Riverpod session and context state. Show sign-in, loading, linking or authorized feature screens as appropriate. A user with several roles can reach each permitted workflow. Route checks improve navigation only.
-3. A screen watches a Riverpod provider keyed by clinic and relevant record or filter. A controller submits a command through that feature's repository. Reads may use RLS-protected queries for nonsensitive data. Sensitive reads and business writes use narrowly scoped PostgreSQL RPCs.
-4. PostgreSQL checks current permissions, validates relationships and commits each command with its audit entries. Return only needed fields. On success refresh affected providers, including dependent lists and totals. On conflict refresh availability or the affected record and show a Vietnamese explanation. After an uncertain payment result, reconcile by request ID before retrying.
-5. On sign-out or lost session clear protected navigation and provider state. Clear scoped data on a permission or clinic change. Recheck access when reopening sensitive screens. Keep sensitive results in memory only.
+## Proposed repository structure
 
-## Flutter layout
+Keep the existing Flutter project at the root. Only the backend subtree and API-specific files below are proposed. Create feature folders as their releases need them.
 
-| Proposed path | Responsibility |
+```text
+/
+  android/                       Android host
+  lib/
+    main.dart                    Time zones and ProviderScope
+    app/                         GoRouter, theme, Vietnamese localization
+    core/                        Public API settings, HTTP client, VND and date helpers
+    features/<feature>/
+      presentation/              Screens and Riverpod controllers
+      data/                      REST repository and DTO mapping
+      domain/                    Plain Dart rules when needed
+  config/                        Public development template only
+  test/                          Flutter unit and widget tests
+  pubspec.yaml
+  pubspec.lock
+  backend/                       Proposed independent Node package
+    src/
+      main.ts                    NestJS bootstrap, validation and OpenAPI generation
+      app.module.ts
+      common/                    Shared request context and errors
+      database/                  Prisma lifecycle
+      modules/<feature>/         Controller, DTOs, service and scoped queries
+    prisma/
+      schema.prisma
+      migrations/                Reviewed PostgreSQL SQL
+    test/                        API, isolation and transaction tests
+    openapi.json                 Generated contract
+    package.json                 Use a separate backend lockfile
+    Dockerfile
+    .dockerignore
+    .env.example                 Names and placeholders only
+  docs/
+```
+
+No Flutter path migration, workspace orchestrator, microservices or shared language runtime. Use one Docker-compatible NestJS TypeScript modular monolith. Each feature owns its writes. Controllers handle HTTP, services apply policy and coordinate transactions, and Prisma accesses PostgreSQL. Avoid generic repositories and extra modules until reused. Only health and infrastructure belong in v0.1.1.
+
+## Request flow
+
+1. Flutter uses a Riverpod-provided REST client and a public API base URL. Keep English identifiers, Vietnamese messages, whole VND and Asia/Ho_Chi_Minh calendar dates. Keep Android sharing behind an adapter. Route checks are for navigation only.
+2. From v0.2.0, Firebase Authentication handles Google sign-in. Flutter sends the Firebase **ID token** over HTTPS as a bearer credential. The NestJS guard verifies it with Firebase Admin SDK for the expected project and resolves the internal user UUID. Later phone OTP links to the same Firebase account through a verified flow. No automatic patient linking.
+3. The API derives the clinic from server configuration and current access records. A user without membership may use only explicitly allowed onboarding actions. Check [RBAC and resource scope](PERMISSIONS.md) for every operation, including children, searches and reports.
+4. A NestJS service runs each atomic command in one [Prisma transaction](DATABASE.md#transaction-boundaries). Return a minimal response after commit. Update affected Riverpod providers. Clear sensitive state on logout, access denial or account change. Keep sensitive results in memory only.
+5. The backend owns totals, availability and authorization. Refresh stale records on conflicts. Preserve financial request IDs across retries. Do not blindly repeat writes after a timeout.
+
+## REST and OpenAPI
+
+Use versioned paths under `/api/v1`. Generate the OpenAPI document from NestJS controllers and DTOs. Review contract diffs alongside the Flutter adapter and API tests. Keep the contract available as a build artifact without enabling public interactive documentation in production.
+
+| Contract | Behavior |
 | --- | --- |
-| `lib/app/` | Startup, ProviderScope, GoRouter, Vietnamese localization and theme |
-| `lib/core/` | Supabase client, shared error mapping, VND and business-time formatting |
-| `lib/features/<feature>/presentation/` | Screens, widgets and Riverpod controllers for loading, errors and actions |
-| `lib/features/<feature>/data/` | Repository, Supabase queries and RPC result mapping |
-| `lib/features/<feature>/domain/` | Plain Dart models and reusable calculations where useful |
+| GET /api/v1/health | Minimal public liveness status only. No user, environment, connectivity or database details |
+| POST /api/v1/account/bootstrap | From v0.2.0, verify the token and ensure one internal account for the caller. Safe to retry. No client-selected account or privileges |
+| GET /api/v1/me | From v0.2.0, verified caller's internal identity. Add authorized clinic context and roles in v0.3 |
+| Feature operations | Later releases define validated inputs, permitted output fields, bearer requirements and applicable error cases before shipping |
 
-Group by workflow. Start with auth and clinic access when commissioned. Add patients, linking, appointments, treatment, plans, services, billing and reports only as releases need them. Staff history belongs with treatment. Keep simple features small. A controller can call a repository directly. Introduce a separate domain service only for shared or complex logic. Keep Android sharing behind a small adapter. No platform APIs in domain rules.
+Use UUID strings, ISO 8601 UTC timestamps and date-only values for birthdays. Represent bigint VND as integer decimal strings on the wire to avoid JavaScript precision loss. Map stable error codes to Vietnamese text. Use 400 for invalid input, 401 for invalid identity, 403 for forbidden actions, 404 for inaccessible individual records where existence is sensitive, and 409 for business conflicts. Never forward database or token errors verbatim.
 
-Use English identifiers and Vietnamese UI text. Format integer VND amounts for Vietnamese readers. Convert local appointment input in `Asia/Ho_Chi_Minh` to UTC instants. Use the clinic time zone even on devices set elsewhere. PostgreSQL owns authoritative totals, day boundaries and scheduling constraints.
+## Environments and future deployment
 
-## Server responsibilities
+| Environment | Compute and persistence |
+| --- | --- |
+| Development | Local NestJS process or Docker container with Neon PostgreSQL over a standard PostgreSQL connection. Use disposable local PostgreSQL for isolated tests and offline migration rehearsals |
+| Production target | Same stateless container on Google Cloud Run, with Cloud SQL for PostgreSQL and a separate controlled migration step. No provisioning approved |
 
-Use Supabase PostgreSQL as the single source of truth. Keep transactional work inside one database call. Reserve Edge Functions for external integrations such as later FCM dispatch. No standalone backend, Redis, image store or additional queue service. Prefer free-tier resources where recovery requirements permit. Use versioned SQL migrations when implementation starts.
+Bind the container to 0.0.0.0 on the injected PORT and close resources on shutdown. Keep durable state outside the instance. Reuse one bounded Prisma pool per process. Limit maximum instances times pool size below the database connection budget with headroom for migrations and administration. See the [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract).
 
-For later notifications, keep due reminders in PostgreSQL. A scheduled server job invokes an Edge Function to dispatch current reminders. See [notification rules](BUSINESS_RULES.md). Defer OTP, Web, iOS and other future improvements per [requirements](REQUIREMENTS.md). No tenant picker or cross-clinic reporting is needed initially.
+Apply the same migration history to each environment. No production data exists in the current shell. Do not promote synthetic Neon data to production. Before cutover verify clean migration, upgrades, permissions, connection limits and isolated restore. If real data ever needs transfer, require a separately approved reconciliation and rollback plan.
 
-## Design map and verification
+## Deferred integrations
 
-- [Database](DATABASE.md) defines relationships, constraints and transaction boundaries.
-- [Permissions](PERMISSIONS.md) defines the actor and row scope for each operation.
-- [Business rules](BUSINESS_RULES.md) defines transitions, calculations and OPEN decisions.
-- [Security](SECURITY.md) covers enforcement, audit and recovery.
+- Firebase Cloud Messaging and Google Cloud Scheduler support v0.19 reminders. An authenticated scheduled request invokes a NestJS handler. Claim due PostgreSQL jobs atomically, then deliver outside the transaction and deduplicate retries. No Redis or resident timer.
+- Firebase Crashlytics requires privacy and telemetry review. Google Cloud Storage is reserved for explicitly approved future images. Neither belongs in the current Android release scope.
+- Google Secret Manager is the future runtime secret source. Keep backend secrets out of Flutter, source control, container layers and logs.
 
-For each approved release, test plain Dart rules, Riverpod state and Vietnamese screen flows. Exercise RPCs and policies against synthetic data, including concurrent sessions. Run formatting, static analysis and tests and update the changelog and progress after implementation. D-01 sets the [Android sequence](ROADMAP.md). Work on one approved milestone at a time in roughly five-hour sessions.
+## Risks and OPEN decisions
 
-## Choosing a data path
-
-Use a direct RLS query for simple authorized reads, a narrow RPC for audited reads or atomic business changes, and an Edge Function for external calls. Use a privileged private helper only when ordinary caller privileges cannot perform a required step. Avoid an extra service layer for simple queries. For uncertain financial responses, reconcile the original command ID before retrying.
+| Decision point | Risk and action |
+| --- | --- |
+| v0.1.1 | Choose supported Node, NestJS, Prisma and PostgreSQL versions, lock dependencies and confirm a free development connection or use isolated PostgreSQL tests. Decide the local emulator API address and debug transport without weakening production HTTPS |
+| v0.2.0 | Confirm Firebase project separation, Android signing fingerprints, D-02 logout and revocation policy, and identity conflict handling. Reject wrong-project tokens |
+| Before business features | Resolve [D-03 through D-09](BUSINESS_RULES.md#decision-register) as applicable. Include negative authorization tests with every protected endpoint |
+| Before production | Approve region, data residency, connectivity, service identities, scaling limits, budget, migration operator, rollback and D-10 recovery targets. Cloud SQL and other usage may incur charges. No paid infrastructure is authorized |
+| Scheduling and telemetry | Decide service identity, retries, device privacy, redaction and retention before enabling integrations |

@@ -4,16 +4,20 @@ Apply this matrix on the server for each operation. It maps [requirements](REQUI
 
 ## Access checks
 
-1. Identify the caller from Supabase Auth. Anonymous callers have no access to clinic data.
-2. Validate the requested clinic against the target rows. For initial onboarding, allow only the configured clinic and the caller's own request. Never expose patient search during onboarding.
+1. A NestJS guard verifies the Firebase ID token with Firebase Admin SDK and resolves the unique internal user UUID. Anonymous callers have no access to clinic data.
+2. Use the server-configured clinic initially. Derive permitted scopes from current roles, clinical duties or grants. Ignore client role claims. Reject inconsistent clinic selectors, including headers, body and route values. Never authorize from a supplied clinic ID. For initial onboarding, allow only the configured clinic and the caller's own request. Never expose patient search during onboarding.
 3. Evaluate one complete authorization path for the action. An active staff role is a clinic_roles row with no ended_at. Clinical duties require an additional approved scope check. A patient read requires an active patient_grants row matching clinic, account and patient, including for self. A Patient role alone conveys no record access.
 4. Apply the same check through the parent for procedures, lines and other child rows. Return only fields required for the action. Recheck on every request, regardless of the selected UI role.
+
+The guard authenticates. NestJS services enforce the complete policy, including for internal calls. Qualify Prisma queries before reading, aggregating or updating records. Recheck mutation authority in the transaction. The only public route planned in v0.1.1 is minimal liveness. A later Scheduler handler requires a separate verified machine identity limited to dispatch. It has no staff role.
 
 ## Operation matrix
 
 | Operation | Allowed actor and scope | Boundary or OPEN decision |
 | --- | --- | --- |
-| Sign in, link provider, sign out | Account owner through Auth | Provider conflict handling D-02 |
+| Sign in, link provider, sign out | Account owner through Firebase Authentication | Provider conflict handling D-02 |
+| Bootstrap account | Verified Firebase identity through POST /api/v1/account/bootstrap | Only this operation can initialize an unmapped caller. No patient or role grants |
+| Read own account context | Verified caller through /api/v1/me | Resolve internal UUID from token. No arbitrary account lookup or role assignment |
 | Assign or end staff roles | Authorized Admin in that clinic | Bootstrap, delegation, last Admin protection and offboarding D-03. Ended roles confer no authority even in an existing session |
 | Create or search patient profiles | Staff within clinic | Exact staff subset D-03. Search excludes clinical details |
 | Submit, view or supplement a link request | Authenticated requester for own request | No reviewer-only notes, candidate profiles or other requests |
