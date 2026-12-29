@@ -31,3 +31,4 @@ doc/api/
 .DS_Store
 config/*.json
 !config/development.example.json
+android/google-services.json
