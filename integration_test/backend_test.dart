@@ -11,5 +11,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
     expect(ready, findsOneWidget);
+    expect(find.text('Đăng nhập bằng Google'), findsOneWidget);
   });
 }

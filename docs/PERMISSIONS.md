@@ -16,8 +16,8 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Operation | Allowed actor and scope | Boundary or OPEN decision |
 | --- | --- | --- |
 | Sign in, link provider, sign out | Account owner through Firebase Authentication | Provider conflict handling D-02 |
-| Bootstrap account | Verified Firebase identity through POST /api/v1/account/bootstrap | Only this operation can initialize an unmapped caller. No patient or role grants |
-| Read own account context | Verified caller through /api/v1/me | Resolve internal UUID from token. No arbitrary account lookup or role assignment |
+| Bootstrap account | Verified Firebase identity through GET /api/v1/auth/me | Only this operation can initialize an unmapped caller. No patient or role grants |
+| Read own account context | Verified caller through /api/v1/auth/me | Resolve internal UUID from token. No arbitrary account lookup or role assignment |
 | Assign or end staff roles | Authorized Admin in that clinic | Bootstrap, delegation, last Admin protection and offboarding D-03. Ended roles confer no authority even in an existing session |
 | Create or search patient profiles | Staff within clinic | Exact staff subset D-03. Search excludes clinical details |
 | Submit, view or supplement a link request | Authenticated requester for own request | No reviewer-only notes, candidate profiles or other requests |

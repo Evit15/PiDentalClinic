@@ -3,11 +3,19 @@ import { config } from 'dotenv';
 export function runtimeSettings() {
   const local: NodeJS.ProcessEnv = {};
   config({ quiet: true, processEnv: local });
-  return readEnvironment({
+  const runtime = readEnvironment({
     NODE_ENV: process.env.NODE_ENV ?? local.NODE_ENV,
     PORT: process.env.PORT ?? local.PORT,
     DATABASE_URL: process.env.DATABASE_URL ?? local.DATABASE_URL,
   });
+  const auth = {
+    production: runtime.mode === 'production',
+    credentialsFile:
+      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+      local.GOOGLE_APPLICATION_CREDENTIALS,
+    projectId: process.env.FIREBASE_PROJECT_ID || local.FIREBASE_PROJECT_ID,
+  };
+  return { ...runtime, auth };
 }
 
 export function migrationUrl(value: string) {

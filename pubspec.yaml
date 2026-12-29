@@ -1,7 +1,7 @@
 name: pi_dental_clinic
 description: Android clinic management app for Pi Dental Clinic.
 publish_to: none
-version: 0.1.1+2
+version: 0.2.0+3
 
 environment:
   sdk: ^3.14.4
@@ -17,6 +17,9 @@ dependencies:
   material_ui: ^1.1.0
   http: ^1.7.0
   timezone: ^0.11.2
+  firebase_core: ^5.3.0
+  firebase_auth: ^7.2.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   integration_test:

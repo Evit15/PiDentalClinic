@@ -55,7 +55,7 @@ erDiagram
 
 | Table | Fields and references | Constraints |
 | --- | --- | --- |
-| users | id UUID PK, created_at | Global internal application user, independent of provider and patient |
+| users | id UUID PK, email, nullable display_name and avatar_url, status ACTIVE or DISABLED, created_at and updated_at timestamptz | Global internal application user, independent of provider and patient |
 | firebase_identities | user_id UUID PK → users, firebase_project_id, firebase_uid | Global unique (firebase_project_id, firebase_uid). One mapping per account initially |
 | clinic_roles | user_id → user, role, assigned_by → user, assigned_at, ended_at? | Unique active (user_id, role). Bootstrap procedure OPEN D-03 |
 | patients | patient_code, name, phone, birth_date | Unique patient_code. Phone is searchable and nonunique. No account FK |
@@ -63,7 +63,7 @@ erDiagram
 | link_events | request_id → link_requests, actor_id → user, kind, occurred_at, message?, verification_basis?, patient_id? → patients | Append-only. Approval identifies patient and verification basis |
 | patient_grants | request_id → link_requests, user_id → user, patient_id → patients, verified_relationship, approved_actions, granted_at, revoked_at?, revoked_by? → user | Unique request_id and unique active (user_id, patient_id). Revocation fields set together |
 
-From v0.2.0, resolve the verified Firebase project and UID in a transaction. Create the user and mapping together on verified account bootstrap. If concurrent registration hits the mapping uniqueness constraint, roll back the loser and re-read the winning mapping. Never merge by email, phone or display name. Linking a provider retains the Firebase UID and internal ID. A new identity starts without clinic privileges. Account recovery or project changes must preserve internal IDs through reviewed mapping changes.
+From v0.2.0, resolve the verified Firebase project and UID in a transaction. Create the user and mapping together on the first verified GET /api/v1/auth/me. If concurrent registration hits the mapping uniqueness constraint, roll back the loser and re-read the winning mapping. Never merge by email, phone or display name. Linking a provider retains the Firebase UID and internal ID. A new identity starts without clinic privileges. Account recovery or project changes must preserve internal IDs through reviewed mapping changes.
 
 Derive grant recipient from the locked request and target from the reviewer's verified selection. Require the same target on the approval event. A request's approved status remains historical after revocation. Require an unrevoked grant whose approved actions include the requested patient operation. Use narrow fixed action values per D-04. Bind reviewer, verified basis and target to the decision event. Reject requester review.
 

@@ -1,3 +1,6 @@
+import 'fake_auth.dart';
+
+import 'package:pi_dental_clinic/features/auth/session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +13,10 @@ import 'package:pi_dental_clinic/features/home/presentation/connectivity.dart';
 Future<void> launch(WidgetTester tester, Environment config) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [environmentProvider.overrideWithValue(config)],
+      overrides: [
+        repositoryProvider.overrideWithValue(FakeAuth()),
+        environmentProvider.overrideWithValue(config),
+      ],
       child: const ClinicApp(),
     ),
   );
@@ -43,6 +49,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          repositoryProvider.overrideWithValue(FakeAuth()),
           connectivityProvider.overrideWith(
             (ref) async =>
                 ++calls == 1 ? Connectivity.offline : Connectivity.ready,

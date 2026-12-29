@@ -1,6 +1,12 @@
 # PiDentalClinic
 
-v0.1.1 connects the Vietnamese Flutter Android shell to the [NestJS backend](backend/README.md) for development diagnostics. This clinic management product does not replace an official EMR. Authentication, clinic workflows, Web and iOS remain future work.
+v0.2.0 connects Android Google sign-in to the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic workflows, Web and iOS remain future work.
+
+## Configure Google sign-in
+
+Use separate development and production Firebase projects. Enable Google in Authentication and register the Android application below. Run `cd android && ./gradlew signingReport` and register both SHA-1 and SHA-256 for the actual debug signing certificate. Repeat with distribution fingerprints before release. Download the updated google-services.json with the matching Android OAuth client and a web OAuth client for the ID token.
+
+In the ignored backend/.env set GOOGLE_APPLICATION_CREDENTIALS to the private development service account JSON path outside the checkout, or use Application Default Credentials (ADC). Set FIREBASE_PROJECT_ID to the same project as Android. The development file can supply the project ID. Allow Firebase Auth user lookup for revocation checks. Cloud Run should use an attached least-privilege service account with ADC, NODE_ENV=production and an explicit FIREBASE_PROJECT_ID. Keep private keys out of images and Flutter.
 
 ## Run the backend
 
@@ -10,6 +16,11 @@ Use Node 24.11+ LTS or Node 26. Keep PostgreSQL credentials only in the ignored 
 cd backend
 npm ci --ignore-scripts
 npm run build
+npm run db:validate
+# Confirm both database URLs target the intended development branch first.
+npm run db:deploy
+npx prisma migrate status
+npm run db:check
 PORT=8080 npm start
 ```
 
@@ -17,13 +28,15 @@ Verify [liveness](http://127.0.0.1:8080/api/v1/health) and [database readiness](
 
 ## Run Flutter on an Android emulator
 
-Place the Firebase Android configuration for `vn.pidental.pi_dental_clinic` at `android/app/google-services.json` before building. This local file is ignored by Git. Google Services and the Firebase BoM initialize the native default app without Analytics or Authentication.
+Place the Firebase Android configuration for `vn.pidental.pi_dental_clinic` at `android/app/google-services.json` before building. This local file is ignored by Git. Google Services and the Firebase BoM initialize the native default app without Analytics.
 
-Use the installed Flutter SDK, Android SDK and JDK 17. Launch a standard Android emulator and replace ANDROID_DEVICE_ID with its ID. Run from the repository root in a second terminal.
+Use the installed Flutter SDK, Android SDK and JDK 17. Launch a visible Google Play Android emulator and replace ANDROID_DEVICE_ID with its ID. Run from the repository root in a second terminal.
 
 ```sh
 flutter pub get
 flutter devices
+adb devices -l
+adb -s ANDROID_DEVICE_ID shell getprop sys.boot_completed
 flutter run -d ANDROID_DEVICE_ID --dart-define-from-file=config/development.example.json
 ```
 
@@ -50,3 +63,11 @@ The debug APK is at `build/app/outputs/flutter-apk/app-debug.apk`. The developme
 - [Project instructions](AGENTS.md), [requirements and decisions](docs/REQUIREMENTS.md) and [business rules](docs/BUSINESS_RULES.md)
 - [Architecture](docs/ARCHITECTURE.md), [database](docs/DATABASE.md), [permissions](docs/PERMISSIONS.md) and [security](docs/SECURITY.md)
 - [Ordered Android release specifications](docs/ROADMAP.md), [progress](PROGRESS.md) and [changelog](CHANGELOG.md)
+
+## Verify authentication
+
+On a signed-out emulator run `flutter test integration_test/backend_test.dart -d ANDROID_DEVICE_ID --dart-define-from-file=config/development.example.json` before normal launch. Use a dedicated synthetic Google test account. Cancel the chooser once, retry, and verify the welcome name and email. Restart without clearing data and verify the same profile. Sign out, try Back, then sign in again. Confirm one internal user and one identity in development without printing personal data. Do not capture account screens or log bearer tokens.
+
+GET /api/v1/auth/me requires a Firebase ID token. The server checks revocation and returns 401 for invalid sessions, 403 for denied accounts and 503 for unavailable dependencies. The app retries 401 once with a forced refresh. Local logout clears this device's session. There are no staff grants, patient permissions or additional providers in this release.
+
+Run `npm run lint && npm test` in backend. For the concurrency integration test, apply the migration to an empty disposable loopback PostgreSQL database named auth_test. Set TEST_DATABASE_URL for that database only and run `node --test dist/tests/test/provisioning.integration.js` after npm test. This test writes synthetic accounts. Never point it at Neon.

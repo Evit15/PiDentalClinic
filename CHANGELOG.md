@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.2.0 — Firebase Authentication
+
+- Added Vietnamese Android Google sign-in, native session restoration, protected navigation, API token refresh and logout.
+- Added Firebase Admin verification, guarded profile retrieval, PostgreSQL account provisioning and concurrent registration tests. No roles or patient access are granted.
+
 ### v0.1.1 — Google Cloud Ready Architecture
 
 - Added the NestJS REST service, versioned health endpoint, DTO validation, sanitized errors, JSON logs, development Swagger and generated OpenAPI contract.

@@ -2,13 +2,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/auth/session.dart';
 import '../features/home/presentation/home_screen.dart';
 
 final _routerProvider = Provider((ref) {
-  final router = GoRouter(
-    routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
+  final authenticated = ValueNotifier(false);
+  ref.listen(
+    sessionProvider,
+    (_, next) => authenticated.value = next.value != null,
+    fireImmediately: true,
   );
-  ref.onDispose(router.dispose);
+  final router = GoRouter(
+    refreshListenable: authenticated,
+    redirect: (_, state) {
+      final target = authenticated.value ? '/' : '/login';
+      return state.matchedLocation == target ? null : target;
+    },
+    routes: [
+      GoRoute(path: "/login", builder: (_, _) => const HomeScreen()),
+      GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
+    ],
+  );
+  ref.onDispose(() {
+    router.dispose();
+    authenticated.dispose();
+  });
   return router;
 });
 

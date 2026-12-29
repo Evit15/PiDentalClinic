@@ -1,14 +1,29 @@
-import { Module, type DynamicModule } from '@nestjs/common';
+import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { Database } from './database/database.js';
 import { HealthController } from './modules/health/health.controller.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import type { AuthConfig } from './modules/auth/firebase.js';
+
+@Global()
+@Module({})
+class DatabaseModule {
+  static configure(url?: string): DynamicModule {
+    return {
+      module: DatabaseModule,
+      providers: [{ provide: Database, useFactory: () => new Database(url) }],
+      exports: [Database],
+    };
+  }
+}
 
 @Module({ controllers: [HealthController] })
 export class AppModule {
-  static configure(databaseUrl?: string): DynamicModule {
+  static configure(databaseUrl?: string, auth?: AuthConfig): DynamicModule {
     return {
       module: AppModule,
-      providers: [
-        { provide: Database, useFactory: () => new Database(databaseUrl) },
+      imports: [
+        DatabaseModule.configure(databaseUrl),
+        AuthModule.configure(auth),
       ],
     };
   }

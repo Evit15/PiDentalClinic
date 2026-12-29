@@ -9,14 +9,19 @@ import { configureHttp } from './common/http.js';
 export function contract(app: INestApplication) {
   const options = new DocumentBuilder()
     .setTitle('Pi Dental Clinic API')
-    .setVersion('0.1.1')
+    .setVersion('0.2.0')
+    .addBearerAuth()
     .build();
   return SwaggerModule.createDocument(app, options);
 }
 
-export async function createApp(settings: ReturnType<typeof readEnvironment>) {
+export async function createApp(
+  settings: ReturnType<typeof readEnvironment> & {
+    auth?: import('./modules/auth/firebase.js').AuthConfig;
+  },
+) {
   const app = await NestFactory.create(
-    AppModule.configure(settings.databaseUrl),
+    AppModule.configure(settings.databaseUrl, settings.auth),
     { logger: false, abortOnError: false },
   );
   configureHttp(app);

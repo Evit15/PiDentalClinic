@@ -1,12 +1,12 @@
 # Google Cloud ready architecture
 
-**v0.1.1 baseline.** The Android debug shell checks the [NestJS backend](../backend/README.md) over REST. The previous client has been removed. Firebase sign-in and protected workflows below remain future work requiring separate approval.
+**v0.1.1 baseline.** The Android debug shell checks the [NestJS backend](../backend/README.md) over REST. The previous client has been removed. v0.2.0 adds Firebase sign-in through AuthRepository in lib/features/auth. Riverpod restores the verified profile and GoRouter guards the home route. Clinic workflows remain deferred.
 
 Keep one clinic initially, test isolation with two synthetic clinics and retain the [original product requirements](REQUIREMENTS.md). Android comes first. Web and iOS remain future phases.
 
 ## Proposed repository structure
 
-Keep the existing Flutter project at the root. The backend foundation exists. Flutter HTTP integration and future feature modules remain proposed. Create feature folders as their releases need them.
+Keep the existing Flutter project at the root. The backend foundation exists. The HTTP client calls the configured origin with versioned paths. Create feature folders as their releases need them.
 
 ```text
 /
@@ -60,8 +60,7 @@ Use versioned paths under `/api/v1`. Generate the OpenAPI document from NestJS c
 | --- | --- |
 | GET /api/v1/health | Minimal public liveness status only. No user, environment, connectivity or database details |
 | GET /api/v1/health/ready | Read-only PostgreSQL check through the runtime pool. Return 200 ready or a sanitized 503 without connection details |
-| POST /api/v1/account/bootstrap | From v0.2.0, verify the token and ensure one internal account for the caller. Safe to retry. No client-selected account or privileges |
-| GET /api/v1/me | From v0.2.0, verified caller's internal identity. Add authorized clinic context and roles in v0.3 |
+| GET /api/v1/auth/me | Verify the caller, provision once and return the internal profile. Safe to retry. No client-selected account or privileges. Add authorized clinic context and roles in v0.3 |
 | Feature operations | Later releases define validated inputs, permitted output fields, bearer requirements and applicable error cases before shipping |
 
 Use UUID strings, ISO 8601 UTC timestamps and date-only values for birthdays. Represent bigint VND as integer decimal strings on the wire to avoid JavaScript precision loss. Map stable error codes to Vietnamese text. Use 400 for invalid input, 401 for invalid identity, 403 for forbidden actions, 404 for inaccessible individual records where existence is sensitive, and 409 for business conflicts. Never forward database or token errors verbatim.

@@ -2,13 +2,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../auth/auth_repository.dart';
+import '../../auth/session.dart';
 import 'connectivity.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+    final actions = ref.read(sessionProvider.notifier);
+    final user = session.value;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
@@ -36,10 +41,57 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Ứng dụng quản lý phòng khám đang được phát triển.',
-                    style: theme.textTheme.bodyLarge,
-                  ),
+                  if (session.isLoading)
+                    const LinearProgressIndicator()
+                  else if (user != null) ...[
+                    Text(
+                      'Xin chào, ${user.displayName ?? user.email}',
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    Text(user.email),
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      onPressed: actions.signOut,
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Đăng xuất'),
+                    ),
+                  ] else ...[
+                    Text(
+                      'Đăng nhập để tiếp tục',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    if (session.hasError) ...[
+                      const SizedBox(height: 16),
+                      Text(switch (session.error) {
+                        AuthFailure.network =>
+                          'Không thể kết nối. Hãy kiểm tra mạng.',
+                        AuthFailure.server => 'Máy chủ chưa sẵn sàng.',
+                        AuthFailure.forbidden =>
+                          'Tài khoản không được phép truy cập.',
+                        AuthFailure.session => 'Phiên đăng nhập đã hết hạn.',
+                        AuthFailure.logout => 'Chưa thể hoàn tất đăng xuất.',
+                        _ => 'Đăng nhập không thành công. Vui lòng thử lại.',
+                      }, style: TextStyle(color: colors.error)),
+                      if (session.error == AuthFailure.network ||
+                          session.error == AuthFailure.server)
+                        TextButton(
+                          onPressed: actions.retry,
+                          child: const Text('Thử kết nối lại'),
+                        ),
+                    ],
+                    const SizedBox(height: 24),
+                    if (session.error == AuthFailure.logout)
+                      FilledButton(
+                        onPressed: actions.signOut,
+                        child: const Text('Thử đăng xuất lại'),
+                      )
+                    else
+                      FilledButton.icon(
+                        onPressed: actions.signIn,
+                        icon: const Icon(Icons.login),
+                        label: const Text('Đăng nhập bằng Google'),
+                      ),
+                  ],
                   if (kDebugMode) ...[
                     const SizedBox(height: 32),
                     const _DevelopmentStatus(),

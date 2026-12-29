@@ -1,6 +1,6 @@
 # Android development progress
 
-**v0.1 and v0.1.1 complete. 7 tasks verified, 74 open. No later implementation has started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.2.0. 11 tasks verified, 70 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
@@ -41,10 +41,12 @@ Both APKs built and were checked for database credentials and retired client set
 
 ## [v0.2.0 Authentication](docs/releases/v0.2.md)
 
-- [ ] v0.2-T1 · A · 5h — Connect Firebase Google sign-in and handle cancellation
-- [ ] v0.2-T4 · B · 5h — Verify ID tokens in NestJS and map internal users through Prisma
-- [ ] v0.2-T2 · C · 2.5h — Restore sessions and guard routes
-- [ ] v0.2-T3 · C · 2.5h — Verify identity reuse and logout cleanup
+**Verification.** Applied 202612290001_auth_users to verified Neon development only. Migration status current. Backend build, lint, type checks, schema validation, 14 tests and disposable PostgreSQL concurrency test passed. Live health and readiness returned 200, missing and invalid tokens returned 401. Flutter analysis, 16 tests, debug APK and the signed-out Android integration test passed on PiDentalGoogle (API 35). Docker build passed. On emulator-5554, Google sign-in opened the profile, the backend returned HTTP 200 and Neon showed one active user with one mapping. A cold restart restored the profile. Logout, Back navigation and chooser cancellation returned to login. No crash or unhandled Flutter error in the inspected app logs. After cancellation, signing in again returned HTTP 200 and restored the welcome screen. Both database connections confirmed one active user and one mapping. Forced refresh failure was simulated in the HTTP client tests. The Admin credential library issued a fromJSON deprecation warning without affecting sign-in.
+
+- [x] v0.2-T1 · A · 5h — Connect Firebase Google sign-in and handle cancellation
+- [x] v0.2-T4 · B · 5h — Verify ID tokens in NestJS and map internal users through Prisma
+- [x] v0.2-T2 · C · 2.5h — Restore sessions and guard routes
+- [x] v0.2-T3 · C · 2.5h — Verify identity reuse and logout cleanup
 
 ## [v0.3 Role Management](docs/releases/v0.3.md)
 

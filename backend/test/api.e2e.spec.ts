@@ -24,7 +24,8 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
     document,
     JSON.parse(await readFile('openapi.json', 'utf8')),
   );
-  assert.deepEqual(Object.keys(document.paths), [
+  assert.deepEqual(Object.keys(document.paths).sort(), [
+    '/api/v1/auth/me',
     '/api/v1/health',
     '/api/v1/health/ready',
   ]);

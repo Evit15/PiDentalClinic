@@ -3,7 +3,7 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import type { OnApplicationShutdown } from '@nestjs/common';
 
 export class Database implements OnApplicationShutdown {
-  private readonly client?: PrismaClient;
+  readonly client?: PrismaClient;
   private pending?: Promise<void>;
   private closing?: Promise<void>;
 

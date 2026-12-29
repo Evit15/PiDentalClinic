@@ -1,6 +1,6 @@
 # Pi Dental API
 
-The v0.1.1 backend foundation is a separate NestJS TypeScript package. Run these commands from `backend/` with Node 24.11+ LTS or Node 26 and npm. Use the lockfile. No Firebase project or database is needed for local liveness.
+The v0.2.0 API is a separate NestJS TypeScript package. Run these commands from `backend/` with Node 24.11+ LTS or Node 26 and npm. Use the lockfile. Configure Firebase Admin as described in the [setup guide](../README.md). No database is needed for liveness.
 
 ```sh
 npm ci --ignore-scripts
@@ -44,7 +44,7 @@ npm run openapi
 
 The build generates the Prisma client and compiles TypeScript. Tests use Node's test runner and temporary loopback HTTP listeners. They compare the generated API contract with [openapi.json](openapi.json). For intentional changes, regenerate the contract after building, review its diff, then rerun tests. The API accepts validated DTO fields only. Errors contain statusCode, code and a safe message. Request logs include method, status and elapsed time, excluding URLs, headers, bodies and exception text.
 
-With DATABASE_URL configured, run `npm run db:check` after building to execute a read-only SELECT 1. It fails with a generic message if the database cannot be reached. Health stays independent. With MIGRATION_DATABASE_URL scoped to an authorized environment, `npm run db:deploy` applies reviewed migrations. Use an isolated development database and Prisma Migrate for future schema changes. No application tables, seed data or migration SQL ship in this milestone. Never apply migrations on server startup.
+With DATABASE_URL configured, run `npm run db:check` after building to execute a read-only SELECT 1. It fails with a generic message if the database cannot be reached. Health stays independent. With MIGRATION_DATABASE_URL scoped to an authorized environment, `npm run db:deploy` applies reviewed migrations. Use an isolated development database and Prisma Migrate for future schema changes. The first migration creates users and firebase_identities only. Never apply migrations on server startup.
 
 ## Prisma 7 migration workflow
 
