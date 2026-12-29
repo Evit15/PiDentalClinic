@@ -2,12 +2,40 @@ import { config } from 'dotenv';
 
 export function runtimeSettings() {
   const local: NodeJS.ProcessEnv = {};
-  config({ quiet: true, processEnv: local });
+  if (process.env.NODE_ENV !== 'test')
+    config({ quiet: true, processEnv: local });
   const runtime = readEnvironment({
     NODE_ENV: process.env.NODE_ENV ?? local.NODE_ENV,
     PORT: process.env.PORT ?? local.PORT,
     DATABASE_URL: process.env.DATABASE_URL ?? local.DATABASE_URL,
   });
+  if (runtime.mode === 'test') {
+    const url = new URL(runtime.databaseUrl ?? '');
+    if (
+      process.env.NODE_ENV !== 'test' ||
+      url.hostname !== '127.0.0.1' ||
+      url.pathname !== '/auth_test' ||
+      url.search ||
+      !url.port ||
+      process.env.FIREBASE_PROJECT_ID !== 'demo-pidental-test' ||
+      process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099' ||
+      process.env.GOOGLE_APPLICATION_CREDENTIALS
+    )
+      throw new Error('Unsafe automated test settings');
+    return {
+      ...runtime,
+      auth: {
+        production: false,
+        emulated: true,
+        projectId: process.env.FIREBASE_PROJECT_ID,
+      },
+    };
+  }
+  if (
+    process.env.FIREBASE_AUTH_EMULATOR_HOST ||
+    local.FIREBASE_AUTH_EMULATOR_HOST
+  )
+    throw new Error('Emulator restricted to tests');
   const auth = {
     production: runtime.mode === 'production',
     credentialsFile:

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.2.1 — Automated Testing Foundation
+
+- Added scripts/test-all.sh with a pinned Firebase Auth Emulator, disposable PostgreSQL, isolated NestJS and Android debug packages, and automatic cleanup.
+- Added six synthetic identities without role grants and tests for provisioning, authorization failures, token acquisition, cold restart, logout and switching accounts.
+- Restricted emulator verification to test settings. Preserved the native Google sign-in flow for development and production.
+
 ### v0.2.0 — Firebase Authentication
 
 - Added Vietnamese Android Google sign-in, native session restoration, protected navigation, API token refresh and logout.

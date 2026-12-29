@@ -18,6 +18,7 @@ export type AuthConfig = {
   projectId?: string;
   credentialsFile?: string;
   production: boolean;
+  emulated?: boolean;
 };
 export interface Identity {
   uid: string;
@@ -63,6 +64,18 @@ export class FirebaseVerifier implements OnApplicationShutdown {
 
   constructor(settings?: AuthConfig) {
     if (!settings) return;
+    if (settings.emulated) {
+      if (
+        settings.production ||
+        process.env.NODE_ENV !== 'test' ||
+        settings.projectId !== 'demo-pidental-test' ||
+        process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099'
+      )
+        throw new Error('Invalid test environment');
+      this.project = settings.projectId;
+      this.app = initializeApp({ projectId: this.project });
+      return;
+    }
     if (process.env.FIREBASE_AUTH_EMULATOR_HOST)
       throw new Error('Authentication emulator is not supported');
     let projectId = settings.projectId;

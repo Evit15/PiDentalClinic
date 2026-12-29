@@ -44,7 +44,15 @@ The template contains only the API origin http://10.0.2.2:8080, which reaches th
 
 Debug checks liveness first (4 seconds), then readiness (12 seconds). Missing configuration or an unreachable API leaves the shell usable offline. A reachable API with failed readiness has a separate message. Use **Kiểm tra lại** after restarting the API. No polling runs in the background.
 
-## Verify Android
+## Automated tests
+
+```sh
+scripts/test-all.sh
+```
+
+Start Docker and provide an existing Android emulator. The [testing guide](docs/TESTING.md) lists prerequisites, ports and isolation guarantees. No real Google account or Neon connection is needed. Use this command for all routine verification.
+
+## Development APK
 
 With both backend checks passing, run
 
@@ -52,7 +60,6 @@ With both backend checks passing, run
 dart format lib test integration_test
 flutter analyze
 flutter test
-flutter test integration_test/backend_test.dart -d ANDROID_DEVICE_ID --dart-define-from-file=config/development.example.json
 flutter build apk --debug --dart-define-from-file=config/development.example.json
 ```
 
@@ -66,7 +73,7 @@ The debug APK is at `build/app/outputs/flutter-apk/app-debug.apk`. The developme
 
 ## Verify authentication
 
-On a signed-out emulator run `flutter test integration_test/backend_test.dart -d ANDROID_DEVICE_ID --dart-define-from-file=config/development.example.json` before normal launch. Use a dedicated synthetic Google test account. Cancel the chooser once, retry, and verify the welcome name and email. Restart without clearing data and verify the same profile. Sign out, try Back, then sign in again. Confirm one internal user and one identity in development without printing personal data. Do not capture account screens or log bearer tokens.
+For a separate real-provider smoke check, launch the normal development app on a signed-out emulator. Use a dedicated synthetic Google test account. Cancel the chooser once, retry, and verify the welcome name and email. Restart without clearing data and verify the same profile. Sign out, try Back, then sign in again. Confirm one internal user and one identity in development without printing personal data. Do not capture account screens or log bearer tokens.
 
 GET /api/v1/auth/me requires a Firebase ID token. The server checks revocation and returns 401 for invalid sessions, 403 for denied accounts and 503 for unavailable dependencies. The app retries 401 once with a forced refresh. Local logout clears this device's session. There are no staff grants, patient permissions or additional providers in this release.
 

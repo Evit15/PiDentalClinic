@@ -1,0 +1,30 @@
+# Unattended Android verification
+
+Run from the repository root on a trusted workstation.
+
+```sh
+scripts/test-all.sh
+```
+
+Install Python 3.9+, a supported Node.js version (24.11+ LTS or 26), npm, Flutter, JDK 17, Android SDK with adb and emulator, and start Docker. Set ANDROID_HOME or ANDROID_SDK_ROOT outside the default macOS SDK location. Provide at least one existing Android virtual device. The script prefers a running emulator, otherwise launches PiDentalGoogle or another existing AVD with its window visible. It never creates or shuts down an AVD. Close conflicting test stacks yourself. The runner does not use a physical device.
+
+The runner installs the locked Firebase CLI and backend packages in a private temporary directory. No firebase login, global CLI, Android Google account, development .env or service account is required. Dependency downloads and Docker may require internet access. Do not run concurrent suites on the same host.
+
+| Environment | Android and Auth | NestJS and PostgreSQL |
+| --- | --- | --- |
+| Development | Normal package, real Google sign-in in development Firebase | Host 8080 and development Neon |
+| Automated | Debug package ending in .automated, demo-pidental-test, 10.0.2.2 port 9099 | Host 18080, disposable PostgreSQL 17 database auth_test |
+| Production | Real Firebase, HTTPS API | Production Admin SDK credentials and isolated production database |
+
+## How isolation works
+
+- The CLI reads firebase.json in a temporary workspace. Reserve loopback ports 9099, 4400, 4500 and 18080. Startup fails on a conflict. Test services listen locally. Use a trusted emulator because emulator authentication tokens are unsigned.
+- The runner creates a fresh Docker container with a random password and a loopback port. Only this instance receives migrations and synthetic writes. Database settings are removed before Flutter runs.
+- The test-only Nest entry point in backend/test/server.ts requires NODE_ENV=test, FIREBASE_PROJECT_ID=demo-pidental-test, FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 and the local auth_test database. It is excluded from the production build. The normal server refuses emulator configuration. Never add these settings to a development or production .env.
+- The runner signs in through the emulator's Google provider using synthetic claims. Each stable subject maps to an address under example.invalid. Admin, doctor, receptionist, assistant, patient and unassigned are fixture names only. No role or patient records exist. Repeating sign-in within a run reuses the same profile. UUIDs are fresh on each isolated run.
+- The Android build uses a temporary copy with synthetic Google Services metadata and a separate application ID. Integration tests require the demo project and debug API origin. Use the runner instead of invoking flutter test on the device directly. It builds integration APKs, verifies the actual package name with Android SDK aapt before each adb install, and compares the development installation path before and after cleanup. Only the chooser is substituted. Firebase issues the token, Nest verifies it, and the app retrieves the profile through its normal repository. ADB stops and restarts the test process without clearing storage, then the test signs out and switches identities. The runner checks app-scoped logs and backend status codes. It removes its own test APK and container and stops its own services. A pre-existing test package blocks the run.
+- Commands, boot, service readiness and Android test phases have deadlines. A failure exits nonzero. Inspect the printed failing phase, check Docker, SDK paths, free ports and available disk space, then rerun. Do not publish raw SDK logs or tokens.
+
+## Extending coverage
+
+Add backend unit and HTTP cases to backend/test/*.spec.ts and Flutter unit or widget tests under test/. Register additional device workflows explicitly in scripts/test_all.py. Keep test sign-in code under integration_test/. Never add test routes to the API. Use the [manual Google smoke test](../README.md#verify-authentication) separately for changes to OAuth configuration, native sign-in or real provider behavior. A passing emulator suite does not verify the real account chooser.

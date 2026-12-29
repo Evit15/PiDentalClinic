@@ -44,3 +44,4 @@ backend/*.log
 android/app/google-services.json
 firebase-admin.json
 *-firebase-adminsdk*.json
+scripts/node_modules/

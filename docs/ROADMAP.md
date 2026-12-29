@@ -1,16 +1,17 @@
 # Android roadmap
 
-**v0.1 and v0.1.1 complete.** v0.2.0 has not started. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**Complete through v0.2.1.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
 
 ## Estimates and order
 
-The 22 milestones contain 81 tasks across 53 five-hour sessions, approximately 265 hours including v0.1. The new foundation adds 20 hours and backend identity verification adds five hours to the existing authentication estimate. Later estimates remain provisional. Milestones retain their version numbers across one to four sessions (A–D). Reassess estimates after v0.3. Each session ends with its listed tests. Use fixtures to test tasks before downstream screens exist. Keep incomplete workflows inaccessible until integrated. Estimates assume decisions and test credentials are available. If work exceeds a session, record remaining checks and split the task further without dropping security or testing.
+The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 270 hours including v0.1. The new foundation adds 20 hours and backend identity verification adds five hours to the existing authentication estimate. Later estimates remain provisional. Milestones retain their version numbers across one to four sessions (A–D). Reassess estimates after v0.3. Each session ends with its listed tests. Use fixtures to test tasks before downstream screens exist. Keep incomplete workflows inaccessible until integrated. Estimates assume decisions and test credentials are available. If work exceeds a session, record remaining checks and split the task further without dropping security or testing.
 
 | Android milestone | Hours | Primary requirements |
 | --- | ---: | --- |
 | [v0.1 Project Foundation](releases/v0.1.md) | 5 | SCP-01 SCP-02 SEC-05 |
 | [v0.1.1 Google Cloud Ready Architecture](releases/v0.1.1.md) | 20 | SCP-01 SCP-02 SEC-01 SEC-02 SEC-05 (foundation) |
 | [v0.2.0 Authentication](releases/v0.2.md) | 15 | AUTH-01 AUTH-02 AUTH-03 (partial) |
+| [v0.2.1 Automated Testing Foundation](releases/v0.2.1.md) | 5 | AUTH-01 AUTH-02 SEC-05 |
 | [v0.3 Role Management](releases/v0.3.md) | 10 | ROLE-01 ROLE-02 SEC-01 SEC-03 |
 | [v0.4 Patient Management](releases/v0.4.md) | 10 | PAT-01 PAT-02 |
 | [v0.5 Patient Linking](releases/v0.5.md) | 20 | LINK-01 LINK-02 LINK-03 LINK-04 LINK-05 SEC-02 |
@@ -47,6 +48,8 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 | v1.0 | Review hosting, backup and distribution costs. [Google Play registration](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) carries a fee if that channel is selected. |
 
 ## Shared release checks
+
+- Run [scripts/test-all.sh](TESTING.md) unattended before every release. Keep provider smoke testing separate.
 
 - Match the [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md). Resolve applicable OPEN decisions with the clinic before implementing dependent behavior. Keep unapproved permissions denied. The business timezone portion of D-09 is settled.
 - Follow the [architecture](ARCHITECTURE.md). Use Flutter feature folders, Riverpod, GoRouter and a NestJS REST API with OpenAPI. Keep domain logic platform-independent, identifiers English and Android UI Vietnamese. Store structured data only, monetary values in whole VND and instants in UTC. Use Asia/Ho_Chi_Minh for business dates.

@@ -3,6 +3,7 @@ import { runtimeSettings } from './common/environment.js';
 
 async function start() {
   const settings = runtimeSettings();
+  if (settings.mode === 'test') throw new Error('Use the isolated test runner');
   const app = await createApp(settings);
   app.enableShutdownHooks(['SIGINT', 'SIGTERM'], { useProcessExit: true });
   await app.listen(settings.port, '0.0.0.0');

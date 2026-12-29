@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.2.0. 11 tasks verified, 70 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.2.1. 12 tasks verified, 70 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
@@ -47,6 +47,14 @@ Both APKs built and were checked for database credentials and retired client set
 - [x] v0.2-T4 · B · 5h — Verify ID tokens in NestJS and map internal users through Prisma
 - [x] v0.2-T2 · C · 2.5h — Restore sessions and guard routes
 - [x] v0.2-T3 · C · 2.5h — Verify identity reuse and logout cleanup
+
+## [v0.2.1 Automated Testing Foundation](docs/releases/v0.2.1.md)
+
+- [x] v0.2.1-T1 · A · 5h — Verify the unattended test stack, Android lifecycle and resource isolation.
+
+**Isolation correction.** An early device test removed the development package during Flutter test cleanup despite a distinct test application ID. Reinstalled the original development APK. Its local session was lost. The revised runner builds integration APKs, checks their package IDs before installing with adb, removes only the test package and compares the development install path after cleanup.
+
+**Final run.** scripts/test-all.sh exited 0 unattended on emulator-5554. Backend formatting, lint, types, build, OpenAPI, Prisma validation, Docker build, 16 tests and the separate PostgreSQL concurrency check passed. Six synthetic identities were reused without granting roles. Verified 401, 403 and production rejection of unsigned tokens. Flutter formatting, analysis, 16 tests, debug build, both probe checks, token refresh, process restart, logout and account switch passed. No detected runtime errors. Confirmed the development installation was unchanged in the corrected run. Test APK, PostgreSQL and test listeners were removed. The development API stayed up on 8080. Real Google sign-in was not repeated.
 
 ## [v0.3 Role Management](docs/releases/v0.3.md)
 

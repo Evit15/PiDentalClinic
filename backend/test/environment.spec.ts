@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readEnvironment, postgresUrl } from '../src/common/environment.js';
+import {
+  readEnvironment,
+  postgresUrl,
+  runtimeSettings,
+} from '../src/common/environment.js';
 
 test('defaults permit credential-free development', () => {
   assert.deepEqual(readEnvironment({}), {
@@ -38,5 +42,34 @@ test('invalid database settings never leak input', () => {
     assert.throws(() => postgresUrl(url, 'DATABASE_URL'), {
       message: 'Invalid DATABASE_URL',
     });
+  }
+});
+
+test('only isolated test settings allow Auth Emulator', () => {
+  const previous = process.env;
+  try {
+    process.env = {
+      NODE_ENV: 'test',
+      DATABASE_URL: 'postgres://127.0.0.1:5432/auth_test',
+      FIREBASE_PROJECT_ID: 'demo-pidental-test',
+      FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+    };
+    assert.equal(runtimeSettings().mode, 'test');
+    const valid = process.env;
+    for (const change of [
+      { NODE_ENV: 'production' },
+      { NODE_ENV: 'development' },
+      { FIREBASE_PROJECT_ID: 'other' },
+      { FIREBASE_AUTH_EMULATOR_HOST: '' },
+      { FIREBASE_AUTH_EMULATOR_HOST: 'other:9099' },
+      { DATABASE_URL: 'postgres://example.invalid:5432/auth_test' },
+      { DATABASE_URL: 'postgres://127.0.0.1:5432/dev' },
+      { GOOGLE_APPLICATION_CREDENTIALS: 'invalid' },
+    ]) {
+      process.env = { ...valid, ...change };
+      assert.throws(() => runtimeSettings());
+    }
+  } finally {
+    process.env = previous;
   }
 });

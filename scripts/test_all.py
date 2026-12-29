@@ -1,0 +1,331 @@
+"""Own a local test stack. Never borrow credentials or reset shared services."""
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import signal
+import socket
+import subprocess as sp
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+ROOT = Path.cwd()
+BACKEND = ROOT / 'backend'
+PROJECT = 'demo-pidental-test'
+API = 'http://127.0.0.1:18080/api/v1'
+AUTH = 'http://127.0.0.1:9099'
+PACKAGE = 'vn.pidental.pi_dental_clinic.automated'
+DEFINE = '--dart-define=API_BASE_URL=http://10.0.2.2:18080'
+FIXTURES = ('admin', 'doctor', 'receptionist', 'assistant', 'patient', 'unassigned')
+env = {k: v for k, v in os.environ.items() if not k.startswith(
+    ('GOOGLE_', 'FIREBASE_', 'GCLOUD_', 'DATABASE_', 'MIGRATION_', 'PG', 'TEST_DATABASE_'))}
+env.update(CI='true', NODE_ENV='test', NO_UPDATE_NOTIFIER='1')
+http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+services = []
+
+
+def check(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def run(*args, cwd=ROOT, timeout=120, show=False):
+    if show:
+        print('>', ' '.join(args))
+    child = sp.Popen(args, cwd=cwd, env=env, stdout=sp.PIPE, stderr=sp.STDOUT,
+                     start_new_session=True)
+    try:
+        output = child.communicate(timeout=timeout)[0].decode(errors='replace')
+    except BaseException:
+        os.killpg(child.pid, signal.SIGKILL)
+        child.wait()
+        raise
+    if child.returncode:
+        if args[0]=='flutter':
+            print('\n'.join(line[:180] for line in output.splitlines() if
+                  re.search('Error:|FAILURE:|^> |^  error |^   info |^Exception:|^Expected:|^Failed', line)
+                  and not re.search('token|password|credential|key=',line,re.I))[-1200:])
+        # Never relay raw SDK errors, tokens or connection strings.
+        raise RuntimeError(f'{args[0]} {args[1]} failed ({child.returncode})')
+    return output.strip()
+
+
+def service(name, *args, cwd, settings):
+    with (work / name).open('w') as log:
+        services.append(sp.Popen(args, cwd=cwd, env=settings, stdout=log,
+                                 stderr=sp.STDOUT, start_new_session=True))
+
+
+def wait(label, probe, seconds=60):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        check(all(p.poll() is None for p in services), 'Test service exited during ' + label)
+        try:
+            if probe():
+                return
+        except (OSError, urllib.error.URLError):
+            pass
+        time.sleep(1)
+    raise RuntimeError('Timeout: ' + label)
+
+
+def request(url, body=None, token=None, expected=200):
+    headers = {'Content-Type': 'application/json'}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    req = urllib.request.Request(url, json.dumps(body).encode() if body else None, headers)
+    try:
+        with http.open(req, timeout=5) as response:
+            status, data = response.status, response.read()
+    except urllib.error.HTTPError as error:
+        status, data = error.code, b'{}'
+    check(status == expected, f'Expected HTTP {expected}, got {status}')
+    return json.loads(data)
+
+
+def authenticate(name):
+    claims = dict(sub=name, name=name, email=name+'@example.invalid', email_verified=True)
+    body = urllib.parse.urlencode(dict(providerId='google.com', id_token=json.dumps(claims)))
+    result = request(AUTH+'/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo',
+                     dict(postBody=body, requestUri='http://localhost', returnSecureToken=True))
+    return result['idToken']
+
+
+def accounts():
+    endpoint = API+'/auth/me'
+    request(endpoint, expected=401)
+    request(endpoint, token='invalid', expected=401)
+    ids = set()
+    for name in FIXTURES:
+        token = authenticate(name)
+        profile = request(endpoint, token=token)
+        check(profile['email'] == name+'@example.invalid' and 'roles' not in profile,
+              'Unexpected identity or privilege')
+        request(endpoint+'?role=Admin', token=token, expected=403)
+        check(request(endpoint, token=authenticate(name)) == profile, 'Duplicate user')
+        ids.add(profile['id'])
+    check(len(ids) == len(FIXTURES), 'Identities collided')
+    print('PASS six Google fixtures, repeat provisioning, 401 and 403')
+
+
+def stack():
+    for port in (9099, 4400, 4500, 18080):
+        with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(('127.0.0.1', port))
+    shutil.copy(ROOT/'firebase.json', work)
+    service('firebase', work/'cli/node_modules/.bin/firebase', 'emulators:start',
+            '--only', 'auth', '--project', PROJECT, cwd=work, settings=env)
+    wait('Firebase Auth', lambda: request(AUTH+'/emulator/v1/projects/'+PROJECT+'/config') is not None)
+    print('PASS Auth Emulator ready')
+    env['POSTGRES_PASSWORD'] = secrets.token_hex(24)
+    run('docker', 'run', '--rm', '-d', '--cidfile', work/'cid', '-e', 'POSTGRES_PASSWORD',
+        '-e', 'POSTGRES_DB=auth_test', '-p', '127.0.0.1::5432', 'postgres:17-alpine')
+    cid = (work/'cid').read_text().strip()
+    port = run('docker', 'port', cid, '5432/tcp').split(':')[-1]
+    check(port.isdigit(), 'Missing isolated database port')
+    url = 'postgresql://postgres:'+env.pop('POSTGRES_PASSWORD')+'@127.0.0.1:'+port+'/auth_test'
+    env.update(DATABASE_URL=url, MIGRATION_DATABASE_URL=url, TEST_DATABASE_URL=url)
+    wait('PostgreSQL', lambda: 'healthy' == run('docker', 'exec', cid, 'sh', '-c',
+         'pg_isready -h 127.0.0.1 -U postgres >/dev/null && echo healthy || echo waiting'))
+    print('Applying test migrations')
+    run('npm', 'run', 'db:deploy', cwd=BACKEND)
+    run('node_modules/.bin/prisma', 'migrate', 'status', cwd=BACKEND)
+    print('Testing concurrent provisioning')
+    run('node', '--test', 'dist/tests/test/provisioning.integration.js', cwd=BACKEND)
+    service('api', 'node', 'dist/tests/test/server.js', cwd=BACKEND,
+            settings=dict(env, PORT='18080', FIREBASE_PROJECT_ID=PROJECT,
+                          FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'))
+    wait('NestJS', lambda: request(API+'/health')['status'] == 'ok')
+    wait('database readiness', lambda: request(API+'/health/ready')['status'] == 'ready')
+    print('PASS PostgreSQL, migrations, concurrency and probes')
+    accounts()
+    for key in ['DATABASE_URL','MIGRATION_DATABASE_URL','TEST_DATABASE_URL']:
+        del env[key]
+
+
+def cleanup():
+    for child in reversed(services):
+        if child.poll() is None:
+            os.killpg(child.pid, signal.SIGTERM)
+            try:
+                child.wait(10)
+            except sp.TimeoutExpired:
+                os.killpg(child.pid, signal.SIGKILL)
+                child.wait(5)
+    if (work/'cid').exists():
+        cid = (work/'cid').read_text().strip()
+        if re.fullmatch('[0-9a-f]{64}', cid):
+            run('docker', 'stop', '-t', '5', cid, timeout=20)
+
+
+def device():
+    def connected():
+        return re.findall(r'^(emulator-\d+)\s+device\b', run('adb', 'devices'), re.M)
+    if not connected():
+        names = run('emulator', '-list-avds').splitlines()
+        check(names, 'No existing Android emulator')
+        name = 'PiDentalGoogle' if 'PiDentalGoogle' in names else names[0]
+        sp.Popen(['emulator', '-avd', name, '-no-metrics'], stdout=sp.DEVNULL,
+                 stderr=sp.DEVNULL, start_new_session=True)
+        wait('visible emulator', connected, 150)
+    serial = connected()[0]
+    def adb(*args):
+        return run('adb', '-s', serial, *args, timeout=30)
+    wait('Android boot', lambda: adb('shell', 'getprop', 'sys.boot_completed') == '1', 180)
+    print('PASS Android ready', serial)
+    return adb
+
+
+def android_copy():
+    # Build in a private workspace so Google Services never sees development
+    # config and flutter test can uninstall only our dedicated package.
+    app = work/'mobile'
+    app.mkdir()
+    for directory in ('android', 'lib', 'test', 'integration_test'):
+        shutil.copytree(ROOT/directory, app/directory, ignore=shutil.ignore_patterns(
+            '.gradle', '.kotlin', 'build', 'local.properties', 'google-services.json',
+            '*.jks', '*.keystore', 'key.properties', 'GeneratedPluginRegistrant.java'))
+    for file in ('pubspec.yaml', 'pubspec.lock', 'analysis_options.yaml'):
+        shutil.copy(ROOT/file, app)
+    module = app/'android/app'
+    gradle = module/'build.gradle.kts'
+    original = 'applicationId = "vn.pidental.pi_dental_clinic"'
+    check(gradle.read_text().count(original) == 1, 'Unexpected applicationId config')
+    gradle.write_text(gradle.read_text().replace(original, f'applicationId = "{PACKAGE}"'))
+    config = {
+        'project_info': {'project_number': '123456789000', 'project_id': PROJECT},
+        'client': [{'client_info': {
+            'mobilesdk_app_id': '1:123456789000:android:1234567890abcdef',
+            'android_client_info': {'package_name': PACKAGE}},
+            'api_key': [{'current_key': 'A' + '0'*38}],
+            'oauth_client': [{'client_type': 3, 'client_id': 'demo.apps.googleusercontent.com'}]}],
+        'configuration_version': '1'
+    }
+    (module/'google-services.json').write_text(json.dumps(config))
+    return app
+
+
+def android():
+    adb = device()
+    check(not adb('shell', 'pm', 'list', 'packages', PACKAGE), 'Test package already present')
+    app = android_copy()
+    dev = 'vn.pidental.pi_dental_clinic'
+
+    def development_install():
+        return adb('shell', 'pm', 'list', 'packages', '-f', dev)
+
+    before = development_install()
+    try:
+        android_tests(adb, app)
+    finally:
+        if 'package:'+PACKAGE in adb('shell', 'pm', 'list', 'packages', PACKAGE).splitlines():
+            check('Success' in adb('uninstall', PACKAGE), 'Test package cleanup failed')
+        check(development_install() == before, 'Development installation changed')
+    print('PASS development installation unchanged')
+
+
+def android_tests(adb, app):
+    run('flutter', 'pub', 'get', cwd=app)
+    print('Building isolated debug APK')
+    run('flutter', 'build', 'apk', '--debug', DEFINE, cwd=app, timeout=480)
+    tools = sorted((Path(env['ANDROID_HOME'])/'build-tools').glob('*/aapt'))
+    check(tools, 'Missing Android SDK build tools')
+
+    # Use explicit APK installation for both integration suites. Flutter's
+    # device test command can uninstall by namespace instead of applicationId.
+    def install(target):
+        print('Building', target)
+        run('flutter', 'build', 'apk', '--debug', '-t', 'integration_test/'+target,
+            DEFINE, cwd=app, timeout=480)
+        apk = app/'build/app/outputs/flutter-apk/app-debug.apk'
+        manifest = run(str(tools[-1]), 'dump', 'badging', apk)
+        check(manifest.startswith("package: name='" + PACKAGE + "'"), 'Unsafe APK identity')
+        check('Success' in adb('install', '-r', apk), 'APK install failed')
+
+    def phase(marker):
+        adb('shell', 'am', 'force-stop', PACKAGE)
+        adb('shell', 'am', 'start', '-W', '-n', PACKAGE+'/vn.pidental.pi_dental_clinic.MainActivity')
+        pid = adb('shell', 'pidof', PACKAGE)
+        check(pid.isdigit(), 'Test app failed to start')
+
+        def finished():
+            lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
+            check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
+                  'Android runtime error: '+marker)
+            return marker in lines and 'All tests passed!' in lines
+
+        wait('Android '+marker, finished, 70)
+        print('PASS Android', marker)
+
+    install('backend_test.dart')
+    phase('Android reaches both NestJS probes')
+    install('auth_emulator_test.dart')
+    phase('PI_TEST_AUTHENTICATED')
+    phase('PI_TEST_SWITCHED')
+
+
+def verify():
+    global BACKEND
+    for tool in ('adb', 'flutter', 'dart', 'docker', 'node', 'npm', 'java'):
+        check(shutil.which(tool), 'Missing '+tool)
+    run('docker', 'info', timeout=25)
+    check(json.loads((ROOT/'firebase.json').read_text())['emulators']['auth'] ==
+          {'host': '127.0.0.1', 'port': 9099}, 'Unexpected emulator config')
+    print('Installing pinned Firebase CLI and Nest dependencies')
+    cli = work/'cli'
+    cli.mkdir()
+    for file in ('package.json', 'package-lock.json'):
+        shutil.copy(ROOT/'scripts'/file, cli)
+    BACKEND = work/'backend'
+    shutil.copytree(ROOT/'backend', BACKEND, ignore=shutil.ignore_patterns(
+        'node_modules', 'dist', 'coverage', 'generated', '.env*', '*.log',
+        '*firebase*.json', '*.pem', '*.key'))
+    for project in (cli, BACKEND):
+        run('npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', cwd=project, timeout=300)
+    for task in ('lint', 'build', 'db:validate', 'openapi', 'test'):
+        result = run('npm', 'run', task, cwd=BACKEND, show=True, timeout=240)
+    check('skipped 0' in result and 'fail 0' in result, 'Incomplete backend tests')
+    check((BACKEND/'openapi.json').read_bytes() == (ROOT/'backend/openapi.json').read_bytes(),
+          'OpenAPI drift')
+    run('node_modules/.bin/prettier', '--check', 'src', 'test', 'prisma.config.ts', cwd=BACKEND)
+    print('PASS backend tests:', re.search(r'pass (\d+)', result).group(1))
+    run('docker', 'build', '.', cwd=BACKEND, timeout=480, show=True)
+    print('PASS Docker build')
+    stack()
+    run('flutter', 'pub', 'get', timeout=180, show=True)
+    run('dart', 'format', '--output=none', '--set-exit-if-changed', 'lib', 'test',
+        'integration_test', show=True)
+    run('flutter', 'analyze', timeout=240, show=True)
+    tests = run('flutter', 'test', '-r', 'expanded', timeout=300, show=True)
+    check('All tests passed!' in tests and '~' not in tests.splitlines()[-1], 'Incomplete Flutter tests')
+    print('PASS', tests.splitlines()[-1])
+    android()
+    check(all(p.poll() is None for p in services), 'Test service exited early')
+    log = (work/'api').read_text()
+    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed', log),
+          'Backend runtime error')
+    print('PASS runtime logs')
+
+
+if __name__ == '__main__':
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupt)
+    try:
+        with tempfile.TemporaryDirectory(prefix='pi-tests-') as directory:
+            work = Path(directory)
+            try:
+                verify()
+            finally:
+                cleanup()
+    except (Exception, KeyboardInterrupt) as error:
+        print('FAIL', str(error) if isinstance(error, RuntimeError) else type(error).__name__)
+        sys.exit(1)
+    print('PASS unattended checks completed and test stack removed')

@@ -90,3 +90,28 @@ test('disabled application accounts are denied', async () => {
   } as unknown as Database);
   await assert.rejects(accounts.resolve(identity), ForbiddenException);
 });
+
+test('production verifier refuses emulator config and unsigned emulator tokens', async () => {
+  const projectId = 'demo-pidental-test';
+  assert.throws(
+    () => new FirebaseVerifier({ production: true, emulated: true, projectId }),
+  );
+  const verifier = new FirebaseVerifier({ production: true, projectId });
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url');
+  const payload = {
+    ...claims,
+    aud: projectId,
+    iss: 'https://securetoken.google.com/' + projectId,
+  };
+  try {
+    await assert.rejects(
+      verifier.verify(
+        encode({ alg: 'none', typ: 'JWT' }) + '.' + encode(payload) + '.',
+      ),
+      UnauthorizedException,
+    );
+  } finally {
+    await verifier.onApplicationShutdown();
+  }
+});
