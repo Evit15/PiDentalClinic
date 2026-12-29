@@ -35,7 +35,28 @@
 - Do not implement future releases automatically.
 - Run formatting, static analysis, and tests after implementation.
 - Update CHANGELOG.md and PROGRESS.md after implementation.
-- Do not commit, push, or deploy without explicit approval.
+- Do not deploy without explicit approval.
+
+## Automatic local Git commits
+
+Automatically create a local Git commit after successfully completing a release. No additional approval is required when all of the following conditions are met.
+
+1. Confirm every release acceptance criterion is met. All required static analysis, unit tests, integration tests, build checks and runtime verification must pass.
+2. Update `PROGRESS.md` and `CHANGELOG.md` before committing.
+3. Review `git status` and `git diff`. Stage only changes related to the current release. Preserve unrelated user changes, including any already staged changes.
+4. Review `git diff --cached` and confirm the intended commit contains only release changes. Exclude secrets, credentials, sensitive data, temporary files and build artifacts.
+5. Use Conventional Commits and include the release version in the subject, for example `feat(auth): implement Firebase authentication (v0.2.0)`.
+
+If any required verification fails or is blocked, do not commit. Fix issues within the current release scope and rerun verification. Report any unresolved blockers.
+
+After committing, report the commit hash and message, verification results and remaining working tree status from `git status`. Keep the Android emulator and application running for manual verification when possible.
+
+### Git restrictions
+
+- Never run `git push` or force-push.
+- Never amend an existing commit without explicit approval.
+- Never create Git tags without explicit approval.
+- Never merge branches without explicit approval.
 
 ## Backend and Android runtime workflow
 
@@ -44,4 +65,4 @@
 3. From the root use flutter pub get, dart format lib test integration_test, flutter analyze and flutter test. Use flutter emulators and flutter devices to select or boot an Android device. Wait for sys.boot_completed with a deadline. Use an explicit device ID.
 4. For a standard Android emulator pass --dart-define-from-file=config/development.example.json to flutter run and flutter test integration_test/backend_test.dart. The only client setting is the public API_BASE_URL origin. Use http://10.0.2.2:8080 in debug only. Keep profile and release HTTPS-only and keep connectivity diagnostics out of those builds.
 5. Verify the Vietnamese connected state against backend request statuses and app-scoped Android logs. For changes to networking or packaging, repeat against the local Docker image using runtime credentials only, check offline behavior with the test API stopped, then verify retry after restart. Inspect artifacts for unintended settings without printing secret values.
-6. Track the PIDs, containers and emulators started for the task. Bound startup, builds and integration checks, use --no-resident for unattended Flutter runs and shut down only processes you started. Record actual results and blockers in PROGRESS.md and update CHANGELOG.md. Stop at the approved milestone.
+6. Track the PIDs, containers and emulators started for the task. Bound startup, builds and integration checks and use --no-resident for unattended Flutter runs. Leave the emulator and app running for manual verification when possible. Stop only processes you started that are no longer needed. Record actual results and blockers in PROGRESS.md and update CHANGELOG.md. Stop at the approved milestone.
