@@ -5,6 +5,7 @@ import 'package:pi_dental_clinic/app/clinic_app.dart';
 import 'package:pi_dental_clinic/core/environment.dart';
 import 'package:pi_dental_clinic/core/providers.dart';
 import 'package:pi_dental_clinic/features/home/presentation/home_screen.dart';
+import 'package:pi_dental_clinic/features/home/presentation/connectivity.dart';
 
 Future<void> launch(WidgetTester tester, Environment config) async {
   await tester.pumpWidget(
@@ -20,7 +21,7 @@ void main() {
   testWidgets('home route opens in Vietnamese without configuration', (
     tester,
   ) async {
-    await launch(tester, const Environment(url: '', publishableKey: ''));
+    await launch(tester, const Environment(baseUrl: ''));
     expect(find.text('Nha khoa Pi'), findsOneWidget);
     final context = tester.element(find.byType(HomeScreen));
     expect(Localizations.localeOf(context).languageCode, 'vi');
@@ -32,26 +33,28 @@ void main() {
   testWidgets('invalid configuration values are never displayed', (
     tester,
   ) async {
-    await launch(
-      tester,
-      const Environment(url: 'bad-url', publishableKey: 'bad-key'),
-    );
+    await launch(tester, const Environment(baseUrl: 'bad-url'));
     expect(find.textContaining('không hợp lệ'), findsOneWidget);
     expect(find.textContaining('bad-'), findsNothing);
   });
 
-  testWidgets(
-    'public settings show configuration status without a network call',
-    (tester) async {
-      await launch(
-        tester,
-        const Environment(
-          url: 'https://example.invalid',
-          publishableKey: 'sb_publishable_fixture',
-        ),
-      );
-      expect(find.textContaining('Đã thiết lập'), findsOneWidget);
-      expect(find.textContaining('fixture'), findsNothing);
-    },
-  );
+  testWidgets('retry refreshes the actual backend status', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          connectivityProvider.overrideWith(
+            (ref) async =>
+                ++calls == 1 ? Connectivity.offline : Connectivity.ready,
+          ),
+        ],
+        child: const ClinicApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ngoại tuyến'), findsOneWidget);
+    await tester.tap(find.text('Kiểm tra lại'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Đã kết nối'), findsOneWidget);
+  });
 }

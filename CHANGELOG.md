@@ -2,12 +2,13 @@
 
 ## Unreleased
 
-### v0.1.1 — Backend foundation (partial)
+### v0.1.1 — Google Cloud Ready Architecture
 
 - Added the NestJS REST service, versioned health endpoint, DTO validation, sanitized errors, JSON logs, development Swagger and generated OpenAPI contract.
 - Added Prisma PostgreSQL tooling with separate runtime and migration settings, a read-only connectivity check, tests and a non-root Docker image with shutdown hooks.
 - Separated PostgreSQL readiness from liveness and verified pooled runtime and direct CLI connectivity with read-only Neon queries. Added shutdown, retry and sanitized failure tests.
-- Preserved Flutter v0.1. No business schema, authentication, cloud resources or deployment.
+- Replaced the Flutter Supabase client with a debug-only REST connectivity check, Vietnamese offline and readiness states and manual retry. Limited HTTP to the debug emulator host and kept release builds HTTPS-only.
+- Restored Google Services and the Firebase BoM with native Firebase initialization. Verified the local app configuration on Android without Analytics or Authentication. Added Android integration coverage, verified local and Docker connectivity and documented the runtime workflow. No authentication, business schema or deployment.
 
 ### Architecture planning history
 

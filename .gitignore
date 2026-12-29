@@ -40,3 +40,5 @@ backend/dist/
 backend/coverage/
 backend/src/generated/
 backend/*.log
+
+android/app/google-services.json

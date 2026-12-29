@@ -1,12 +1,12 @@
 # Android development progress
 
-**v0.1 complete. 5 tasks verified, 76 open. v0.1.1 backend foundation verified. No later implementation has started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**v0.1 and v0.1.1 complete. 7 tasks verified, 74 open. No later implementation has started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
 ## [v0.1 Project Foundation](docs/releases/v0.1.md)
 
-Historical evidence for the existing Flutter shell. The client below will be retired in v0.1.1.
+Historical evidence for the existing Flutter shell. The client below was retired in v0.1.1.
 
 - [x] v0.1-T1 · A · 1.5h — Create the Flutter Android project and feature folders
 - [x] v0.1-T2 · A · 2h — Wire Riverpod, GoRouter and Supabase configuration
@@ -20,18 +20,24 @@ Unit and widget evidence in [foundation tests](test/foundation_test.dart) and [w
 
 ## [v0.1.1 Google Cloud Ready Architecture](docs/releases/v0.1.1.md)
 
-- [ ] v0.1.1-T1 · A · 5h — Remove the old Flutter client and replace settings with a public API origin
+- [x] v0.1.1-T1 · A · 5h — Remove the old Flutter client and replace settings with a public API origin
 - [x] v0.1.1-T2 · B · 5h — Create a NestJS TypeScript package with minimal health REST endpoint and OpenAPI contract
 - [x] v0.1.1-T3 · C · 5h — Configure Prisma PostgreSQL connectivity and versioned migration workflow
-- [ ] v0.1.1-T4 · D · 5h — Package the API for Docker and verify Android integration and offline fallback
+- [x] v0.1.1-T4 · D · 5h — Package the API for Docker and verify Android integration and offline fallback
 
-**Backend-only scope.** T1 remains pending by request. T2 passed clean install, build, lint, formatting, four unit tests and three HTTP end-to-end tests including the generated OpenAPI contract. npm audit reported zero vulnerabilities.
+**Backend foundation.** T2 passed clean install, build, lint, formatting, four unit tests and three HTTP end-to-end tests including the generated OpenAPI contract. npm audit reported zero vulnerabilities.
 
 T3 passed Prisma validation, a read-only runtime query and a migration rehearsal using separate roles on disposable PostgreSQL 17. The isolated probe applied once across two runs. Missing migration configuration failed without runtime fallback. Invalid runtime credentials produced a sanitized error. No migration SQL was added to the project. The initial migration rehearsal used local PostgreSQL only.
 
 **v0.1.1 database follow-up.** Verified the configured Neon development database through Prisma 7.10.1 with a pooled runtime SELECT 1 and a direct Prisma CLI SELECT 1. Both passed. The running backend returned 200 on two readiness checks and 200 on liveness before and after. SIGTERM completed with exit code 0. No migrations or writes ran on Neon. All 11 tests passed, including unavailable database 503, recovery, liveness isolation, shared concurrent probes, shutdown and rejection of pooled migration settings. Build, lint, type checks, formatting, Prisma validation and OpenAPI regeneration passed. See the [migration and Cloud SQL guide](backend/README.md).
 
-**T4 in progress.** Docker image built and ran as non-root on PORT 9187. Health, production Swagger denial, sanitized request logs, a container database check and graceful SIGTERM exit passed. Flutter REST integration, Android offline checks and APK review remain outstanding. See [backend setup](backend/README.md).
+**T4 container verification.** Docker image built and ran as non-root on PORT 9187. Health, production Swagger denial, sanitized request logs, a container database check and graceful SIGTERM exit passed. The runtime checks below complete the Android portion. See [backend setup](backend/README.md).
+
+**T1 and T4 runtime evidence.** Removed the legacy client and settings, replaced the root configuration with a public API origin and preserved the native Firebase setup described below. Flutter analysis, 8 unit/widget tests and the Android integration test passed. NestJS built successfully and all 11 backend tests passed. The host returned HTTP 200 for liveness and Neon readiness. Android 11 ARM64 reached both routes through 10.0.2.2:8080 with local NestJS and with Docker mapped to container port 9187. Verified offline cold start and successful manual retry after restarting the container. Backend logs confirmed both 200 responses. Emulator logs showed nonfatal graphics warnings without an application crash.
+
+Both APKs built and were checked for database credentials and retired client settings. Compiled debug policy permits HTTP only to the emulator host. The ARM64 release build denied cleartext and displayed no development checks. Release signing remains deferred. No authentication, schema changes or deployment.
+
+**v0.1.1 Firebase verification.** Moved the local Google Services configuration into android/app/ and verified its registered package and generated project and app IDs. Restored the Google Services plugin and Firebase BoM with firebase-common. Clean, dependency resolution, analysis, eight Flutter tests and the debug build passed. The Android 11 emulator logged successful default Firebase initialization, displayed the connected screen and reached both backend probes. No Analytics or Authentication enabled.
 
 ## [v0.2.0 Authentication](docs/releases/v0.2.md)
 

@@ -8,7 +8,7 @@ npm run build
 npm start
 ```
 
-The process binds to `0.0.0.0` on PORT (default 8080). For local development use a trusted network. Check `curl http://localhost:8080/api/v1/health` for HTTP 200 and `{"status":"ok"}`. This is process liveness only. The Flutter shell does not call the API yet.
+The process binds to `0.0.0.0` on PORT (default 8080). For local development use a trusted network. Check `curl http://localhost:8080/api/v1/health` for HTTP 200 and `{"status":"ok"}`. This is process liveness only. The configured Android debug shell checks both probes. See the [emulator workflow](../README.md).
 
 ## Liveness and readiness
 

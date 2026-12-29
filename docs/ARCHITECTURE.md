@@ -1,6 +1,6 @@
 # Google Cloud ready architecture
 
-**Target design.** The checked-in [v0.1 foundation](releases/v0.1.md) still contains a Supabase client. The [backend foundation](../backend/README.md) implements health and persistence tooling. Flutter migration remains pending in [v0.1.1](releases/v0.1.1.md). Firebase sign-in starts only with separate approval for v0.2.0.
+**v0.1.1 baseline.** The Android debug shell checks the [NestJS backend](../backend/README.md) over REST. The previous client has been removed. Firebase sign-in and protected workflows below remain future work requiring separate approval.
 
 Keep one clinic initially, test isolation with two synthetic clinics and retain the [original product requirements](REQUIREMENTS.md). Android comes first. Web and iOS remain future phases.
 

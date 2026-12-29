@@ -1,14 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/providers.dart';
+import 'connectivity.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final configured = ref.watch(environmentProvider).isConfigured;
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
@@ -40,37 +40,64 @@ class HomeScreen extends ConsumerWidget {
                     'Ứng dụng quản lý phòng khám đang được phát triển.',
                     style: theme.textTheme.bodyLarge,
                   ),
-                  const SizedBox(height: 32),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: configured
-                          ? colors.primaryContainer
-                          : colors.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          configured
-                              ? Icons.check_circle_outline
-                              : Icons.info_outline,
-                          color: colors.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            configured ? 'Đã thiết lập cấu hình Supabase.' : 'Cấu hình Supabase còn thiếu hoặc không hợp lệ. Ứng dụng đang chạy ngoại tuyến.',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  if (kDebugMode) ...[
+                    const SizedBox(height: 32),
+                    const _DevelopmentStatus(),
+                  ],
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DevelopmentStatus extends ConsumerWidget {
+  const _DevelopmentStatus();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(connectivityProvider);
+    final colors = Theme.of(context).colorScheme;
+    final status = state.hasError ? Connectivity.offline : state.value;
+    final ready = status == Connectivity.ready;
+    final message = switch (status) {
+      null => 'Đang kiểm tra kết nối…',
+      Connectivity.unconfigured => 'Cấu hình API còn thiếu hoặc không hợp lệ. Ứng dụng đang chạy ngoại tuyến.',
+      Connectivity.offline =>
+        'Không thể kết nối máy chủ. Ứng dụng đang chạy ngoại tuyến.',
+      Connectivity.unavailable =>
+        'Đã kết nối máy chủ. Cơ sở dữ liệu chưa sẵn sàng.',
+      Connectivity.ready => 'Đã kết nối máy chủ và cơ sở dữ liệu.',
+    };
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ready ? colors.primaryContainer : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                ready ? Icons.check_circle_outline : Icons.info_outline,
+                color: colors.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(message)),
+            ],
+          ),
+          if (status != Connectivity.unconfigured && !state.isLoading)
+            TextButton.icon(
+              onPressed: () => ref.invalidate(connectivityProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Kiểm tra lại'),
+            ),
+        ],
       ),
     );
   }

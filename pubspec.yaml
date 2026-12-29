@@ -1,7 +1,7 @@
 name: pi_dental_clinic
 description: Android clinic management app for Pi Dental Clinic.
 publish_to: none
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.14.4
@@ -15,10 +15,12 @@ dependencies:
   go_router: ^18.2.1
   intl: ^0.20.3
   material_ui: ^1.1.0
-  supabase_flutter: ^2.18.6
+  http: ^1.7.0
   timezone: ^0.11.2
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

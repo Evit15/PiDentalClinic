@@ -1,8 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pi_dental_clinic/core/clinic_format.dart';
 import 'package:pi_dental_clinic/core/environment.dart';
-import 'package:pi_dental_clinic/core/providers.dart';
+import 'package:pi_dental_clinic/features/home/presentation/connectivity.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 void main() {
@@ -17,36 +18,56 @@ void main() {
     expect(formatClinicDate(DateTime.utc(2025, 12, 31, 17)), '01/01/2026');
   });
 
-  test('invalid or private settings cannot create a client', () {
-    for (final config in const [
-      Environment(url: '', publishableKey: ''),
-      Environment(
-        url: 'http://example.invalid',
-        publishableKey: 'sb_publishable_fixture',
-      ),
-      Environment(
-        url: 'https://example.invalid',
-        publishableKey: 'sb_secret_fixture',
-      ),
-      Environment(url: 'https://example.invalid', publishableKey: ''),
-    ]) {
-      final container = ProviderContainer.test(
-        overrides: [environmentProvider.overrideWithValue(config)],
+  test('permit emulator HTTP in debug only and HTTPS in both modes', () {
+    const emulator = 'http://10.0.2.2:8080';
+    expect(Environment.parseOrigin(emulator, allowEmulator: true), isNotNull);
+    expect(Environment.parseOrigin(emulator, allowEmulator: false), isNull);
+    for (final debug in [false, true]) {
+      expect(
+        Environment.parseOrigin(
+          'https://example.invalid',
+          allowEmulator: debug,
+        ),
+        isNotNull,
       );
-      expect(container.read(supabaseClientProvider), isNull);
+      for (final value in [
+        '',
+        'http://example.invalid',
+        'http://10.0.2.2.example.invalid',
+        'https://example.invalid/?key=value',
+        'https://user@example.invalid',
+        'https://example.invalid/path',
+      ]) {
+        expect(Environment.parseOrigin(value, allowEmulator: debug), isNull);
+      }
     }
   });
 
-  test('public settings create a reusable client on demand', () {
-    const settings = Environment(
-      url: 'https://example.invalid',
-      publishableKey: 'sb_publishable_fixture',
-    );
-    final container = ProviderContainer.test(
-      overrides: [environmentProvider.overrideWithValue(settings)],
-    );
-    final client = container.read(supabaseClientProvider);
-    expect(client, isNotNull);
-    expect(container.read(supabaseClientProvider), same(client));
+  final origin = Uri.parse('http://10.0.2.2:8080');
+  test('only exact health and readiness responses mean ready', () async {
+    for (final code in [200, 503]) {
+      final paths = <String>[];
+      final client = MockClient((request) async {
+        paths.add(request.url.path);
+        expect(request.followRedirects, isFalse);
+        return paths.length == 1
+            ? http.Response('{"status":"ok"}', 200)
+            : http.Response('{"status":"ready"}', code);
+      });
+      expect(
+        await checkBackend(client, origin),
+        code == 200 ? Connectivity.ready : Connectivity.unavailable,
+      );
+      expect(paths, ['/api/v1/health', '/api/v1/health/ready']);
+    }
+  });
+
+  test('invalid responses and transport failures stay offline', () async {
+    for (final client in [
+      MockClient((_) async => http.Response('invalid', 200)),
+      MockClient((_) async => throw http.ClientException('unavailable')),
+    ]) {
+      expect(await checkBackend(client, origin), Connectivity.offline);
+    }
   });
 }

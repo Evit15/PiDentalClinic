@@ -1,23 +1,30 @@
+import 'package:flutter/foundation.dart';
+
 class Environment {
   const Environment({
-    this.url = const String.fromEnvironment('SUPABASE_URL'),
-    this.publishableKey = const String.fromEnvironment(
-      'SUPABASE_PUBLISHABLE_KEY',
-    ),
+    this.baseUrl = const String.fromEnvironment('API_BASE_URL'),
   });
 
-  final String url;
-  final String publishableKey;
+  final String baseUrl;
 
-  bool get isConfigured {
-    final uri = Uri.tryParse(url);
-    return uri != null &&
-        uri.scheme == 'https' &&
-        uri.host.isNotEmpty &&
-        uri.userInfo.isEmpty &&
-        !uri.hasQuery &&
-        !uri.hasFragment &&
-        (uri.path.isEmpty || uri.path == '/') &&
-        RegExp(r'^sb_publishable_[A-Za-z0-9_-]+$').hasMatch(publishableKey);
+  Uri? get origin => parseOrigin(baseUrl, allowEmulator: kDebugMode);
+
+  static Uri? parseOrigin(String value, {required bool allowEmulator}) {
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        uri.port < 1 ||
+        uri.port > 65535 ||
+        (uri.path.isNotEmpty && uri.path != '/')) {
+      return null;
+    }
+    if (uri.scheme == 'https') return uri;
+    if (allowEmulator && uri.scheme == 'http' && uri.host == '10.0.2.2') {
+      return uri;
+    }
+    return null;
   }
 }

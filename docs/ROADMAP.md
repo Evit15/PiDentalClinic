@@ -1,6 +1,6 @@
 # Android roadmap
 
-**v0.1 complete.** v0.1.1 is partially implemented and blocks v0.2.0. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**v0.1 and v0.1.1 complete.** v0.2.0 has not started. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
 
 ## Estimates and order
 
