@@ -1,14 +1,20 @@
 # Android development progress
 
-**All 76 tasks pending. No release started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**v0.1 complete. 3 tasks verified, 73 pending. All later milestones remain unstarted.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
 ## [v0.1 Project Foundation](docs/releases/v0.1.md)
 
-- [ ] v0.1-T1 · A · 1.5h — Create the Flutter Android project and feature folders
-- [ ] v0.1-T2 · A · 2h — Wire Riverpod, GoRouter and Supabase configuration
-- [ ] v0.1-T3 · A · 1.5h — Add shared Vietnamese amount and date formatters
+- [x] v0.1-T1 · A · 1.5h — Create the Flutter Android project and feature folders
+- [x] v0.1-T2 · A · 2h — Wire Riverpod, GoRouter and Supabase configuration
+- [x] v0.1-T3 · A · 1.5h — Add shared Vietnamese amount and date formatters
+
+**Verification.** Dependency resolution, formatting, static analysis, all seven tests and the debug APK build passed. A clean Android 11 ARM64 emulator launch showed Nha khoa Pi and the Vietnamese offline notice without credentials.
+
+Unit and widget evidence in [foundation tests](test/foundation_test.dart) and [widget tests](test/widget_test.dart) covers the localized root route, missing and invalid settings, lazy client creation, whole VND and the UTC year boundary.
+
+**D-10 setup assessment.** No database exists in v0.1. An encrypted off-site export is the free-tier candidate and requires an operator, storage and restore checks. Compare managed backups if the clinic needs shorter recovery intervals. Ownership, retention, acceptable loss and recovery time remain OPEN. Agree targets before billing and rehearse before live use.
 
 ## [v0.2 Authentication](docs/releases/v0.2.md)
 
