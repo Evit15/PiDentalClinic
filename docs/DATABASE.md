@@ -1,0 +1,144 @@
+# PostgreSQL design
+
+Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. Names below describe future migrations.
+
+## Keys and tenant boundaries
+
+- `auth.users` is the global account authority managed by Supabase. Provider identities belong to Auth. No separate password or duplicate app account table.
+- `clinics` has UUID primary key `id` and a name. Every other application table has a required `clinic_id` FK to `clinics.id`. This includes child rows, revisions and logs.
+- Unless marked otherwise, each tenant table has a UUID `id` primary key and unique `(clinic_id, id)` for composite references. In the tables below, `→` denotes an FK. Every tenant FK includes `clinic_id` on both sides. References to **user** point to `auth.users.id`. A user FK establishes identity only. Check staff eligibility in the same clinic at the time of action.
+- `?` means nullable. Unique keys below are clinic-scoped. Use restrictive deletion for referenced history. End roles or revoke grants without deleting prior events. Use UTC instants in `timestamptz` for all event times, `date` for birth and planned calendar dates, and `bigint` for whole VND. Give mutable rows creation and update times.
+
+## Entity relationship diagram
+
+Clinic ownership is implicit for every application entity. The diagram shows workflow relationships. The dictionary also specifies actor references and scope checks.
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--o{ CLINIC_ROLES : holds
+    CLINICS ||--o{ CLINIC_ROLES : scopes
+    CLINICS ||--o{ PATIENTS : registers
+    AUTH_USERS ||--o{ LINK_REQUESTS : submits
+    LINK_REQUESTS ||--|{ LINK_EVENTS : records
+    LINK_REQUESTS ||--o| PATIENT_GRANTS : authorizes
+    AUTH_USERS ||--o{ PATIENT_GRANTS : receives
+    PATIENTS ||--o{ PATIENT_GRANTS : permits
+    AUTH_USERS ||--o{ DOCTOR_WINDOWS : schedules
+    AUTH_USERS ||--o{ APPOINTMENTS : treats
+    PATIENTS ||--o{ APPOINTMENTS : books
+    APPOINTMENTS |o--o{ ENCOUNTERS : precedes
+    PATIENTS ||--o{ ENCOUNTERS : receives
+    AUTH_USERS ||--o{ PARTICIPANTS : joins
+    ENCOUNTERS ||--o{ PARTICIPANTS : involves
+    ENCOUNTERS ||--|{ REVISIONS : preserves
+    PATIENTS ||--o{ PLANS : owns
+    PLANS ||--o{ PLAN_ITEMS : contains
+    PLANS |o--o{ ENCOUNTERS : groups
+    SERVICES ||--o{ PLAN_ITEMS : specifies
+    ENCOUNTERS ||--o{ PROCEDURES : contains
+    PLAN_ITEMS |o--o{ PROCEDURES : fulfills
+    SERVICES ||--o{ PROCEDURES : describes
+    PATIENTS ||--o{ INVOICES : owes
+    INVOICES ||--|{ INVOICE_LINES : includes
+    SERVICES ||--o{ INVOICE_LINES : prices
+    PROCEDURES |o--o{ INVOICE_LINES : sources
+    PATIENTS ||--o{ PAYMENTS : credits
+    PAYMENTS ||--o{ ALLOCATIONS : supplies
+    INVOICES ||--o{ ALLOCATIONS : receives
+    AUTH_USERS ||--o{ AUDIT_EVENTS : performs
+```
+
+## Data dictionary
+
+### Identity and linking
+
+| Table | Fields and references | Constraints |
+| --- | --- | --- |
+| clinic_roles | user_id → user, role, assigned_by → user, assigned_at, ended_at? | Unique active (user_id, role). Bootstrap procedure OPEN D-03 |
+| patients | patient_code, name, phone, birth_date | Unique patient_code. Phone is searchable and nonunique. No account FK |
+| link_requests | requester_id → user, name, phone, birth_date, identity_number?, relationship, notes?, status | No patient selection exposed to requester. Notes policy OPEN D-04 |
+| link_events | request_id → link_requests, actor_id → user, kind, occurred_at, message?, verification_basis?, patient_id? → patients | Append-only. Approval identifies patient and verification basis |
+| patient_grants | request_id → link_requests, user_id → user, patient_id → patients, granted_at, revoked_at?, revoked_by? → user | Unique request_id and unique active (user_id, patient_id). Revocation fields set together |
+
+Derive grant recipient from the locked request and target from the reviewer's verified selection. Require the same target on the approval event. A request's approved status remains historical after revocation. Only an unrevoked grant confers patient access.
+
+### Scheduling and clinical work
+
+| Table | Fields and references | Constraints |
+| --- | --- | --- |
+| doctor_windows | doctor_id → user, kind, starts_at, ends_at | Positive interval. A day off blocks the local calendar day |
+| appointments | doctor_id → user, patient_id → patients, starts_at, ends_at, status, checked_in_at? | Positive interval and exclusion constraint below |
+| encounters | patient_id → patients, appointment_id? → appointments, plan_id? → plans, started_at, status, diagnosis, notes, medical_history, allergies, confirmed_by? → user, confirmed_at? | Confirmation fields required together on confirmation. Optional appointment supports walk-ins |
+| participants | encounter_id → encounters, user_id → user, clinical_role | Composite PK (clinic_id, encounter_id, user_id, clinical_role). Doctor or Assistant only |
+| revisions | encounter_id → encounters, version, editor_id → user, edited_at, snapshot | Unique (encounter_id, version). Immutable structured snapshot of clinical fields, procedures and confirmation |
+| plans | patient_id → patients, title | Many plans per patient |
+| plan_items | plan_id → plans, service_id → services, planned_date?, status | Independent status and follow-up date per item |
+| services | name, current_price | Nonnegative price |
+| procedures | encounter_id → encounters, service_id → services, plan_item_id? → plan_items, performed_at, unit_price | One row per performed service. Nonnegative historical price |
+
+Use explicit windows initially. For appointments use a PostgreSQL [GiST exclusion constraint](https://www.postgresql.org/docs/current/rangetypes.html#RANGETYPES-CONSTRAINT) with `btree_gist` equality for clinic and doctor and overlap for the half-open `tstzrange(starts_at, ends_at, '[)')`. Include all noncancelled rows. Adjacent intervals are valid. Validate work windows and days off separately inside the booking transaction.
+
+### Money and audit
+
+| Table | Fields and references | Constraints |
+| --- | --- | --- |
+| invoices | patient_id → patients, issued_at, discount, total | Nonnegative discount and total. Compute at issue from at least one line |
+| invoice_lines | invoice_id → invoices, service_id → services, procedure_id? → procedures, service_name, quantity, unit_price | Positive integer quantity and nonnegative price. Snapshot name and price |
+| payments | patient_id → patients, received_at, amount, method, kind, recorded_by → user, request_id | Positive receipt. Unique request_id for retry safety |
+| allocations | payment_id → payments, invoice_id → invoices, amount, applied_at | Positive amount. Each application is a separate entry |
+| audit_events | actor_id → user, action, target_type, target_id, occurred_at | Append-only. Polymorphic target validated by the operation, no generic FK. Use the clinic as target for aggregate reports |
+
+Keep invoice settlement derived from allocations. Do not store a second mutable balance or a paid flag. Use [billing rules](BUSINESS_RULES.md) for totals.
+
+### Controlled values
+
+Use text with named check constraints for these logical enums. No additional lifecycle is needed for a grant, invoice or plan header.
+
+| Field | Values |
+| --- | --- |
+| clinic_roles.role | admin, doctor, receptionist, assistant, patient |
+| link_requests.status | pending, needs_info, approved, rejected |
+| link_events.kind | submitted, info_requested, responded, approved, rejected, revoked |
+| doctor_windows.kind | working, day_off |
+| appointments.status | booked, confirmed, checked_in, cancelled |
+| encounters.status | draft, confirmed |
+| plan_items.status | planned, completed, cancelled |
+| payments.method | cash, bank_transfer |
+| payments.kind | deposit, payment |
+
+## Indexes
+
+Use the primary, unique and exclusion indexes above first. Prefix the following lookup indexes with `clinic_id`. Avoid duplicating indexes already covered by a leading key.
+
+| Tables | Remaining index columns |
+| --- | --- |
+| patients | normalized phone, lowercase name for prefix search, separately |
+| link_requests, link_events, patient_grants | (status, created_at), (request_id, occurred_at), (patient_id, user_id) respectively |
+| doctor_windows, appointments | (doctor_id, starts_at) on both, plus (starts_at) for clinic day lists on appointments |
+| encounters, participants, procedures | (patient_id, started_at), (user_id, encounter_id), (encounter_id, service_id) respectively |
+| plans, plan_items | (patient_id), (plan_id, planned_date) respectively |
+| invoices, invoice_lines, payments | (patient_id, issued_at), (invoice_id), (received_at) respectively |
+| allocations, audit_events | Separate payment_id and invoice_id indexes on allocations, (target_type, target_id, occurred_at) on audit_events |
+
+Use the same normalization on search inputs and indexed expressions. Measure before adding fuzzy search, more indexes or reporting tables.
+
+## Transaction boundaries
+
+Each row below describes one PostgreSQL RPC transaction per action. Check the authenticated actor and clinic before mutation. Validate same-patient relationships in the RPC and keep parent identities immutable. Write associated history and audit events before commit. Any failure rolls back the entire command.
+
+| Command | Atomic work and concurrency control |
+| --- | --- |
+| Assign or end role | Check current Admin authority, lock affected role if present, update assignment and audit. Active uniqueness handles concurrent inserts |
+| Review or revoke | Lock request for review, check current state and verification, append decision and create grant only on approval. For revocation lock the grant, mark it revoked and append its event |
+| Book, move or edit availability | Serialize on the active Doctor role row for that clinic before reading windows. Lock both doctors in stable ID order for a transfer. Lock existing appointment and recheck expected state. Validate window and exclusion. A failed move restores the old slot |
+| Check in or cancel | Lock appointment, validate transition and change status. Later retire obsolete reminders in the same transaction |
+| Save or confirm encounter | Lock encounter, compare expected revision, check appointment and plan patient, participant authority and item plan/service. Save procedures, applicable item changes and a new revision together |
+| Issue invoice | Validate patient and procedure/service matches, read agreed price snapshots, calculate lines, discount and total, insert header and lines together |
+| Record or apply money | Insert receipt once per request ID. For application lock payment then invoice, verify same patient and re-read sums before inserting allocation. If recorded and applied together, commit both or neither |
+| Read sensitive data | Authorize, select permitted fields and append access audit before returning. Aggregate each report source independently in one consistent query |
+
+## RLS and history
+
+Enable RLS on every application table. Match current actor and clinic, then apply [operation-specific permissions](PERMISSIONS.md). Restrict direct client grants as described in [security](SECURITY.md). Protect clinical revisions like the underlying clinical data, keep linking evidence in restricted review history and keep generic audit records free of clinical payloads. No client may rewrite history.
+
+**OPEN modeling assumptions**. The diagram permits several encounters per appointment, one optional plan per encounter and multiple procedures per plan item. Confirm these cardinalities and whether a procedure can be billed across invoices before implementing those links. D-06 and D-07 govern completion and pricing.
