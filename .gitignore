@@ -32,3 +32,11 @@ doc/api/
 config/*.json
 !config/development.example.json
 android/google-services.json
+
+# Node backend
+!backend/.env.example
+backend/node_modules/
+backend/dist/
+backend/coverage/
+backend/src/generated/
+backend/*.log

@@ -1,0 +1,27 @@
+import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module.js';
+import type { readEnvironment } from './common/environment.js';
+import { configureHttp } from './common/http.js';
+
+export function contract(app: INestApplication) {
+  const options = new DocumentBuilder()
+    .setTitle('Pi Dental Clinic API')
+    .setVersion('0.1.1')
+    .build();
+  return SwaggerModule.createDocument(app, options);
+}
+
+export async function createApp(settings: ReturnType<typeof readEnvironment>) {
+  const app = await NestFactory.create(
+    AppModule.configure(settings.databaseUrl),
+    { logger: false, abortOnError: false },
+  );
+  configureHttp(app);
+  if (settings.mode === 'development') {
+    SwaggerModule.setup('api/docs', app, contract(app));
+  }
+  return app;
+}

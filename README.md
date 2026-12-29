@@ -17,9 +17,22 @@ The default launch needs no credentials. Expect **Nha khoa Pi** and a Vietnamese
 
 ## Architecture transition
 
-The [target design](docs/ARCHITECTURE.md) preserves Flutter at the root and proposes a Docker-compatible NestJS backend in `backend/`. Flutter will call an OpenAPI-described REST API. Prisma will connect to Neon PostgreSQL in development and Cloud SQL PostgreSQL in production. Firebase Authentication is planned for v0.2.0.
+The [target design](docs/ARCHITECTURE.md) preserves Flutter at the root and now includes a [Docker-compatible NestJS backend](backend/README.md) in `backend/`. Flutter will call an OpenAPI-described REST API. Prisma will connect to Neon PostgreSQL in development and Cloud SQL PostgreSQL in production. Firebase Authentication is planned for v0.2.0.
 
-**Current code is still v0.1.** It includes the previous Supabase dependency and configuration template. Leave the template empty. The offline notice is expected. [v0.1.1](docs/releases/v0.1.1.md) will replace these settings with a public API origin. No backend or Firebase configuration is needed to run the current shell. Never embed server credentials in Flutter.
+**Flutter remains at v0.1.** It includes the previous Supabase dependency and configuration template. Leave the template empty. The offline notice is expected. [v0.1.1](docs/releases/v0.1.1.md) will replace these settings with a public API origin. No backend or Firebase configuration is needed to run the current shell. Never embed server credentials in Flutter.
+
+## Backend foundation (v0.1.1, partial)
+
+From the repository root with Node 24.11+ LTS or Node 26, run the following in a separate terminal.
+
+```sh
+cd backend
+npm ci --ignore-scripts
+npm run build
+npm start
+```
+
+Check [health](http://localhost:8080/api/v1/health) and [development Swagger](http://localhost:8080/api/docs). See the [backend guide](backend/README.md) for PostgreSQL, testing and Docker. Flutter integration remains pending.
 
 ## Current v0.1 layout
 

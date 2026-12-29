@@ -1,12 +1,12 @@
 # Google Cloud ready architecture
 
-**Target design.** The checked-in [v0.1 foundation](releases/v0.1.md) still contains a Supabase client and no backend. [v0.1.1](releases/v0.1.1.md) is planned. It removes that dependency and establishes the REST boundary. Firebase sign-in starts only with separate approval for v0.2.0.
+**Target design.** The checked-in [v0.1 foundation](releases/v0.1.md) still contains a Supabase client. The [backend foundation](../backend/README.md) implements health and persistence tooling. Flutter migration remains pending in [v0.1.1](releases/v0.1.1.md). Firebase sign-in starts only with separate approval for v0.2.0.
 
 Keep one clinic initially, test isolation with two synthetic clinics and retain the [original product requirements](REQUIREMENTS.md). Android comes first. Web and iOS remain future phases.
 
 ## Proposed repository structure
 
-Keep the existing Flutter project at the root. Only the backend subtree and API-specific files below are proposed. Create feature folders as their releases need them.
+Keep the existing Flutter project at the root. The backend foundation exists. Flutter HTTP integration and future feature modules remain proposed. Create feature folders as their releases need them.
 
 ```text
 /
@@ -23,7 +23,7 @@ Keep the existing Flutter project at the root. Only the backend subtree and API-
   test/                          Flutter unit and widget tests
   pubspec.yaml
   pubspec.lock
-  backend/                       Proposed independent Node package
+  backend/                       Independent Node package
     src/
       main.ts                    NestJS bootstrap, validation and OpenAPI generation
       app.module.ts

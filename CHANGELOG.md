@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-### v0.1.1 — Google Cloud Ready Architecture (documentation only)
+### v0.1.1 — Backend foundation (partial)
+
+- Added the NestJS REST service, versioned health endpoint, DTO validation, sanitized errors, JSON logs, development Swagger and generated OpenAPI contract.
+- Added Prisma PostgreSQL tooling with separate runtime and migration settings, a read-only connectivity check, tests and a non-root Docker image with shutdown hooks.
+- Preserved Flutter v0.1. No business schema, authentication, cloud resources or deployment.
+
+### Architecture planning history
 
 - Planned client cleanup, a NestJS REST/OpenAPI modular monolith, Docker verification and portable Prisma migrations from Neon development to Cloud SQL production.
 - Revised the identity model, backend authorization, risk register, recovery and future Cloud Run plan. Firebase authentication remains a separate v0.2.0 milestone.

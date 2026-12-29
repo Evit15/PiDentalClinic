@@ -1,6 +1,6 @@
 # Android development progress
 
-**v0.1 complete. 3 tasks verified, 78 pending. v0.1.1 is planned only. No later implementation has started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**v0.1 complete. 5 tasks verified, 76 open. v0.1.1 backend foundation verified. No later implementation has started.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
@@ -21,9 +21,15 @@ Unit and widget evidence in [foundation tests](test/foundation_test.dart) and [w
 ## [v0.1.1 Google Cloud Ready Architecture](docs/releases/v0.1.1.md)
 
 - [ ] v0.1.1-T1 · A · 5h — Remove the old Flutter client and replace settings with a public API origin
-- [ ] v0.1.1-T2 · B · 5h — Create a NestJS TypeScript package with minimal health REST endpoint and OpenAPI contract
-- [ ] v0.1.1-T3 · C · 5h — Configure Prisma PostgreSQL connectivity and versioned migration workflow
+- [x] v0.1.1-T2 · B · 5h — Create a NestJS TypeScript package with minimal health REST endpoint and OpenAPI contract
+- [x] v0.1.1-T3 · C · 5h — Configure Prisma PostgreSQL connectivity and versioned migration workflow
 - [ ] v0.1.1-T4 · D · 5h — Package the API for Docker and verify Android integration and offline fallback
+
+**Backend-only scope.** T1 remains pending by request. T2 passed clean install, build, lint, formatting, four unit tests and three HTTP end-to-end tests including the generated OpenAPI contract. npm audit reported zero vulnerabilities.
+
+T3 passed Prisma validation, a read-only runtime query and a migration rehearsal using separate roles on disposable PostgreSQL 17. The isolated probe applied once across two runs. Missing migration configuration failed without runtime fallback. Invalid runtime credentials produced a sanitized error. No migration SQL was added to the project. Neon was not contacted.
+
+**T4 in progress.** Docker image built and ran as non-root on PORT 9187. Health, production Swagger denial, sanitized request logs, a container database check and graceful SIGTERM exit passed. Flutter REST integration, Android offline checks and APK review remain outstanding. See [backend setup](backend/README.md).
 
 ## [v0.2.0 Authentication](docs/releases/v0.2.md)
 
