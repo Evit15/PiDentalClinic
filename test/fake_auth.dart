@@ -7,7 +7,7 @@ class FakeAuth implements AuthRepository {
   Future<Object?> request(
     String method,
     String path, [
-    Map<String, String>? data,
+    Map<String, Object?>? data,
   ]) async => [];
   Profile? saved;
   int calls = 0;

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### v0.4.0 — Patient Management
+
+- Added account-independent clinic patients and transactional BN codes, optional contacts and date-only birth dates.
+- Added Vietnamese search, duplicate review, paged lists, version-checked editing, reversible archive and Admin change history.
+- Enforced staff permissions and clinic boundaries on the API. Audited returned patient IDs and field names without storing field values in audit logs.
+- Extended the isolated API and Android suites to cover patient workflows and denials. Verified the development migration and passed the unattended suite on Android.
+
 ### v0.3.0 — Role Management and Authorization
 
 - Added clinic memberships, scoped grants, role history and a server-only initial administrator command. Protected the last active Admin against concurrent changes.

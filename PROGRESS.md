@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.3.0. 16 tasks verified, 66 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.4.0. 19 tasks verified, 63 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
@@ -69,11 +69,13 @@ Both APKs built and were checked for database credentials and retired client set
 
 Flutter analysis, formatting, 21 tests, debug APKs and device integration passed on emulator-5554. Verified all five homes, unassigned and inactive access, clinic and role switching, denied navigation, member search, confirmed grant and revoke, restart and logout. The earlier Android semantics assertion did not recur on the complete run. The runner checked logs and preserved the development package. Test services and the test APK were removed. The v0.3.0 development app opened at login with both probes ready on port 8080. The real Google chooser was not exercised.
 
-## [v0.4 Patient Management](docs/releases/v0.4.md)
+## [v0.4.0 Patient Management](docs/releases/v0.4.md)
 
-- [ ] v0.4-T1 · A · 5h — Create patient registration and code validation
-- [ ] v0.4-T2 · B · 2.5h — Implement scoped patient search
-- [ ] v0.4-T3 · B · 2.5h — Connect registration and result screens
+- [x] v0.4-T1 · A · 5h — Create patient registration and code validation
+- [x] v0.4-T2 · B · 2.5h — Implement scoped patient search
+- [x] v0.4-T3 · B · 2.5h — Connect registration and result screens
+
+**Verification (2026-12-30).** Applied additive migration `202612300001_patients` to the verified Neon development database and checked migration status and connectivity. No real profiles or permissions changed. `./scripts/test-all.sh` exited 0 with 19 backend tests, isolated PostgreSQL and Firebase Emulator API checks (concurrent codes, shared contacts, isolation, stale writes and audit), 32 Flutter tests, APK build and unattended Android workflows A–E (`PI_PATIENTS_OK`). Test services exited. The development APK started on emulator-5554 with the login screen and backend readiness confirmed on port 8080.
 
 ## [v0.5 Patient Linking](docs/releases/v0.5.md)
 

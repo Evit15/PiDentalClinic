@@ -9,7 +9,7 @@ import { configureHttp } from './common/http.js';
 export function contract(app: INestApplication) {
   const options = new DocumentBuilder()
     .setTitle('Pi Dental Clinic API')
-    .setVersion('0.3.0')
+    .setVersion('0.4.0')
     .addBearerAuth()
     .build();
   return SwaggerModule.createDocument(app, options);

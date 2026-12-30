@@ -65,7 +65,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | ID | Decision needed before affected implementation |
 | --- | --- |
 | D-02 | Session lifetime, Firebase phone OTP configuration, shared phones and conflicting identities |
-| D-03 | Profile and billing roles, clinical duty evidence and future patient onboarding |
+| D-03 | Billing roles, clinical duty evidence and future patient onboarding |
 | D-04 | Notes requirement, verification evidence, independent review procedure, revocation authority and guardian booking |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Participation, draft visibility, amendments, plan ownership, completion criteria and reporting timestamp. Confirm the proposed clinical cardinalities in DATABASE.md |
@@ -78,9 +78,17 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 
 These are questions for the clinic, not additional release features. Leave undecided actions disabled.
 
-- **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. The last active Admin is protected by a transactional check. Resolve outstanding work on departure before clinical workflows. Confirm accent handling for Nguyễn versus Nguyen, phone normalization and any duplicate warning. Shared numbers remain valid.
+- **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. The last active Admin is protected by a transactional check. Resolve outstanding work on departure before clinical workflows. Patient search and duplicate handling are specified below. Shared numbers remain valid.
 - **D-05** Decide who may confirm, move, cancel and check in at each stage, including late arrival and missed visits. Define duration, past booking rules and patient overlaps. A reserved walk-in can use a doctor slot. If arrival must precede assignment, decide how to persist arrival independently of appointments and encounters before v0.9.
 - **D-06** Decide whether a visit can have multiple encounters, whether a follow-up needs an explicit appointment link and what completes a multi-procedure plan item. A planned date alone never reserves time.
 - **D-07** Decide if standalone lines and split billing are permitted. Until resolved, do not bill a procedure twice. Define the authorized correction process for incorrect invoices, payments and applications before use. Preserve original entries and agree how corrections affect reports. Void, reversal and refund features require separate approval.
 - **D-08** Decide recipient and device rules, missing accounts, retry limits and late reminders. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
 - **D-09** Example for reconciliation assuming confirmed work counts on the service day and balances are cumulative. Monday’s services total 300,000 VND before a 30,000 discount. A 50,000 deposit received Sunday is applied Monday. Monday closes with 220,000 due and no new receipts. Tuesday’s 100,000 payment yields 100,000 receipts, zero new service value and 120,000 due. Agree whether Monday reports 300,000 gross or 270,000 net and how to attribute discounts across dates.
+
+## v0.4.0 registration and maintenance
+
+Only the full name is required (nonblank, up to 150 characters). Keep the entered name for display. Use Vietnamese accent folding, including Đ, lowercase and collapsed spaces for search. A birth date is a valid YYYY-MM-DD calendar date through today in Asia/Ho_Chi_Minh. Gender is optional (MALE, FEMALE, OTHER). Phones allow 7–15 digits, an optional initial plus, spaces, dots, parentheses and hyphens. Strip formatting for comparison and translate Vietnamese 84 prefixes with 9–10 following digits to a leading zero. Validate email up to 254 characters, address up to 300, emergency name up to 150 and administrative notes up to 1000. Do not enter national identity numbers or medical information.
+
+A shared normalized phone, an equal folded name, or a matching birth date with the supplied name contained in the stored name raises a possible match in that clinic. Only Admins can see archived candidates. Return at most five candidates for review. Confirmation permits creation even for identical names or contacts. This heuristic can miss matches or flag unrelated people. Never merge, reject on shared contact alone or grant account access.
+
+Keep codes immutable. Archive preserves all profile fields and records the actor and time. Restoration clears the current archive markers and records its own event. Repeating the same status is a no-op. Ordinary changes require an ACTIVE profile and matching revision. Reload after conflicts. Future linking must use separate, verified permissions against the clinic and patient UUID.

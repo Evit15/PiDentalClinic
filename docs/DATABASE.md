@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. The identity and role tables are implemented through v0.3.0. Later workflow tables remain designs.
+Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. The identity, role and administrative patient tables are implemented through v0.4.0. Later workflow tables remain designs.
 
 ## Keys and tenant boundaries
 
@@ -25,6 +25,9 @@ erDiagram
     CLINIC_MEMBERSHIPS |o--o{ ROLE_EVENTS : targets
     USERS ||--o{ ROLE_EVENTS : acts
     CLINICS ||--o{ PATIENTS : registers
+    CLINICS ||--o{ PATIENT_EVENTS : scopes
+    PATIENTS |o--o{ PATIENT_EVENTS : concerns
+    USERS ||--o{ PATIENT_EVENTS : acts
     USERS ||--o{ LINK_REQUESTS : submits
     LINK_REQUESTS ||--|{ LINK_EVENTS : records
     LINK_REQUESTS ||--o| PATIENT_GRANTS : authorizes
@@ -67,7 +70,8 @@ erDiagram
 | clinic_memberships | clinic_id → clinic, user_id → user, status, created_at, updated_at | Unique (clinic_id, user_id) and (clinic_id, id). Index (user_id, status) |
 | clinic_roles | (clinic_id, member_id) → membership, role, status, granted_by → user, granted_at, revoked_by? → user, revoked_at? | One ACTIVE assignment per (member_id, role). Revocation requires both fields. Index (clinic_id, member_id, status) |
 | role_events | clinic_id → clinic, actor_id → user, member_id? scoped to clinic, action, role?, occurred_at | Append-only history of changes and sensitive reads. Index (clinic_id, occurred_at, id) |
-| patients | patient_code, name, phone, birth_date | Unique patient_code. Phone is searchable and nonunique. No account FK |
+| patients | UUID id, clinic_id → clinic, patient_code, full_name, search_name, date_of_birth? DATE, gender?, phone_number?, normalized_phone_number?, email?, address?, emergency_contact_name?, emergency_contact_phone?, administrative_notes?, status, version, created_by and updated_by → user, archived_by? → user, created_at, updated_at, archived_at? | Unique (clinic_id, patient_code) and (clinic_id, id). Staff attribution only. No link to a patient login. Phone and email may repeat |
+| patient_events | UUID id, clinic_id → clinic, patient_id? scoped to clinic, actor_id → user, action, changed_fields, request_id, occurred_at | Composite FK prevents unrelated patient references. Empty searches use a null target. Audit UTC timestamps use timestamptz(3) |
 | link_requests | requester_id → user, name, phone, birth_date, identity_number?, relationship, notes?, status | No patient selection exposed to requester. Notes policy OPEN D-04 |
 | link_events | request_id → link_requests, actor_id → user, kind, occurred_at, message?, verification_basis?, patient_id? → patients | Append-only. Approval identifies patient and verification basis |
 | patient_grants | request_id → link_requests, user_id → user, patient_id → patients, verified_relationship, approved_actions, granted_at, revoked_at?, revoked_by? → user | Unique request_id and unique active (user_id, patient_id). Revocation fields set together |
@@ -110,6 +114,8 @@ Use text with named check constraints for these logical enums. No additional lif
 
 | Field | Values |
 | --- | --- |
+| patients.status | ACTIVE or ARCHIVED. Both archive fields are required only when archived |
+| patients.gender | MALE, FEMALE, OTHER or null |
 | clinic_memberships.status | ACTIVE, SUSPENDED, REVOKED |
 | clinic_roles.status | ACTIVE, REVOKED |
 | clinic_roles.role | ADMIN, DOCTOR, RECEPTIONIST, ASSISTANT, PATIENT |
@@ -128,7 +134,8 @@ Use the primary and unique indexes above first. Prefix the following lookup inde
 
 | Tables | Remaining index columns |
 | --- | --- |
-| patients | normalized phone, lowercase name for prefix search, separately |
+| patients | (clinic_id, normalized_phone_number), (clinic_id, status, search_name, id) and (clinic_id, status, created_at, id). Substring searches may scan the scoped rows |
+| patient_events | (clinic_id, patient_id, occurred_at, id) |
 | link_requests, link_events, patient_grants | (status, created_at), (request_id, occurred_at), (patient_id, user_id) respectively |
 | doctor_windows, appointments | (doctor_id, starts_at) on both, plus (starts_at) for clinic day lists on appointments |
 | encounters, participants, procedures | (patient_id, started_at), (user_id, encounter_id), (encounter_id, service_id) respectively |
@@ -175,3 +182,9 @@ Use the standard PostgreSQL connector in Prisma for Neon development and Cloud S
 Track schema and ordered SQL in backend/prisma. Generate and inspect migrations in isolated development, including hand-reviewed SQL for partial uniqueness, checks or locking needs that Prisma cannot express directly. Use parameterized queries for row locks inside the same transaction client. Never interpolate client input into SQL. Test migration from empty and from the prior release. Use a direct migration connection and restricted runtime credentials. Run [Prisma migration deployment](https://www.prisma.io/docs/orm/prisma-migrate/workflows/development-and-production) once per approved environment outside application startup. Do not edit applied migrations or use schema push for production.
 
 Prefer additive changes compatible with the previous app revision. Check backup and recovery before destructive changes. A container rollback does not undo a database migration. v0.1.1 rehearses connectivity and tooling only. Identity tables begin in v0.2.0 and clinic tables in v0.3.
+
+### Patient transactions
+
+Migration `202612300001_patients` adds a zero-initialized integer patient_sequence to clinics, plus patients and patient_events. Registration locks the clinic, checks duplicates, increments the counter and writes the profile and audit in one transaction. Codes start at BN000001 per clinic, use a minimum of six digits and grow without truncation. Never decrement on archive or reuse a committed code. Gaps carry no meaning. UUIDs are the stable identifiers for future clinic-scoped links and encounters.
+
+PATCH and archive transitions update only a matching clinic, UUID and version, then increment the version. An edit must also match ACTIVE. Failed transitions roll back events with the row. A repeated archive or restore already in the requested state is a no-op. Historical archive and restoration times and actors remain available in patient_events. Migration SQL uses ordinary PostgreSQL types, row locks and indexes suitable for Cloud SQL.

@@ -22,7 +22,7 @@ class ProfileApi {
     Future<String?> Function(bool) token,
     String method,
     String path, [
-    Map<String, String>? data,
+    Map<String, Object?>? data,
   ]) async {
     final url = origin?.resolve('/api/v1/$path');
     if (url == null) throw AuthFailure.server;
@@ -41,6 +41,7 @@ class ProfileApi {
             .send(request)
             .then(http.Response.fromStream)
             .timeout(const Duration(seconds: 12));
+        if (response.statusCode == 400) throw AuthFailure.invalid;
         if (response.statusCode == 401) continue;
         if (response.statusCode == 403) throw AuthFailure.forbidden;
         if (response.statusCode == 409) throw AuthFailure.conflict;

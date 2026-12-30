@@ -15,7 +15,7 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<Object?> request(
     String method,
     String path, [
-    Map<String, String>? data,
+    Map<String, Object?>? data,
   ]) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw AuthFailure.session;

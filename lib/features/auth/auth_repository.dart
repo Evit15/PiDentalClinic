@@ -8,6 +8,7 @@ enum AuthFailure {
   login,
   logout,
   conflict,
+  invalid,
   missing,
 }
 
@@ -18,6 +19,6 @@ abstract interface class AuthRepository {
   Future<Object?> request(
     String method,
     String path, [
-    Map<String, String>? data,
+    Map<String, Object?>? data,
   ]);
 }

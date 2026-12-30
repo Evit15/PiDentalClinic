@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/session.dart';
+import '../features/patients/domain/patient.dart';
+import '../features/patients/presentation/directory.dart';
 import '../features/roles/roles.dart';
 import '../features/roles/screens.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -30,6 +32,10 @@ final _routerProvider = Provider((ref) {
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
+      if (path == '/patients' &&
+          ref.read(accessProvider).value?.directory != true) {
+        return '/denied';
+      }
       if (path == '/login') return '/';
       if ((path.startsWith('/members') || path == '/audit') &&
           ref.read(accessProvider).value?.admin != true) {
@@ -38,6 +44,7 @@ final _routerProvider = Provider((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/patients', builder: (_, _) => const PatientDirectory()),
       GoRoute(path: '/denied', builder: (_, _) => const Denied()),
       for (final path in ['/members', '/members/:id', '/audit'])
         GoRoute(path: path, builder: (_, state) => admin(state)),

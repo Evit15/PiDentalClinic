@@ -1,6 +1,6 @@
 # Google Cloud ready architecture
 
-**v0.1.1 baseline.** The Android debug shell checks the [NestJS backend](../backend/README.md) over REST. The previous client has been removed. v0.2.0 adds Firebase sign-in through AuthRepository in lib/features/auth. Riverpod restores the verified profile and GoRouter guards the home route. Clinic workflows remain deferred.
+**v0.1.1 baseline.** The Android debug shell checks the [NestJS backend](../backend/README.md) over REST. The previous client has been removed. v0.2.0 adds Firebase sign-in through AuthRepository in lib/features/auth. Riverpod restores the verified profile and GoRouter guards the home route. v0.3.0 adds clinic roles and v0.4.0 adds administrative patient profiles. Clinical encounters remain deferred.
 
 Keep one clinic initially, test isolation with two synthetic clinics and retain the [original product requirements](REQUIREMENTS.md). Android comes first. Web and iOS remain future phases.
 
@@ -108,3 +108,23 @@ All paths below use /api/v1 and require a verified Firebase bearer token. Only G
 All six paths require ADMIN. Lists return items, page (from 1) and hasMore, with 20 items per page. Member responses expose the membership ID, status, current grants and basic account identity. See [OpenAPI](../backend/openapi.json).
 
 Riverpod loads authorized memberships through RoleRepository. It selects the first available clinic and role, preserves valid selections on refresh, and clears context on logout. GoRouter gates administration. Refresh after a mutation or authorization failure. Use manual refresh after external changes. REST permission checks always read PostgreSQL. The clinic lock works across Cloud Run instances with a common Cloud SQL database. No process-local lock or Redis is required.
+
+## Patient management v0.4.0
+
+PatientModule uses the existing AuthGuard and ClinicGuard. PatientService checks active grants again inside scoped PostgreSQL transactions. Only authenticated server context supplies the actor. The feature uses no storage service, additional search service or instance-local counter. The same SQL and locking strategy work across Cloud Run instances connected to Cloud SQL.
+
+The resource root is `/api/v1/clinics/{clinicId}/patients`. See [OpenAPI](../backend/openapi.json) for DTOs.
+
+| Method | Suffix | Behavior |
+| --- | --- | --- |
+| GET | root | page from 1, pageSize 1–50 (20 default), search, status ACTIVE by default, sort created or name with UUID tie-breaker. Returns items, page, hasMore |
+| POST | root | Create with server code. Return 201. Review potential duplicates before resubmitting with confirmDuplicates true |
+| POST | /check-duplicates | Up to five candidate codes, names, birth dates and statuses |
+| GET | /{patientId} | Basic or administrative projection |
+| PATCH | /{patientId} | Submit allowlisted changes and current version. Use null to clear optional values |
+| POST | /{patientId}/archive or /{patientId}/restore | Admin only. Send current version |
+| GET | /{patientId}/audit-logs | Admin only. Paged change events, newest first |
+
+A stale revision, unconfirmed duplicate or archived edit yields 409. Scoped lookups hide inaccessible resources with 404. Unauthorized operations yield 403. No DELETE route exists.
+
+Flutter keeps only the current directory page, selected detail or form in memory. The repository uses the authenticated client. Riverpod scopes the repository to a clinic and GoRouter checks staff access to /patients. The view is keyed by clinic and role. Disposal cancels search debounce and invalidates late responses. A denied request closes the view and refreshes authorization. No offline patient cache is created.

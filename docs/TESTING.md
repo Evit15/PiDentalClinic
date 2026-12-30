@@ -34,3 +34,9 @@ Add backend unit and HTTP cases to backend/test/*.spec.ts and Flutter unit or wi
 The runner provisions ten synthetic Google identities with the domain example.test. Local parts are admin, doctor, receptionist, assistant, patient, unassigned, multi, both, inactive and outside. The initial account checks run before grants. The primary clinic uses the setup command twice for idempotence. The isolated test runner creates Clinic B for outside. Multi has DOCTOR and PATIENT, both has a different role in each clinic, and inactive exercises suspension and revocation.
 
 scripts/role_checks.py drives the guarded HTTP endpoints, including negative and concurrent cases. Android tests exercise all role homes, access denial, switching, member search and confirmed grant and revoke. Use scripts/test-all.sh. No account selection or external bootstrap is needed.
+
+## v0.4.0 patient verification
+
+Run `./scripts/test-all.sh` without a development database or live Google login. scripts/patient_checks.py exercises concurrent creation and conflicting edits, scope and role denials, projection limits, shared contacts, advisory duplicate detection, search, pagination, archive, restoration and audit. The runner checks account counts and per-result search audit records in its own temporary PostgreSQL container.
+
+integration_test/patient_test.dart runs as the isolated debug package after role checks. It uses the synthetic receptionist to register, edit, search and confirm a second profile on one phone. Admin archives and restores, then checks history. Doctor and assistant receive read-only screens. Patient and unassigned identities test denied routes and API requests. The outside administrator verifies isolation both through search and direct identifiers. Widget tests also cover loading, retries, unsaved changes, role revocation, clinic switching and logout.

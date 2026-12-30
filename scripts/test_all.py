@@ -1,6 +1,7 @@
 """Own a local test stack. Never borrow credentials or reset shared services."""
 import json
 from role_checks import exercise
+from patient_checks import verify_patients
 import os
 from pathlib import Path
 import re
@@ -123,6 +124,25 @@ def accounts():
     run('node','dist/tests/test/second-clinic.js',users['outside'],cwd=BACKEND)
     print('PASS ten fixtures, idempotent bootstrap, 401 and 403')
     exercise(API, request, tokens, users, check)
+    # This cid belongs to the disposable database created by stack().
+    def sql(statement):
+        return run('docker', 'exec', (work/'cid').read_text().strip(),
+                   'psql', '-U', 'postgres', '-d', 'auth_test', '-Atc', statement)
+
+    users_before = sql('SELECT COUNT(*) FROM users')
+    verify_patients(API, request, tokens, check)
+    check(sql('SELECT COUNT(*) FROM users') == users_before, 'Patient created an account')
+    check(sql("""SELECT EXISTS (
+        SELECT 1 FROM patient_events WHERE action = 'SEARCH'
+        GROUP BY request_id HAVING COUNT(DISTINCT patient_id) = 2
+    ) AND NOT EXISTS (
+        SELECT 1 FROM patients p WHERE NOT EXISTS (
+            SELECT 1 FROM patient_events e WHERE e.patient_id = p.id
+              AND e.clinic_id = p.clinic_id AND e.actor_id = p.created_by
+              AND e.action = 'PATIENT_CREATED'
+        )
+    )""") == 't', 'Missing returned IDs or registration audit')
+    print('PASS separate accounts and scoped patient audit records')
     del env['FIREBASE_AUTH_EMULATOR_HOST'], env['FIREBASE_PROJECT_ID']
 
 
@@ -281,6 +301,8 @@ def android_tests(adb, app):
     install('auth_emulator_test.dart')
     phase('PI_TEST_AUTHENTICATED')
     phase('PI_TEST_SWITCHED')
+    install('patient_test.dart')
+    phase('PI_PATIENTS_OK')
 
 
 def verify():
@@ -321,7 +343,7 @@ def verify():
     android()
     check(all(p.poll() is None for p in services), 'Test service exited early')
     log = (work/'api').read_text()
-    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed', log),
+    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic desk note|/patients', log),
           'Backend runtime error')
     print('PASS runtime logs')
 

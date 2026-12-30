@@ -1,6 +1,6 @@
 # PiDentalClinic
 
-v0.2.0 connects Android Google sign-in to the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic workflows, Web and iOS remain future work.
+v0.2.0 connects Android Google sign-in to the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic membership and administrative patient management are available. Clinical encounters, Web and iOS remain future work.
 
 ## Configure Google sign-in
 
@@ -96,3 +96,11 @@ npm run bootstrap:admin -- '<approved-application-user-uuid>' '<clinic-name>' --
 The command creates the single primary clinic and first grant atomically. An identical retry leaves existing rights unchanged, even if the original grant has since ended. Changing the UUID or clinic name is refused. There is no HTTP bootstrap. Do not use this command for recovery or regular administration.
 
 Refresh with **Cập nhật quyền**. Under **Quản lý thành viên**, add an authenticated account by its UUID, search existing members by name or email, then open **Quản lý vai trò** and confirm changes. The administration screen can suspend and reactivate membership. Review changes under **Lịch sử phân quyền**. Clinic and role selection only control navigation. See [permissions](docs/PERMISSIONS.md), [REST endpoints](docs/ARCHITECTURE.md) and [unattended tests](docs/TESTING.md).
+
+## Patient profiles (v0.4.0)
+
+Use the [development migration workflow](backend/README.md) after verifying the direct connection targets the intended development branch. Run `npm run db:deploy` and `npx prisma migrate status` from backend. Migration 202612300001_patients preserves existing accounts, grants and events.
+
+For an unattended demonstration use `./scripts/test-all.sh`. For a manual check with an already authorized test account, select a clinic and a staff role, then **Bệnh nhân**. An Admin or Receptionist can select **Thêm bệnh nhân**, enter a synthetic name, save and search for the generated BN code. Try two synthetic names with the same phone, inspect the warning and confirm only when appropriate. Open an active profile to edit. An Admin can archive, filter **Hồ sơ đã lưu trữ**, restore and check **Lịch sử thay đổi**. Doctors and assistants see basic information only. Patient and unassigned accounts have no directory access.
+
+Use synthetic data only. A profile does not create or link an account. See [business rules](docs/BUSINESS_RULES.md), [permissions](docs/PERMISSIONS.md) and [API](docs/ARCHITECTURE.md).

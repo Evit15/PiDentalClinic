@@ -15,18 +15,22 @@ enum AccountStatus {
 }
 
 model User {
-  id          String            @id @default(uuid()) @db.Uuid
-  email       String
-  displayName String?           @map("display_name")
-  avatarUrl   String?           @map("avatar_url")
-  status      AccountStatus     @default(ACTIVE)
-  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  identity    FirebaseIdentity?
-  memberships Membership[]
-  granted     Assignment[]      @relation("grant")
-  revoked     Assignment[]      @relation("revoke")
-  events      RoleEvent[]
+  createdPatients  Patient[]         @relation("createdPatients")
+  updatedPatients  Patient[]         @relation("updatedPatients")
+  archivedPatients Patient[]         @relation("archivedPatients")
+  patientEvents    PatientEvent[]
+  id               String            @id @default(uuid()) @db.Uuid
+  email            String
+  displayName      String?           @map("display_name")
+  avatarUrl        String?           @map("avatar_url")
+  status           AccountStatus     @default(ACTIVE)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  identity         FirebaseIdentity?
+  memberships      Membership[]
+  granted          Assignment[]      @relation("grant")
+  revoked          Assignment[]      @relation("revoke")
+  events           RoleEvent[]
 
   @@map("users")
 }
@@ -61,12 +65,15 @@ enum AssignmentStatus {
 }
 
 model Clinic {
-  id        String       @id @default(uuid()) @db.Uuid
-  code      String       @unique
-  name      String
-  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  members   Membership[]
-  events    RoleEvent[]
+  patientSequence Int            @default(0) @map("patient_sequence")
+  patients        Patient[]
+  patientEvents   PatientEvent[]
+  id              String         @id @default(uuid()) @db.Uuid
+  code            String         @unique
+  name            String
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  members         Membership[]
+  events          RoleEvent[]
 
   @@map("clinics")
 }
@@ -121,4 +128,69 @@ model RoleEvent {
 
   @@index([clinicId, occurredAt, id])
   @@map("role_events")
+}
+
+enum PatientStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Patient {
+  id                    String         @id @default(uuid()) @db.Uuid
+  clinicId              String         @map("clinic_id") @db.Uuid
+  clinic                Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patientCode           String         @map("patient_code")
+  fullName              String         @map("full_name")
+  searchName            String         @map("search_name")
+  dateOfBirth           DateTime?      @map("date_of_birth") @db.Date
+  gender                Gender?
+  phoneNumber           String?        @map("phone_number")
+  normalizedPhoneNumber String?        @map("normalized_phone_number")
+  email                 String?
+  address               String?
+  emergencyContactName  String?        @map("emergency_contact_name")
+  emergencyContactPhone String?        @map("emergency_contact_phone")
+  administrativeNotes   String?        @map("administrative_notes")
+  version               Int            @default(1)
+  status                PatientStatus  @default(ACTIVE)
+  createdBy             String         @map("created_by") @db.Uuid
+  updatedBy             String         @map("updated_by") @db.Uuid
+  archivedBy            String?        @map("archived_by") @db.Uuid
+  creator               User           @relation("createdPatients", fields: [createdBy], references: [id], onDelete: Restrict)
+  editor                User           @relation("updatedPatients", fields: [updatedBy], references: [id], onDelete: Restrict)
+  archiver              User?          @relation("archivedPatients", fields: [archivedBy], references: [id], onDelete: Restrict)
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt            DateTime?      @map("archived_at") @db.Timestamptz(3)
+  events                PatientEvent[]
+
+  @@unique([clinicId, id])
+  @@unique([clinicId, patientCode])
+  @@index([clinicId, status, createdAt, id])
+  @@index([clinicId, status, searchName, id])
+  @@index([clinicId, normalizedPhoneNumber])
+  @@map("patients")
+}
+
+model PatientEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  clinicId      String   @map("clinic_id") @db.Uuid
+  clinic        Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patientId     String?  @map("patient_id") @db.Uuid
+  patient       Patient? @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  actorId       String   @map("actor_id") @db.Uuid
+  actor         User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action        String
+  changedFields String[] @map("changed_fields")
+  requestId     String   @map("request_id") @db.Uuid
+  occurredAt    DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([clinicId, patientId, occurredAt, id])
+  @@map("patient_events")
 }

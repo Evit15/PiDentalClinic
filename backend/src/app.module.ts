@@ -1,3 +1,4 @@
+import { PatientModule } from './modules/patients/patient.module.js';
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { Database } from './database/database.js';
 import { HealthController } from './modules/health/health.controller.js';
@@ -23,7 +24,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         DatabaseModule.configure(databaseUrl),
-        AuthModule.configure(auth),
+        PatientModule.configure(AuthModule.configure(auth)),
       ],
     };
   }

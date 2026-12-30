@@ -19,7 +19,7 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Bootstrap account | Verified Firebase identity through GET /api/v1/auth/me | Only this operation can initialize an unmapped caller. No patient or role grants |
 | Read own account context | Verified caller through /api/v1/auth/me | Resolve internal UUID from token. No arbitrary account lookup or role assignment |
 | Assign or end staff roles | Authorized Admin in that clinic | Server-only first setup. No self-grants or loss of the last active Admin. Ended roles confer no authority even in an existing session |
-| Create or search patient profiles | Staff within clinic | Exact staff subset D-03. Search excludes clinical details |
+| Create or search patient profiles | See the v0.4.0 matrix below | Creation is limited to ADMIN and RECEPTIONIST. Search excludes clinical details |
 | Submit, view or supplement a link request | Authenticated requester for own request | No reviewer-only notes, candidate profiles or other requests |
 | Review, request information, approve or reject | Admin or Receptionist in request clinic | Verification required. Reviewer access to matching demographics only. Block own review, including through another role. Independent review procedure OPEN D-04 |
 | Revoke a grant | OPEN D-04 | Scope to one grant |
@@ -68,3 +68,15 @@ No demographic edits, financial corrections, refunds or other unlisted operation
 Each row presumes no additional grants. An active ADMIN grant authorizes administration in that clinic regardless of UI selection. Other homes are placeholders. No role gives patient record access. Accounts can join multiple clinics. An administrator needs the exact internal UUID to enroll an authenticated user. There is no global directory or email lookup. Enrollment alone grants no permissions.
 
 Use `@UseGuards(AuthGuard, ClinicGuard)` with `@RequireRoles('ADMIN')` on scoped routes. ClinicGuard denies missing policy and checks any listed role against active membership and active account. Use the authenticated actor and validated clinic from the request context, then scope every resource lookup and recheck permissions inside the transaction. Never take an actor or permission set from a DTO.
+
+## v0.4.0 patient access
+
+| Active role in clinic | Active directory and basic detail | Administrative detail, duplicates, create and edit | Archive, archived profiles, restore and change history |
+| --- | --- | --- | --- |
+| ADMIN | Yes | Yes | Yes |
+| RECEPTIONIST | Yes | Yes | No |
+| DOCTOR | Yes | No | No |
+| ASSISTANT | Yes | No | No |
+| PATIENT or unassigned | No | No | No |
+
+Basic detail contains the ID, code, name, birth date, phone, gender and status. The directory omits gender. Administrative detail adds email, address, emergency contact, administrative notes and revision. A grant in one clinic never applies to another. Multiple active grants combine only within their own clinic. The selected role limits the Flutter controls. No account gains patient self-service or clinical data access.

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/auth_repository.dart';
 import '../auth/session.dart';
 import 'roles.dart';
+import '../patients/domain/patient.dart';
 
 class RoleHome extends ConsumerWidget {
   const RoleHome({super.key});
@@ -54,6 +55,13 @@ class RoleHome extends ConsumerWidget {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
           ],
+          if (access.directory)
+            FilledButton.tonalIcon(
+              key: const ValueKey('directory'),
+              onPressed: () => context.go('/patients'),
+              icon: const Icon(Icons.people_outline),
+              label: const Text('Bệnh nhân'),
+            ),
           if (access.role == null)
             const Text(
               'Bạn chưa được cấp quyền sử dụng phòng khám. Vui lòng liên hệ quản trị viên.',

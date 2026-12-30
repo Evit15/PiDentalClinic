@@ -70,7 +70,7 @@ class AuthController {
 }
 
 @Module({
-  exports: [AuthGuard, ClinicGuard, RolesService],
+  exports: [AuthGuard, ClinicGuard, RolesService, Accounts, FirebaseVerifier],
   controllers: [AuthController, MembersController],
   providers: [Accounts, AuthGuard, ClinicGuard, RolesService],
 })
