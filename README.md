@@ -143,3 +143,7 @@ Under **Yêu cầu liên kết**, verify authority to cancel and move separately
 Use **Lịch hẹn → Tiếp nhận bệnh nhân** for walk-ins. Register missing patients in Patient Management first. Select a patient and confirm. If the patient has an eligible scheduled visit, the app opens that booking. A waiting arrival has a TN code and reserves no time. Use **Hủy tiếp nhận** with a reason to correct mistakes.
 
 See [workflow](docs/BUSINESS_RULES.md#appointment-management--v090), [REST API](docs/ARCHITECTURE.md#appointment-management--v090), [migration](docs/DATABASE.md#appointment-management--v090) and [tests](docs/TESTING.md#appointment-management--v090).
+
+### Daily schedule and patient queue · v0.10.0
+
+On Android open **Lịch hẹn** then **Lịch khám hôm nay** (Admin or Receptionist) or **Lịch khám của tôi** (Doctor). Pick a date, search by name or code, and choose **Danh sách**, **Dòng thời gian** or **Danh sách chờ**. Use **Chưa phân công** to find walk-ins. Assignment does not reserve a slot. Only the assigned doctor can start or finish a visit. Pull to refresh or wait 30 seconds. See [operations](docs/BUSINESS_RULES.md#daily-operations--v0100) and [release checks](docs/TESTING.md).

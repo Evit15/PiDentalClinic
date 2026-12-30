@@ -104,6 +104,7 @@ model Clinic {
 }
 
 model Membership {
+  arrivals        WalkInArrival[]
   beforeEvents    AppointmentEvent[]        @relation("before")
   afterEvents     AppointmentEvent[]        @relation("after")
   appointments    Appointment[]
@@ -556,6 +557,7 @@ model Appointment {
   @@unique([clinicId, id])
   @@unique([clinicId, appointmentCode])
   @@unique([clinicId, actorId, source, submissionId])
+  @@index([clinicId, status, patientId])
   @@index([clinicId, doctorId, start])
   @@index([clinicId, patientId, start])
   @@index([clinicId, start, id])
@@ -605,11 +607,21 @@ model AppointmentReceipt {
 }
 
 enum ArrivalStatus {
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
   WAITING
   VOIDED
 }
 
 model WalkInArrival {
+  version     Int           @default(1)
+  doctorId    String?       @map("doctor_id") @db.Uuid
+  doctor      Membership?   @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
+  startedAt   DateTime?     @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime?     @map("completed_at") @db.Timestamptz(3)
+  events      WalkInEvent[]
+
   id           String        @id @default(uuid()) @db.Uuid
   clinicId     String        @map("clinic_id") @db.Uuid
   patientId    String        @map("patient_id") @db.Uuid
@@ -625,6 +637,8 @@ model WalkInArrival {
   @@unique([clinicId, id])
   @@unique([clinicId, arrivalCode])
   @@unique([clinicId, actorId, submissionId])
+  @@index([clinicId, doctorId, status])
+  @@index([clinicId, status, patientId])
   @@index([clinicId, arrivedAt])
   @@map("walk_in_arrivals")
 }
@@ -641,4 +655,25 @@ model WalkInVoid {
 
   @@id([clinicId, arrivalId])
   @@map("walk_in_voids")
+}
+
+model WalkInEvent {
+  clinicId     String        @map("clinic_id") @db.Uuid
+  arrivalId    String        @map("arrival_id") @db.Uuid
+  arrival      WalkInArrival @relation(fields: [clinicId, arrivalId], references: [clinicId, id], onDelete: Restrict)
+  actorId      String        @map("actor_id") @db.Uuid
+  context      String
+  submissionId String        @map("submission_id") @db.Uuid
+  action       String
+  expected     Int
+  previous     ArrivalStatus
+  status       ArrivalStatus
+  oldDoctorId  String?       @map("old_doctor_id") @db.Uuid
+  doctorId     String?       @map("doctor_id") @db.Uuid
+  occurredAt   DateTime      @map("occurred_at") @db.Timestamptz(3)
+  changed      Boolean
+
+  @@id([clinicId, arrivalId, actorId, action, submissionId])
+  @@index([clinicId, arrivalId, expected])
+  @@map("walk_in_events")
 }

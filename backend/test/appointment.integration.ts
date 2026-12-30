@@ -84,4 +84,38 @@ test('appointment audit failure rolls back code, replay and reservation', async 
     await tx.$executeRaw`ALTER TABLE appointment_events DROP CONSTRAINT synthetic_failure`;
   }
   assert.deepEqual(await submit(), await submit());
+  // Use a known walk-in fixture. The booking fixture may redirect to check-in.
+  const guest = await tx.patient.findFirstOrThrow({
+    where: { clinicId, fullName: 'Role race' },
+  });
+  const arrival = await api.arrival(
+    { actorId, clinicId },
+    { patientId: guest.id, submissionId: randomUUID() },
+  );
+  assert.ok('id' in arrival && arrival.id);
+  const id = arrival.id;
+  const assignment = { version: 1, doctorId, submissionId: randomUUID() };
+  const assign = () =>
+    api.operate({ actorId, clinicId }, id, 'assign', assignment);
+  await tx.$executeRaw`ALTER TABLE walk_in_events ADD CONSTRAINT synthetic_failure CHECK(false) NOT VALID`;
+  try {
+    await assert.rejects(assign(), /synthetic_failure/);
+    assert.equal(await tx.walkInEvent.count({ where: { arrivalId: id } }), 0);
+    assert.equal(
+      (await tx.walkInArrival.findUniqueOrThrow({ where: { id } })).version,
+      1,
+    );
+  } finally {
+    await tx.$executeRaw`ALTER TABLE walk_in_events DROP CONSTRAINT synthetic_failure`;
+  }
+  assert.deepEqual(await assign(), await assign());
+  await assert.rejects(
+    tx.walkInEvent.deleteMany({ where: { arrivalId: id } }),
+    /Immutable operational history/,
+  );
+  await api.arrival(
+    { actorId, clinicId },
+    { submissionId: randomUUID(), reason: 'OTHER', version: 2 },
+    id,
+  );
 });

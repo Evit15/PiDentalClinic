@@ -21,7 +21,6 @@ import {
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
-  HttpException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -35,14 +34,17 @@ import { blocking, horizon, localDay, overlaps } from './policy.js';
 import type { Choices, Availability, Booking, Filters } from './dto.js';
 type Tx = Prisma.TransactionClient;
 type Caller = { actorId: string; clinicId?: string };
-export class BookingError extends HttpException {
-  constructor(
-    readonly bookingCode: string,
-    status = 409,
-  ) {
-    super(bookingCode, status);
-  }
-}
+import { BookingError } from './errors.js';
+export { BookingError } from './errors.js';
+import {
+  guard,
+  accepts,
+  operate,
+  scope,
+  type Operation,
+} from './operations.js';
+import { daily } from './daily.js';
+import type { DailyQuery, AssignmentChange } from './dto.js';
 const bookable = {
   status: 'ACTIVE',
   category: { status: 'ACTIVE' },
@@ -105,12 +107,26 @@ export class Appointments {
     private access: PatientAccessService,
     private clock: BookingClock,
   ) {}
-  private run<T>(work: (tx: Tx) => Promise<T>, write = false) {
+  private async run<T>(work: (tx: Tx) => Promise<T>, write = false) {
     if (!this.db.client) throw new ServiceUnavailableException();
-    return this.db.client.$transaction(work, {
-      isolationLevel: write ? 'ReadCommitted' : 'RepeatableRead',
-      timeout: 15000,
-    });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.db.client.$transaction(work, {
+          isolationLevel: write ? 'ReadCommitted' : 'RepeatableRead',
+          timeout: 15000,
+        });
+      } catch (error) {
+        // Only retry transactions PostgreSQL has already aborted.
+        if (
+          !write ||
+          !(error instanceof Error) ||
+          !('code' in error) ||
+          error.code !== 'P2034'
+        )
+          throw error;
+        if (attempt === 1) throw new BookingError('OPERATION_CONFLICT');
+      }
+    }
   }
   patients(actorId: string, p: Page) {
     return this.run(async (tx) => {
@@ -678,6 +694,16 @@ export class Appointments {
         throw new BookingError('APPOINTMENT_VERSION_CONFLICT');
       const error = problem(action);
       if (error) throw new BookingError(error);
+      if (action === 'CHECK_IN' || action === 'START') {
+        if (a.patient.status !== 'ACTIVE')
+          throw new BookingError('PATIENT_INACTIVE');
+        await guard(
+          tx,
+          clinicId,
+          a.patientId,
+          action === 'START' ? a.doctorId : undefined,
+        );
+      }
       await tx.appointmentReceipt.create({ data: { ...key, fingerprint } });
       let start = a.start,
         end = a.end,
@@ -754,6 +780,57 @@ export class Appointments {
       );
     return slot;
   }
+  daily(c: Context, q: DailyQuery) {
+    return this.run((tx) => daily(tx, c, q, this.clock.now()));
+  }
+  operate(
+    c: Context,
+    id: string,
+    op: Exclude<Operation, 'void'>,
+    b: Change | AssignmentChange,
+  ) {
+    return this.run(
+      (tx) => operate(tx, c, id, op, b, () => this.clock.now()),
+      true,
+    );
+  }
+  walkHistory(c: Context, arrivalId: string, p: Page) {
+    return this.run(async (tx) => {
+      const { desk, memberId } = await scope(tx, c);
+      const clinicId = c.clinicId;
+      const a = await tx.walkInArrival.findFirst({
+        where: {
+          clinicId,
+          id: arrivalId,
+          doctorId: desk ? undefined : memberId,
+        },
+        include: { cancellation: true },
+      });
+      if (!a) throw new NotFoundException();
+      const rows = await tx.walkInEvent.findMany({
+        where: { clinicId, arrivalId, changed: true },
+        ...bounds(p),
+        orderBy: { expected: 'desc' },
+        select: {
+          action: true,
+          previous: true,
+          status: true,
+          occurredAt: true,
+          oldDoctorId: true,
+          doctorId: true,
+          actorId: desk,
+          context: desk,
+        },
+      });
+      return {
+        ...page(rows, p),
+        arrivedAt: a.arrivedAt,
+        registeredBy: desk ? a.actorId : undefined,
+        voidedAt: a.cancellation?.occurredAt,
+        reason: desk ? a.cancellation?.reason : undefined,
+      };
+    });
+  }
   arrivals(c: Context, p: Page) {
     return this.run(async (tx) => {
       await allowed(tx, c, ['ADMIN', 'RECEPTIONIST']);
@@ -766,6 +843,7 @@ export class Appointments {
             id: true,
             patient: { select: { fullName: true, patientCode: true } },
             arrivalCode: true,
+            version: true,
             arrivedAt: true,
             status: true,
             cancellation: { select: { reason: true, occurredAt: true } },
@@ -794,13 +872,21 @@ export class Appointments {
           if (
             prior.actorId !== actorId ||
             prior.submissionId !== b.submissionId ||
-            prior.reason !== b.reason
+            prior.reason !== b.reason ||
+            (b.version !== undefined && b.version !== a.version - 1)
           )
             throw new BookingError('ARRIVAL_ALREADY_VOIDED');
         } else {
+          if (!accepts(a.status, 'void'))
+            throw new BookingError('INVALID_ARRIVAL_TRANSITION');
+          if (
+            (b.version !== undefined && b.version !== a.version) ||
+            (a.version > 1 && b.version === undefined)
+          )
+            throw new BookingError('ARRIVAL_VERSION_CONFLICT');
           await tx.walkInArrival.update({
             where: { id },
-            data: { status: 'VOIDED' },
+            data: { status: 'VOIDED', version: { increment: 1 } },
           });
           await tx.walkInVoid.create({
             data: {
@@ -844,12 +930,7 @@ export class Appointments {
         select: { id: true },
       });
       if (scheduled) return { appointmentId: scheduled.id };
-      if (
-        await tx.walkInArrival.findFirst({
-          where: { clinicId, patientId, status: 'WAITING', arrivedAt: range },
-        })
-      )
-        throw new BookingError('ARRIVAL_ALREADY_WAITING');
+      await guard(tx, clinicId, patientId);
       const clinic = await tx.clinic.update({
         where: { id: clinicId },
         data: { arrivalSequence: { increment: 1 } },

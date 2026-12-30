@@ -3562,6 +3562,449 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinicId}/appointments/daily-schedule": {
+      "get": {
+        "operationId": "Staff_daily_api/v1",
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "doctorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Clinic-local day with serverNow, doctors, summary, items, waiting and current IDs. Limit 500 visits and 100 doctors. Filter by doctorId, date, status, source or search.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins/{id}/history": {
+      "get": {
+        "operationId": "Staff_walkHistory_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest changes first with registration and void timestamps",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkHistory"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins/{id}/assign": {
+      "post": {
+        "operationId": "Staff_walk_assign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins/{id}/reassign": {
+      "post": {
+        "operationId": "Staff_walk_reassign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins/{id}/unassign": {
+      "post": {
+        "operationId": "Staff_walk_unassign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins/{id}/start": {
+      "post": {
+        "operationId": "Staff_walk_start_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins/{id}/complete": {
+      "post": {
+        "operationId": "Staff_walk_complete_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
     "/api/v1/clinics/{clinicId}/appointments/walk-ins": {
       "get": {
         "operationId": "Staff_arrivals_api/v1",
@@ -5884,7 +6327,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "contact": {}
   },
   "tags": [],
@@ -7554,6 +7997,349 @@
           "reason"
         ]
       },
+      "DailySpan": {
+        "type": "object",
+        "properties": {
+          "startMinute": {
+            "type": "number"
+          },
+          "endMinute": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "startMinute",
+          "endMinute"
+        ]
+      },
+      "DailyDoctor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "working": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailySpan"
+            }
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailySpan"
+            }
+          },
+          "exception": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "working",
+          "windows",
+          "busy",
+          "waiting"
+        ]
+      },
+      "DailyItem": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "APPOINTMENT",
+              "WALK_IN"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string"
+          },
+          "patient": {
+            "type": "string"
+          },
+          "doctorId": {
+            "type": "string",
+            "nullable": true
+          },
+          "doctor": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "waitingSeconds": {
+            "type": "number",
+            "nullable": true
+          },
+          "carryOver": {
+            "type": "boolean"
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "id",
+          "version",
+          "code",
+          "patient",
+          "doctorId",
+          "doctor",
+          "status",
+          "start",
+          "arrivedAt",
+          "startedAt",
+          "completedAt",
+          "waitingSeconds",
+          "carryOver",
+          "allowedActions"
+        ]
+      },
+      "Totals": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "statuses": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Count by operational status. Absent statuses have zero visits."
+          }
+        },
+        "required": [
+          "total",
+          "statuses"
+        ]
+      },
+      "DailySummary": {
+        "type": "object",
+        "properties": {
+          "appointments": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "walkIns": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "waiting": {
+            "type": "number"
+          },
+          "current": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "appointments",
+          "walkIns",
+          "waiting",
+          "current",
+          "completed"
+        ]
+      },
+      "DailyResponse": {
+        "type": "object",
+        "properties": {
+          "serverNow": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "doctors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyDoctor"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyItem"
+            }
+          },
+          "waiting": {
+            "description": "Arrival-ordered source:id keys",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "current": {
+            "description": "In-progress source:id keys",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DailySummary"
+          }
+        },
+        "required": [
+          "serverNow",
+          "date",
+          "today",
+          "timeZone",
+          "doctors",
+          "items",
+          "waiting",
+          "current",
+          "summary"
+        ]
+      },
+      "OperationalChange": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "oldDoctorId": {
+            "type": "string",
+            "nullable": true
+          },
+          "doctorId": {
+            "type": "string",
+            "nullable": true
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "previous",
+          "status",
+          "occurredAt",
+          "oldDoctorId",
+          "doctorId"
+        ]
+      },
+      "WalkHistory": {
+        "type": "object",
+        "properties": {
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "registeredBy": {
+            "type": "string"
+          },
+          "voidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationalChange"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "arrivedAt",
+          "items",
+          "hasMore"
+        ]
+      },
+      "AssignmentChange": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "doctorId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "submissionId",
+          "version",
+          "doctorId"
+        ]
+      },
       "ArrivalCancellation": {
         "type": "object",
         "properties": {
@@ -7586,10 +8372,16 @@
             "format": "date-time",
             "type": "string"
           },
+          "version": {
+            "type": "number"
+          },
           "status": {
             "type": "string",
             "enum": [
               "WAITING",
+              "ASSIGNED",
+              "IN_PROGRESS",
+              "COMPLETED",
               "VOIDED"
             ]
           },
@@ -7608,6 +8400,7 @@
           "patient",
           "arrivalCode",
           "arrivedAt",
+          "version",
           "status"
         ]
       },
@@ -7664,6 +8457,9 @@
         "properties": {
           "submissionId": {
             "type": "string"
+          },
+          "version": {
+            "type": "number"
           },
           "reason": {
             "type": "string",

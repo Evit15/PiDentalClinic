@@ -156,6 +156,21 @@ def verify_booking_upgrade():
       AND e.new_start=a.start AND e.new_end=a."end" AND e.new_doctor_id=a.doctor_id""").splitlines()[-1]
     check(before==after, 'Legacy data or backfill mismatch')
     print('PASS populated v0.8 upgrade and event backfill', before)
+    daily = next(p for p in migrations if p.parent.name == '20261230100000_daily_queue')
+    run_upgrade('''INSERT INTO walk_in_arrivals
+        SELECT (jsonb_populate_record(NULL::walk_in_arrivals,to_jsonb(r))).*
+        FROM public.walk_in_arrivals r WHERE status='VOIDED';
+        INSERT INTO walk_in_voids SELECT * FROM public.walk_in_voids''')
+    evidence = '''SELECT count(*), md5(string_agg(to_jsonb(a)::text,'' ORDER BY id))
+        FROM appointments a UNION ALL
+        SELECT count(*), md5(string_agg(concat_ws(',',r.id,r.clinic_id,r.patient_id,r.actor_id,
+        r.submission_id,r.arrival_code,r.arrived_at,r.status,to_jsonb(v)::text),'' ORDER BY r.id))
+        FROM walk_in_arrivals r JOIN walk_in_voids v ON r.id=v.arrival_id'''
+    original = run_upgrade(evidence).splitlines()[-2:]
+    check(len(original)==2 and all(int(row.split('|')[0])>0 for row in original),'Missing upgrade fixtures')
+    run_upgrade(daily.read_text())
+    check(run_upgrade(evidence).splitlines()[-2:]==original,'Daily upgrade changed visits')
+    print('PASS populated v0.9 appointment and walk-in upgrade')
 
 
 def accounts():

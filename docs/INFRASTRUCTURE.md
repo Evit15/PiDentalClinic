@@ -1,0 +1,30 @@
+# Development infrastructure
+
+Use this inventory for every release and resume. It contains no credentials or connection strings.
+
+| Property | Last confirmed configuration |
+| --- | --- |
+| Provider | Neon PostgreSQL |
+| Environment | Development |
+| Project | gentle-band-38891252 |
+| Branch | br-quiet-recipe-br6bc6e1 |
+| Database | neondb |
+| Last confirmed History window | 6 hours |
+| Scope | All branches |
+| Confirmation | 2026-12-30, owner reported Neon Console settings and reconfirmed this configuration in the v0.10.0 resume instructions |
+
+## Routine work
+
+Reuse this configuration for development, read-only inspection, testing and release continuation. Automatically verify both connection targets with read-only queries. Use authenticated read-only Neon management API, CLI or MCP access when available. If unavailable, record current recovery availability as **not independently verified** in PROGRESS.md and continue non-destructive work without requesting another retention confirmation. Investigate any target or settings discrepancy before relying on it.
+
+## Operations that depend on recovery
+
+The inventory describes configuration only. Before each new persistent migration or recovery operation, verify current retention, the available recovery interval and coverage of the intended point. If live evidence is unavailable, pause that operation and request fresh evidence. Never infer recoverability from a previous checkpoint. Record evidence and its actual date separately from this inventory.
+
+## Before a persistent migration
+
+1. Reuse the inventory and independently compare both runtime and migration connections with the project, branch and database using read-only database queries. Stop on mismatch.
+2. Check current retention and recovery availability through authenticated read-only Neon API, CLI or MCP when available. Historical settings alone never establish current recovery. Resolve discrepancies and missing recovery evidence before proceeding. Record fresh confirmation and its source.
+3. Review SQL, replay on isolated PostgreSQL, verify status, checksums, drift and compatibility. Capture row counts, integrity digests and a fresh database UTC recovery point within the verified window.
+4. Obtain separate explicit approval for each exact migration and target. Revalidate immediately before applying. Immediately verify status, schema, data, constraints and runtime access within the recovery window. Stop on unexpected changes. Record evidence in PROGRESS.md.
+5. Never reset development, change settings, provision paid resources or touch production under this procedure. Restores require separate approval.

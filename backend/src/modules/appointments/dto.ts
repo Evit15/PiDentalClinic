@@ -178,6 +178,7 @@ export class Arrival extends Intent {
   @Field() @IsUUID() patientId!: string;
 }
 export class VoidArrival extends Intent {
+  @Optional() @IsOptional() @IsInt() @Min(1) version?: number;
   @Field({ enum: reasons }) @IsIn(reasons) reason!: string;
 }
 
@@ -198,7 +199,11 @@ class RegisteredArrival extends Changed {
   @Field() patient!: BookingPatient;
   @Field() arrivalCode!: string;
   @Field() arrivedAt!: Date;
-  @Field({ enum: ['WAITING', 'VOIDED'] }) status!: string;
+  @Field() version!: number;
+  @Field({
+    enum: ['WAITING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'VOIDED'],
+  })
+  status!: string;
   @Optional({ nullable: true }) cancellation?: ArrivalCancellation;
 }
 export class Arrivals {
@@ -227,5 +232,100 @@ class HistoryEvent extends OperationalEvent {
 }
 export class HistoryPage {
   @Field({ type: [HistoryEvent] }) items!: HistoryEvent[];
+  @Field() hasMore!: boolean;
+}
+export class DailyQuery {
+  @Optional() @IsOptional() @IsIn(['doctor', 'desk']) view?: string;
+  @Optional() @IsOptional() @Matches(/^20\d\d-\d\d-\d\d$/) date?: string;
+  @Optional() @IsOptional() @IsUUID() doctorId?: string;
+  @Optional() @IsOptional() @IsIn(['APPOINTMENT', 'WALK_IN']) source?: string;
+  @Optional()
+  @IsOptional()
+  @IsIn([...Object.values(AppointmentStatus), 'WAITING', 'ASSIGNED', 'VOIDED'])
+  status?: string;
+  @Optional() @IsOptional() @Matches(/^.{1,80}$/u) search?: string;
+}
+export class AssignmentChange extends Change {
+  @Field() @IsUUID() doctorId!: string;
+}
+
+class DailySpan {
+  @Field() startMinute!: number;
+  @Field() endMinute!: number;
+}
+class DailyDoctor {
+  @Field() id!: string;
+  @Field() name!: string;
+  @Field({ type: [DailySpan] }) working!: DailySpan[];
+  @Field({ type: [DailySpan] }) windows!: DailySpan[];
+  @Optional() exception?: string;
+  @Field() busy!: boolean;
+  @Field() waiting!: number;
+}
+class DailyItem {
+  @Field({ enum: ['APPOINTMENT', 'WALK_IN'] }) source!: string;
+  @Field() id!: string;
+  @Field() version!: number;
+  @Field() code!: string;
+  @Field() patient!: string;
+  @Field({ nullable: true }) doctorId!: string;
+  @Field({ nullable: true }) doctor!: string;
+  @Field() status!: string;
+  @Optional() service?: string;
+  @Field({ nullable: true }) start!: Date;
+  @Optional() end?: Date;
+  @Field({ nullable: true }) arrivedAt!: Date;
+  @Field({ nullable: true }) startedAt!: Date;
+  @Field({ nullable: true }) completedAt!: Date;
+  @Field({ nullable: true }) waitingSeconds!: number;
+  @Field() carryOver!: boolean;
+  @Field({ type: [String] }) allowedActions!: string[];
+}
+class Totals {
+  @Field() total!: number;
+  @Field({
+    type: 'object',
+    additionalProperties: { type: 'integer' },
+    description:
+      'Count by operational status. Absent statuses have zero visits.',
+  })
+  statuses!: Record<string, number>;
+}
+class DailySummary {
+  @Field() appointments!: Totals;
+  @Field() walkIns!: Totals;
+  @Field() waiting!: number;
+  @Field() current!: number;
+  @Field() completed!: number;
+}
+export class DailyResponse {
+  @Field() serverNow!: Date;
+  @Field() date!: string;
+  @Field() today!: string;
+  @Field() timeZone!: string;
+  @Field({ type: [DailyDoctor] }) doctors!: DailyDoctor[];
+  @Field({ type: [DailyItem] }) items!: DailyItem[];
+  @Field({ type: [String], description: 'Arrival-ordered source:id keys' })
+  waiting!: string[];
+  @Field({ type: [String], description: 'In-progress source:id keys' })
+  current!: string[];
+  @Field() summary!: DailySummary;
+}
+class OperationalChange {
+  @Field() action!: string;
+  @Field() previous!: string;
+  @Field() status!: string;
+  @Field() occurredAt!: Date;
+  @Field({ nullable: true }) oldDoctorId!: string;
+  @Field({ nullable: true }) doctorId!: string;
+  @Optional() actorId?: string;
+  @Optional() context?: string;
+}
+export class WalkHistory {
+  @Field() arrivedAt!: Date;
+  @Optional() registeredBy?: string;
+  @Optional() voidedAt?: Date;
+  @Optional() reason?: string;
+  @Field({ type: [OperationalChange] }) items!: OperationalChange[];
   @Field() hasMore!: boolean;
 }

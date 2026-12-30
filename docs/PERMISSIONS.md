@@ -26,8 +26,8 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Read personal profile | Active user with an active READ_PROFILE grant for the exact clinic and active patient | No membership needed. Deny any existing non-active membership. No staff projection |
 | Read patient treatment records | Active grant for this patient authorizing record viewing | No access to staff audit, internal revisions or unrelated profiles. Draft visibility OPEN |
 | Book appointment | Explicit personal booking grant, Admin or Receptionist within clinic | See v0.8 below. Show available slots without other patient identities |
-| Register walk-in | Receptionist within clinic | No clinical write implied |
-| View daily schedule | Doctor or Assistant within authorized schedule scope | Exact scope D-03/D-05 |
+| Register walk-in | Admin or Receptionist within clinic | No clinical write implied |
+| View daily schedule | Admin or Receptionist within clinic, Doctor for assigned visits | See v0.10 below. Assistant and personal grants alone are denied |
 | Maintain availability, confirm, move, cancel or check in | OPEN D-05 | Booking permission alone does not resolve these actions |
 | Read or enter encounter and procedure data | Doctor or Assistant in clinic with verified clinical duties | D-03 defines duty evidence. Check independently of participation history. No self-assignment to obtain access |
 | Confirm treatment | Doctor within clinical scope | An Assistant role alone cannot confirm |
@@ -134,3 +134,13 @@ The personal row applies independently to all accounts, including unassigned use
 | Active personal grant | Cancel and move with appointmentManage | appointmentRead for the exact patient including family bookings, redacted timeline |
 
 Combine active staff roles independently. Admin alone cannot start or complete. Personal access requires an active account, active patient, approved request and active grant. Membership is optional but any existing non-active membership denies that clinic. Personal endpoints never inherit staff authority. The in-person reviewer must verify the authority to cancel and move and explicitly submit both appointments and manageAppointments. Existing grants keep their old permissions. Withdraw and review again to change authority. No unrelated access follows from this approval.
+
+## Daily operations · v0.10.0
+
+| Active authority | Dashboard and history | Walk-in actions |
+| --- | --- | --- |
+| Admin or Receptionist | Clinic, doctor filters, operational history | Register, assign, reassign, unassign and void before start |
+| Doctor | Own scheduled and assigned patients, own counts and limited operational history | Start and complete own visits |
+| Assistant, Patient or personal grant alone | None | None |
+
+The v0.9 appointment rules still apply. Only Admin has clinic audit authority. Existing personal grants remain unchanged.

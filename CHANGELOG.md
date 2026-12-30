@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### v0.10.0 — Daily Schedule and Patient Queue Management
+
+- Added Vietnamese clinic and doctor dashboards, effective hours, timeline, carry-over, summary, filters and a foreground-only refresh cycle.
+- Added manual walk-in assignment, reassignment, unassignment, start, completion and authorized history. Preserved receipt-safe writes and separate appointment reservations.
+- Serialized arrivals and consultations across both sources. Added PostgreSQL races, failure rollback, widget and isolated Android coverage.
+- Applied the approved daily queue migration to development. Documented the distinction between confirmed retention settings and live recovery evidence, with separate approval for each migration.
+- Verified date moves across clinic days, automatic refresh after another client registers an arrival, validation error recovery and unassignment on the isolated test stack.
+
 ### v0.9.0 — Appointment Management
 
 - Verified 30 backend tests, 68 Flutter tests, two-clinic PostgreSQL and Auth Emulator scenarios, populated upgrade and Android workflows.

@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.9.0. 37 tasks verified, 45 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.10.0. 40 tasks verified, 42 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -173,9 +173,48 @@ Final ./scripts/test-all.sh exited 0 on the release code. 30 backend and 68 Flut
 
 ## [v0.10 Daily Schedule](docs/releases/v0.10.md)
 
-- [ ] v0.10-T1 · A · 1.5h — Query the clinic day interval
-- [ ] v0.10-T2 · A · 2h — Render role-scoped daily lists
-- [ ] v0.10-T3 · A · 1.5h — Refresh after booking changes
+### v0.10.0 checkpoint 1 in progress
+Clean main 513b2b1. Verified v0.9 T1–T3 evidence and release gate above, nine development migrations current. Docker available, emulator-5554 online, isolated services runner-owned and idle. No persistent writes or recovery verification. Next extend clinic-locked lifecycle and daily queries, then Android and isolated checks.
+
+### v0.10.0 checkpoints 2–4 · initial backend
+Added bounded repeatable-read daily projection and batched effective hours, filtered summary, stable queue and current IDs. Clinic row lock serializes check-in, registration, starts and completion. Versioned assignment events double as receipts, with no-op receipts hidden. Migration 20261230100000_daily_queue reviewed and replayed on isolated PostgreSQL 17, zero events. Backend lint and type check passed. Both Neon connections matched gentle-band-38891252 / br-quiet-recipe-br6bc6e1 / neondb, no bookings or arrivals. User verified six-hour History across branches, no write approved. Android package matches Firebase. Next capture preflight evidence and approval, add UI and tests. Main unstaged.
+
+### v0.10.0 checkpoint 7 · development migration completed early
+User explicitly approved only 20261230100000_daily_queue. Reviewed SQL SHA-256 d34cb8f3979e6fc0bed11dd06180390c37f1fc8488ae10d19415d3c5a6f29279. Both targets and development mode revalidated, nine legacy checksums exact and no drift. Recovery point 2026-12-30T06:11:14.935Z within owner-confirmed History. Immediately after deploy at 06:11:21.558Z, all ten checksums matched, 24 legacy table counts and ordered row digests plus 29 appointment constraints unchanged (combined SHA-256 b0e2408e96b4ecb1252db5920fe03fbd381871181021afbe7bbb3e3947f25346). Zero appointments, arrivals, new events, duplicate arrivals or active visits. Three history triggers enabled, runtime SELECT, migration status and schema diff passed. No restore. Do not reapply. Added docs/INFRASTRUCTURE.md, AGENTS.md preflight and database/security references. Focused isolated HTTP and PostgreSQL assignment, replay, history, guard, void/start and reassignment races passed, plus two Node unit cases. Continue Flutter and device verification. No commit.
+
+### v0.10.0 checkpoint 5 · dashboard
+Added schedule and queue models, list, timeline, filters, doctor picker, history and action confirmations in the existing appointment flow. Foreground refresh and key reuse implemented. Initial six Dart brace lint findings being corrected. Next run widget cases and device workflows, finish documentation and full gate. Working tree unstaged, no further migration required.
+
+### v0.10.0 checkpoint 6 · focused verification
+Sixteen focused Flutter tests passed after correcting lifecycle simulation and dialog loading. Isolated Android booking and queue workflow passed on emulator-5554, development install unchanged. Additional PostgreSQL races for duplicate check-in, two appointment starts, membership suspension and archival passed. Rollback test received a valid scheduled redirect, switched to a dedicated synthetic arrival fixture. Next confirm rollback and run the full gate on final code. All work on main unstaged.
+
+### v0.10.0 checkpoint 7 · regression ongoing
+Dedicated fixture fixed the forced walk-in event rollback and retry case. Focused verification passed. Initial release run stopped on the v0.9 route allowlist, now extended with seven explicit paths. Four API tests passed. Rerun passed 32 backend and 79 Flutter tests, format, static checks, OpenAPI, Docker, isolated PostgreSQL, Firebase and probes. Await full Android phases and cleanup, then normal development app verification. API PID 57944 on port 8080 returned ok, ready and anonymous dashboard 401. Release-only changes on main, no staging. Recheck Git, secret scan and documentation before committing.
+
+### v0.10.0 checkpoint 8 · resumed 2026-12-30
+Main 513b2b1, 26 modified and nine untracked release paths, nothing staged. Prior backend, Flutter, infrastructure and migration work present. Case B confirmed read-only on both inventory targets at 06:28:30–31 UTC. Migration finished 06:11:20.170 UTC, ten checksums exact, status and drift checks exit 0, three enabled history guards, zero bookings, arrivals or corresponding events as at deployment. No repeat migration. Prior digest comparison recorded above. Current management retention inaccessible locally, owner confirmation requested. Development API no longer listening. Interrupted runner left synthetic Auth/API PIDs 58366/58450, PostgreSQL 17 container 1ababa0f2d44 and automated package on emulator-5554. Next complete device coverage for unassignment and refresh, clean only these runner artifacts, rerun full gate and verify development startup before release review.
+
+### v0.10.0 checkpoint 9 · device coverage and recovery policy
+Owner reconfirmed inventory configuration on 2026-12-30. Live recovery availability not independently verified. No recovery-dependent operation pending. Updated AGENTS.md and docs/INFRASTRUCTURE.md to reuse configuration during routine work. Cleaned the interrupted runner’s verified test stack and isolated APK. Added actual API date-move checks and Android loading, invalid date response, retry, periodic refresh, unassignment and reassignment assertions. Full unattended suite started on emulator-5554. Next inspect results, verify normal development runtime and review diff. Main remains unstaged.
+
+### v0.10.0 checkpoint 10 · gate in progress
+At 06:32:10 UTC, read-only runtime inspection found 24 legacy tables, 29 validated appointment constraints including interval, estimate and scoped references, zero invalid reservation/arrival/event indexes, zero receipts and voids. Development API PID 60919 on http://127.0.0.1:8080 returned 200 ok, 200 ready and 401 for anonymous daily access. Backend 32, Flutter 79, formatting, lint, types, build, schema, OpenAPI, Docker, isolated migrations and authorization checks passed so far. Android probes and authentication reached emulator-5554. Aligned provisional permissions table with approved staff scope. Await remaining Android and transaction checks, app startup and secret scan before staging.
+
+### v0.10.0 checkpoint 11 · isolated data and device phases
+Android authentication, switch, patient, access, services and schedule passed. PostgreSQL authenticated races, midnight, carry-over, today-to-tomorrow move, assignment replay, duplicate check-in, simultaneous and cross-source starts, scoped revocation, immutable events, forced rollback and populated v0.8/v0.9 upgrade passed. Reviewed 35 changed files for secret patterns. Only match is the runner's generated disposable localhost URL. Await Android booking and cleanup, normal app verification and final Git review.
+
+- [x] v0.10-T1 · A · 1.5h — Query the clinic day interval
+- [x] v0.10-T2 · A · 2h — Render role-scoped daily lists
+- [x] v0.10-T3 · A · 1.5h — Refresh after booking changes
+
+### v0.10.0 checkpoint 12 · verified 2026-12-30
+Final ./scripts/test-all.sh exited 0. Backend 32 and Flutter 79 passed plus format, lint, types, analysis, Prisma, OpenAPI, builds, Docker, isolated Firebase authentication, PostgreSQL and Android integration, runtime logs and cleanup. No skipped release checks.
+
+- T1 passed local midnight, carry-over, elapsed waits, summary, working hours, queue ordering and authorization. Real concurrent transactions verified cross-source guards, booking reservations, replay, immutable history and audit rollback.
+- T2 passed synthetic receptionist and assigned Doctor workflows on emulator-5554, date navigation, filters, mixed waiting queue, assignment, reassignment, unassignment, active conflict and both visit completions. Assistant, personal access, other clinic and revoked membership denials covered by API tests. Widget checks covered small screens and stale responses.
+- T3 passed today's move to tomorrow, return refresh, retained data on a delayed invalid-date HTTP response, retry and actual foreground polling after an independent registration on Android. Widget tests covered backoff, suspended polling and logout.
+- Development installation preserved by the gate. Normal debug startup then passed on emulator-5554 in Asia/Ho_Chi_Minh with Vietnamese connected state, two 200 probes, clean app logs and no backend credentials or isolated settings detected in the APK scan. API PID 60919 remains on port 8080. No manual Google interaction or provider changes.
+- Migration already complete, no persistent writes this session. Live recovery availability not independently verified and no operation required it. No unresolved release blockers. Only v0.10.0 changes on main at final review. Next commit locally and stop. No deployment or push.
 
 ## [v0.11 Treatment Records](docs/releases/v0.11.md)
 

@@ -1,5 +1,9 @@
 # Dental Clinic Management System
 
+## Release and resume preflight
+
+At the beginning of every release and resume session read [the infrastructure inventory](docs/INFRASTRUCTURE.md). Follow its target, recovery and migration checks. Automatically verify both connections and use authenticated read-only Neon API, CLI or MCP when available. Reuse the documented configuration for routine development, inspection, testing and release continuation. If management access is unavailable, record recovery as not independently verified and continue non-destructive work without asking again. Require fresh recovery evidence only for operations that depend on recovery, including persistent migrations and database recovery. Ask only for missing required evidence, discrepancies or required authorization. Historical retention is never current recovery proof. Each new persistent migration requires separate explicit approval.
+
 ## Product
 
 - Build clinic management software. It must not replace an official electronic medical record system.

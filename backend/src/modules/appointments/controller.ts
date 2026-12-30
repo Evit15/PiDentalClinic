@@ -1,4 +1,10 @@
 import {
+  DailyQuery,
+  AssignmentChange,
+  DailyResponse,
+  WalkHistory,
+} from './dto.js';
+import {
   Changed,
   ArrivalResult,
   Arrivals,
@@ -313,6 +319,92 @@ class Staff extends BookingRoutes {
     return this.api.change(this.caller(r), id, 'MARK_NO_SHOW', body);
   }
 
+  @Get('daily-schedule')
+  @ApiOkResponse({
+    type: DailyResponse,
+    description:
+      'Clinic-local day with serverNow, doctors, summary, items, waiting and current IDs. Limit 500 visits and 100 doctors. Filter by doctorId, date, status, source or search.',
+  })
+  daily(@Req() r: AuthRequest, @Query() q: DailyQuery) {
+    return this.api.daily(this.caller(r), q);
+  }
+  @Get('walk-ins/:id/history')
+  @ApiOkResponse({
+    type: WalkHistory,
+    description: 'Newest changes first with registration and void timestamps',
+  })
+  walkHistory(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() p: Page,
+  ) {
+    return this.api.walkHistory(this.caller(r), id, p);
+  }
+  @Post('walk-ins/:id/assign')
+  @ApiCreatedResponse({ type: Changed })
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission',
+  })
+  walk_assign(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: AssignmentChange,
+  ) {
+    return this.api.operate(this.caller(r), id, 'assign', b);
+  }
+  @Post('walk-ins/:id/reassign')
+  @ApiCreatedResponse({ type: Changed })
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission',
+  })
+  walk_reassign(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: AssignmentChange,
+  ) {
+    return this.api.operate(this.caller(r), id, 'reassign', b);
+  }
+  @Post('walk-ins/:id/unassign')
+  @ApiCreatedResponse({ type: Changed })
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission',
+  })
+  walk_unassign(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: Change,
+  ) {
+    return this.api.operate(this.caller(r), id, 'unassign', b);
+  }
+  @Post('walk-ins/:id/start')
+  @ApiCreatedResponse({ type: Changed })
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission',
+  })
+  walk_start(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: Change,
+  ) {
+    return this.api.operate(this.caller(r), id, 'start', b);
+  }
+  @Post('walk-ins/:id/complete')
+  @ApiCreatedResponse({ type: Changed })
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, busy doctor, duplicate arrival or conflicting submission',
+  })
+  walk_complete(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: Change,
+  ) {
+    return this.api.operate(this.caller(r), id, 'complete', b);
+  }
   @ApiOkResponse({ type: Arrivals })
   @Get('walk-ins')
   arrivals(@Req() r: AuthRequest, @Query() p: Page) {

@@ -14,6 +14,27 @@ import 'package:pi_dental_clinic/features/auth/session.dart';
 import 'auth_emulator_test.dart' show EmulatorRepository;
 import 'emulator.dart';
 
+// Exercise the real API validation failure and retry on the device.
+class BookingApi extends ProfileApi {
+  BookingApi(super.client, super.origin);
+  bool invalidDateOnce = false;
+
+  @override
+  Future<Object?> request(
+    Future<String?> Function(bool) token,
+    String method,
+    String path, [
+    Map<String, Object?>? data,
+  ]) async {
+    if (invalidDateOnce && path.contains('/daily-schedule')) {
+      invalidDateOnce = false;
+      await Future<void>.delayed(const Duration(seconds: 1));
+      path = '${path.split('?').first}?date=invalid';
+    }
+    return super.request(token, method, path, data);
+  }
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Isolated booking workflows', (t) async {
@@ -22,7 +43,8 @@ void main() {
     await auth.signOut();
     final client = http.Client();
     addTearDown(client.close);
-    final repo = EmulatorRepository(ProfileApi(client, Uri.parse(testOrigin)));
+    final api = BookingApi(client, Uri.parse(testOrigin));
+    final repo = EmulatorRepository(api);
     await t.pumpWidget(
       ProviderScope(
         overrides: [repositoryProvider.overrideWithValue(repo)],
@@ -265,11 +287,20 @@ void main() {
     final unrelated = items.firstWhere((r) => r['doctorName'] == 'multi');
     final visitLabel = "${visit['appointmentCode']} · $parent";
     await press('Lịch hẹn');
-    await tap(find.textContaining(visitLabel));
+    await press('Lịch khám hôm nay');
+    await wait(find.text(visitLabel));
+    await tap(
+      find.descendant(
+        of: find.widgetWithText(Card, visitLabel),
+        matching: find.text('Xem lịch hẹn'),
+      ),
+    );
     await agree('Xác nhận lịch hẹn');
     await wait(find.text('Đã xác nhận'));
     await agree('Check-in');
     await wait(find.text('Đã đến phòng khám'));
+    await back();
+    await wait(find.textContaining('Đang chờ 1 ·'));
     await back();
     await tap(find.textContaining('$desk · $guest'));
     await agree('Từ chối lịch hẹn', reason: true);
@@ -306,6 +337,81 @@ void main() {
     await agree('Hủy tiếp nhận', reason: true);
     await wait(find.text('Đã hủy tiếp nhận.'));
     await back();
+    await press('Lịch khám hôm nay');
+    await wait(find.textContaining('Đang chờ 1 ·'));
+    api.invalidDateOnce = true;
+    await t.tap(find.byTooltip('Làm mới'));
+    await t.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await wait(find.text('Dữ liệu có thể đã cũ.'));
+    await wait(find.textContaining('Đang chờ 1 ·'));
+    await press('Thử lại');
+    expect(find.text('Dữ liệu có thể đã cũ.'), findsNothing);
+    await tap(find.byTooltip('Ngày sau'));
+    await wait(find.text(next.toIso8601String().split('T').first));
+    await press('Hôm nay');
+    await wait(find.text(doctors['today']));
+    await tap(find.byType(DropdownButtonFormField<String>).first);
+    await tap(find.text('doctor').last);
+    await wait(find.text(visitLabel));
+    await press('Danh sách chờ');
+    await press('Xem lịch hẹn');
+    await wait(find.text('Đã đến phòng khám'));
+    await back();
+    await wait(find.text(visitLabel));
+    final daily = '$staff/daily-schedule';
+    final guestId = items.firstWhere(
+      (r) => r['appointmentCode'] == desk,
+    )['patientId'];
+    await tap(find.byType(DropdownButtonFormField<String>).first);
+    await tap(find.text('Tất cả').last);
+    final registration =
+        await ProfileApi(competitor, Uri.parse(testOrigin)).request(
+          auth.currentUser!.getIdToken,
+          'POST',
+          '$staff/walk-ins',
+          {'patientId': guestId, 'submissionId': const Uuid().v4()},
+        ) as Map;
+    final code = registration['arrivalCode'];
+    final walkId = registration['id'];
+    Future<Map> arrival() async => ((await get(daily))['items'] as List)
+        .firstWhere((i) => i['id'] == walkId);
+    final at = (await arrival())['arrivedAt'];
+    // The second client registered after the last filter refresh.
+    expect(find.text('$code · $guest'), findsNothing);
+    await t.pump(const Duration(seconds: 31));
+    await wait(find.text('$code · $guest'));
+    await wait(find.textContaining('Đang chờ 2 ·'));
+    expect(
+      t.getTopLeft(find.text(visitLabel)).dy,
+      lessThan(t.getTopLeft(find.text('$code · $guest')).dy),
+    );
+    await press('Phân công bác sĩ');
+    await tap(find.widgetWithText(ListTile, 'multi'));
+    await press('Đồng ý');
+    await wait(find.textContaining('Đang chờ khám'));
+    await press('Đổi bác sĩ');
+    await tap(find.widgetWithText(ListTile, 'doctor'));
+    await press('Đồng ý');
+    await wait(find.text('Đổi bác sĩ'));
+    expect((await arrival())['arrivedAt'], at);
+    expect((await arrival())['doctorId'], doc['id']);
+    await agree('Bỏ phân công');
+    await wait(find.text('Phân công bác sĩ'));
+    expect((await arrival())['doctorId'], isNull);
+    await press('Phân công bác sĩ');
+    await tap(find.widgetWithText(ListTile, 'doctor'));
+    await press('Đồng ý');
+    await wait(find.text('Đổi bác sĩ'));
+    expect((await arrival())['arrivedAt'], at);
+    await press('Lịch sử tiếp nhận');
+    await wait(find.text('Đóng'));
+    expect(
+      ((await get('$staff/walk-ins/$walkId/history'))['items'] as List).length,
+      4,
+    );
+    await press('Đóng');
+    await back();
     await back();
     debugPrint('PI_STAFF_MANAGEMENT_OK');
     await signIn('doctor');
@@ -327,6 +433,14 @@ void main() {
     await tap(find.textContaining(visitLabel));
     await agree('Bắt đầu khám');
     await wait(find.text('Đang khám'));
+    await back();
+    await press('Lịch khám của tôi');
+    await wait(find.textContaining('Đang chờ 1 · Đang khám 1'));
+    await press('Danh sách chờ');
+    await agree('Bắt đầu khám');
+    await wait(find.textContaining('Dữ liệu đã thay đổi'));
+    expect((await get(daily))['current'], ["APPOINTMENT:${visit['id']}"]);
+    await press('Xem lịch hẹn');
     await agree('Hoàn thành buổi khám');
     await wait(find.text('Đã hoàn thành'));
     await press('Lịch sử lịch hẹn');
@@ -341,8 +455,26 @@ void main() {
     }
     await back();
     await back();
+    await wait(find.textContaining('Đang chờ 1 · Đang khám 0'));
+    await agree('Bắt đầu khám');
+    await wait(find.textContaining('Đang chờ 0 · Đang khám 1'));
+    expect((await arrival())['status'], 'IN_PROGRESS');
+    await agree('Hoàn thành buổi khám');
+    await wait(find.textContaining('Đang chờ 0 · Đang khám 0'));
+    expect((await arrival())['status'], 'COMPLETED');
     await back();
+    await back();
+    await signIn('multi');
+    expect(
+      ((await get(daily))['items'] as List).any((i) => i['id'] == walkId),
+      isFalse,
+    );
+    await expectLater(
+      get("$daily?doctorId=${doc['id']}"),
+      throwsA(AuthFailure.forbidden),
+    );
     await signIn('outside');
+    await expectLater(get(daily), throwsA(AuthFailure.forbidden));
     await expectLater(
       repo.request('POST', "$staff/${visit['id']}/confirm", {
         'version': 5,
@@ -352,6 +484,7 @@ void main() {
     );
     await expectLater(get(staff), throwsA(AuthFailure.forbidden));
     await signIn('booking-no-grant');
+    await expectLater(get(daily), throwsA(AuthFailure.forbidden));
     await press('Đặt lịch khám');
     await wait(find.text('Liên kết hồ sơ bệnh nhân'));
     await expectLater(get(me), throwsA(AuthFailure.forbidden));

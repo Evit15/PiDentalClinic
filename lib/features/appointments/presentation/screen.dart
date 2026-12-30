@@ -14,6 +14,8 @@ import '../data/repository.dart';
 import '../domain/booking.dart';
 
 import 'management.dart';
+import 'daily.dart';
+import '../domain/daily.dart';
 
 enum _Step {
   timeline,
@@ -66,6 +68,27 @@ class _Flow extends ConsumerStatefulWidget {
 }
 
 class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
+  bool dashboard = false, returnDaily = false;
+  DailySelection selection = DailySelection();
+  void openDaily() {
+    generation++;
+    setState(() {
+      dashboard = true;
+      returnDaily = false;
+      busy = false;
+      rows = [];
+      record = null;
+    });
+  }
+
+  void leaveDaily(VoidCallback next) {
+    setState(() {
+      dashboard = false;
+      returnDaily = true;
+    });
+    next();
+  }
+
   Appointment? original;
   String? statusFilter, doctorFilter, doctorLabel, from, to;
   String code = '';
@@ -140,8 +163,8 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
         arrival ? _Step.arrivals : _Step.detail,
         message: e == AuthFailure.conflict
             ? (arrival
-                  ? 'Bệnh nhân đã được tiếp nhận hoặc thông tin đã thay đổi.'
-                  : 'Lịch hẹn đã thay đổi hoặc thao tác không còn hợp lệ.')
+                  ? 'Bệnh nhân đã được tiếp nhận hoặc thông tin đã thay đổi. Kiểm tra danh sách chờ.'
+                  : 'Lịch hẹn đã thay đổi hoặc thao tác không còn hợp lệ. Kiểm tra danh sách chờ và lượt đang khám.')
             : 'Chưa xác nhận được kết quả. Vui lòng kiểm tra dữ liệu mới nhất.',
       );
     }
@@ -300,7 +323,9 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || busy || denied) return;
+    if (dashboard || state != AppLifecycleState.resumed || busy || denied) {
+      return;
+    }
     if (step == _Step.success) {
       showDetail(record!.id);
     } else if (step == _Step.review) {
@@ -377,10 +402,19 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
         patient = null;
       }
     });
+    if (returnDaily && next == _Step.history) {
+      openDaily();
+      return;
+    }
     if (next != _Step.review && next != _Step.success) load();
   }
 
   void back() {
+    if (returnDaily &&
+        [_Step.detail, _Step.arrivals, _Step.success].contains(step)) {
+      openDaily();
+      return;
+    }
     if (busy && step == _Step.review) return;
     switch (step) {
       case _Step.timeline:
@@ -410,6 +444,8 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
 
   bool single = false;
   void clearAccess() {
+    dashboard = returnDaily = false;
+    selection = DailySelection();
     generation++;
     setState(() {
       busy = false;
@@ -655,6 +691,11 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       if (notice != null)
         Text(notice!, style: Theme.of(context).textTheme.titleSmall),
       if (step == _Step.history) ...[
+        if (staff)
+          button(
+            widget.canBook ? 'Lịch khám hôm nay' : 'Lịch khám của tôi',
+            openDaily,
+          ),
         if (staff && widget.canBook)
           button('Tạo lịch hẹn', () => go(_Step.patients)),
         if (staff && widget.canBook)
@@ -849,7 +890,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
               ),
             );
           case _Step.arrivals:
-            final waiting = row['status'] == 'WAITING';
+            final waiting = ['WAITING', 'ASSIGNED'].contains(row['status']);
             result.add(
               Card(
                 child: Column(
@@ -859,7 +900,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
                         "${row['arrivalCode']} · ${row['patient']['fullName']}",
                       ),
                       subtitle: Text(
-                        "${stamp(DateTime.parse(row['arrivedAt']))} · ${waiting ? 'Chờ phân công' : 'Đã hủy'}",
+                        "${stamp(DateTime.parse(row['arrivedAt']))} · ${operationalLabel(row['status'])}",
                       ),
                     ),
                     if (waiting)
@@ -867,7 +908,10 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
                         'Hủy tiếp nhận',
                         () => perform(
                           "walk-ins/${row['id']}/void",
-                          {},
+                          {
+                            if (row['version'] != null)
+                              'version': row['version'],
+                          },
                           'Hủy tiếp nhận',
                           row['arrivalCode'],
                           reason: true,
@@ -966,6 +1010,21 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     ref.watch(appointmentsProvider(widget.clinic?.id));
+    if (dashboard) {
+      return DailyDashboard(
+        api: api,
+        selection: selection,
+        desk: widget.canBook,
+        onExit: () {
+          setState(() => dashboard = false);
+          go(_Step.history);
+        },
+        onBook: () => leaveDaily(() => go(_Step.patients)),
+        onRegister: () => leaveDaily(() => go(_Step.arrivals)),
+        onDetail: (id) => leaveDaily(() => showDetail(id)),
+        onDenied: clearAccess,
+      );
+    }
     final refreshable =
         step != _Step.review && step != _Step.success && !denied;
     final body = SingleChildScrollView(
