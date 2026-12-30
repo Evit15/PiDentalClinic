@@ -98,6 +98,13 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('admin cannot enter clinical route', (t) async {
+    await launch(t, FakeRoles());
+    await t.pumpAndSettle();
+    GoRouter.of(t.element(find.byType(Scaffold))).go('/clinical');
+    await t.pumpAndSettle();
+    expect(find.text('Bạn không có quyền truy cập.'), findsOneWidget);
+  });
   testWidgets('unassigned user and denied deep link', (t) async {
     await launch(t, FakeRoles()..rows = []);
     await t.pumpAndSettle();

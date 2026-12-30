@@ -147,3 +147,7 @@ See [workflow](docs/BUSINESS_RULES.md#appointment-management--v090), [REST API](
 ### Daily schedule and patient queue · v0.10.0
 
 On Android open **Lịch hẹn** then **Lịch khám hôm nay** (Admin or Receptionist) or **Lịch khám của tôi** (Doctor). Pick a date, search by name or code, and choose **Danh sách**, **Dòng thời gian** or **Danh sách chờ**. Use **Chưa phân công** to find walk-ins. Assignment does not reserve a slot. Only the assigned doctor can start or finish a visit. Pull to refresh or wait 30 seconds. See [operations](docs/BUSINESS_RULES.md#daily-operations--v0100) and [release checks](docs/TESTING.md).
+
+### Treatment records · v0.11.0
+
+After starting a consultation, the assigned doctor uses **Lịch khám của tôi → Khám bệnh**. Save incomplete work with **Lưu bản nháp**. Review the saved content before **Ký xác nhận**. Complete the visit separately. Reopen a completed signed record from **Danh sách → Hồ sơ khám** to append a correction. See the [clinical specification](docs/releases/v0.11.md).

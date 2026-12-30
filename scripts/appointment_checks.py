@@ -1,4 +1,5 @@
 """Authenticated races in the isolated runner, after schedule workflows."""
+from clinical_checks import examine
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -319,6 +320,7 @@ def verify_appointments(api, request, tokens, check, sql, clock):
     other_walk=w2 if current==w else w
     v=6 if current==w else 3
     walk(current,'void',body(v,reason='OTHER'),status=409)
+    examine(call, staff, 'WALK_IN', current, lambda: walk(current,'complete',body(v),'doctor',409), race, check, sql)
     walk(current,'complete',body(v),'doctor')
     walk(current,'start',body(v+1),'doctor',409)
     # Check-in and registration must never create two operational rows.
@@ -372,11 +374,25 @@ def verify_appointments(api, request, tokens, check, sql, clock):
         change(item,'complete',body(4),'doctor')
     change(other_visit,'check-in',body(2))
     change(other_visit,'start',body(3),'doctor')
+    def snapshot(source, source_id, status, history):
+        base=staff+'/clinical/'
+        opened=call('doctor', base+'open', dict(source=source,sourceId=source_id),201)
+        if source=='WALK_IN':
+            check(opened['history']=='First' and opened['allergyStatus']=='NONE'
+                  and not opened['allergyConfirmed'], 'History carry forward')
+        url=base+opened['id']
+        call('doctor',url+'/draft',dict(version=1,dentition='PRIMARY',history=history,
+             allergyStatus=status,allergyConfirmed=True,allergies=[],findings=[],
+             diagnoses=[dict(description='Deferred',uncertain=True)],complaint='Test',assessment='Test'),201)
+        return url,call('doctor',url+'/sign',dict(version=2,confirm=True),201)
+    prior,original=snapshot('APPOINTMENT',other_visit['id'],'NONE','First')
     change(other_visit,'complete',body(4),'doctor')
     w5=register(twin)
     walk(w5,'assign',body(doctorId=doc))
     start_body=body(2)
     race(*[lambda:walk(w5,'start',start_body,'doctor')]*2)
+    snapshot('WALK_IN',w5,'UNKNOWN','Second')
+    check(call('doctor',prior)==original,'Signed history changed')
     complete_body=body(3)
     race(*[lambda:walk(w5,'complete',complete_body,'doctor')]*2)
     filtered=call(admin,daily+'?doctorId='+doc+'&search=Twin')
@@ -420,6 +436,7 @@ def verify_appointments(api, request, tokens, check, sql, clock):
     for who,status in [('multi',404),(admin,403)]:
         change(visit,'start',body(3),who,status)
     change(visit,'start',body(3),'doctor')
+    examine(call, staff, 'APPOINTMENT', visit['id'], lambda: change(visit,'complete',body(4),'doctor',409), race, check, sql)
     change(visit,'complete',body(4),'doctor')
     change(visit,'no-show',body(5),status=409)
     finished=detail_of(visit)

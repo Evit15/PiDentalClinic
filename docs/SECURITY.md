@@ -87,3 +87,9 @@ Move availability requires authority for the named appointment and uses its pati
 Follow the [development infrastructure and migration procedure](INFRASTRUCTURE.md) for target identity, current recovery evidence, approvals and immediate integrity checks.
 
 Daily operations require fresh active staff authority. Doctor-only access is constrained before counting, and a personal grant cannot authorize these endpoints. Omit contact, identity documents, notes, prices and exception reasons. Polls create no patient audit stream. WALK_IN_ASSIGNED, WALK_IN_REASSIGNED, WALK_IN_UNASSIGNED, WALK_IN_STARTED and WALK_IN_COMPLETED record actor, context, timestamp, old/new doctor and status atomically. Clinic, arrival, actor, action and submission UUID identify retries. Compare expected version and supplied doctor after reauthorization. A same-doctor no-op stores only a receipt marked unchanged and never appears in history. Preserve original registration and void evidence.
+
+## Clinical boundary · v0.11.0
+
+Only the responsible active doctor can open a consultation. On each request, authenticate, check clinic roles, then lock and recheck the membership, account and assignment in the transaction. Scope record lookups by clinic, membership and immutable author. Return 404 outside that scope. Clinical reads and mutations write metadata-only clinical events in the same transaction. Denials use the existing status-only request log. No request body, identifier or note is added to generic logs.
+
+The Android form keeps unsaved values in memory and disables personalized keyboard learning and suggestions. Access denial clears the form. Responses are private and no-store. There is no offline sync or patient publication. Clinical text renders as plain text. No signature certificate, tamper-proof storage or regulatory certification is implied. A privileged database owner is outside the trigger threat model.

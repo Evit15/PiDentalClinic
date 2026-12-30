@@ -227,3 +227,23 @@ Under `/api/v1/clinics/:clinicId/appointments`, GET `daily-schedule` takes optio
 Use the existing appointment detail and mutation routes. POST `walk-ins/:id/{assign,reassign,unassign,start,complete}` takes version and UUID submissionId. Assignment and reassignment also require doctorId. Void retains its reason and accepts the version, required after the first change. GET `walk-ins/:id/history` returns registration and void metadata plus paged operational changes newest first. See backend/openapi.json for projections.
 
 The Android appointment route uses its clinic-keyed Riverpod repository. Navigation to booking, registration and details disposes the dashboard. Returning fetches again. While visible in foreground it polls 30 seconds after success, backs off to 60, 120 and 240 seconds on failure, labels retained data stale, and supports pull to refresh. A monotonic clock advances displayed waits from the last server sample. Generation checks reject superseded selections. A new role, clinic or session discards local data.
+
+## Clinical REST · v0.11.0
+
+Use the same bearer session and clinic-scoped appointment base. Under `/api/v1/clinics/{clinicId}/appointments/clinical`, all successful calls return the restricted ClinicalView in [OpenAPI](../backend/openapi.json). GET returns 200 and POST returns 201.
+
+| Operation | Synthetic body or behavior |
+| --- | --- |
+| POST open | `{"source":"WALK_IN","sourceId":"00000000-0000-4000-8000-000000000001"}` or APPOINTMENT. Retrieve existing or start a draft |
+| GET {id} | Read exam, signing metadata and ordered additions |
+| POST {id}/draft | Replace the complete draft, including nested lists. Omitted optional text clears it |
+| POST {id}/sign | `{"version":2,"confirm":true}`. Repeating the successful input returns the signed view |
+| POST {id}/addenda | `{"version":3,"sequence":1,"reason":"Test","content":"Synthetic addition","confirm":true}` |
+
+Example draft with explicit uncertainty
+
+```json
+{"version":1,"dentition":"MIXED","complaint":"Test","assessment":"Test","allergyStatus":"UNKNOWN","allergyConfirmed":true,"allergies":[],"findings":[{"tooth":55,"kind":"NOT_ASSESSED"}],"diagnoses":[{"description":"Deferred","uncertain":true}]}
+```
+
+A 400 indicates invalid content, 403 missing authority, 404 unavailable resource and 409 a stale version, sequence or invalid state. Reload after a conflict with explicit consent to discard local changes. No independent child writes or delete routes exist. Resolve the patient from the source, never from the payload.

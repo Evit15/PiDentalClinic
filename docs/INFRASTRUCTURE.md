@@ -28,3 +28,11 @@ The inventory describes configuration only. Before each new persistent migration
 3. Review SQL, replay on isolated PostgreSQL, verify status, checksums, drift and compatibility. Capture row counts, integrity digests and a fresh database UTC recovery point within the verified window.
 4. Obtain separate explicit approval for each exact migration and target. Revalidate immediately before applying. Immediately verify status, schema, data, constraints and runtime access within the recovery window. Stop on unexpected changes. Record evidence in PROGRESS.md.
 5. Never reset development, change settings, provision paid resources or touch production under this procedure. Restores require separate approval.
+
+## Owner Console observation · 2026-12-30
+
+The owner transcribed Backup & Restore for **pi-dental-clinic**. Its only branch is named **production**, marked default and shown as the restore source. Despite the branch label, the inventory IDs above are the PiDental development target. This does not authorize changes to a production environment.
+
+Restore from history was available. The Console stated “Instantly restore this branch to any point in the past 6 hour history window.” The displayed selection was 2026-12-30 13:55 GMT+07:00 (Asia/Saigon), equivalent to 06:55 UTC. This was a displayed point only. Neither exact recovery boundary was displayed or independently verified. No snapshots or snapshot schedule were present. No restore or settings change was performed.
+
+Use this as dated owner evidence of the rolling interval and feature availability. For each migration check the age and coverage of the specific database UTC point and revalidate before applying. Never treat this observation as permanent proof or infer exact restore limits. Continue routine checks without asking for unchanged settings.

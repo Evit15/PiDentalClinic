@@ -75,6 +75,7 @@ export async function daily(
     },
     select: {
       ...fields,
+      encounters: { select: { status: true } },
       appointmentCode: true,
       start: true,
       end: true,
@@ -95,6 +96,7 @@ export async function daily(
     },
     select: {
       ...fields,
+      encounters: { select: { status: true } },
       arrivalCode: true,
       arrivedAt: true,
       startedAt: true,
@@ -167,6 +169,7 @@ export async function daily(
         startedAt = at('IN_PROGRESS');
       return {
         source: 'APPOINTMENT',
+        clinicalStatus: own(a.doctorId) ? a.encounters[0]?.status : undefined,
         id: a.id,
         version: a.version,
         code: a.appointmentCode,
@@ -194,6 +197,7 @@ export async function daily(
     }),
     ...arrivals.map((a) => ({
       source: 'WALK_IN',
+      clinicalStatus: own(a.doctorId) ? a.encounters[0]?.status : undefined,
       id: a.id,
       version: a.version,
       code: a.arrivalCode,

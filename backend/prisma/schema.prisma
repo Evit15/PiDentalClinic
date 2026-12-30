@@ -15,6 +15,9 @@ enum AccountStatus {
 }
 
 model User {
+  records          Encounter[]
+  additions        Addendum[]
+  clinicalEvents   ClinicalEvent[]
   registrations    WalkInArrival[]
   voids            WalkInVoid[]
   mutations        AppointmentReceipt[]
@@ -525,6 +528,7 @@ enum BookingSource {
 }
 
 model Appointment {
+  encounters      Encounter[]
   version         Int                  @default(1)
   receipts        AppointmentReceipt[]
   id              String               @id @default(uuid()) @db.Uuid
@@ -554,6 +558,7 @@ model Appointment {
   updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
   events          AppointmentEvent[]
 
+  @@unique([clinicId, id, patientId, doctorId])
   @@unique([clinicId, id])
   @@unique([clinicId, appointmentCode])
   @@unique([clinicId, actorId, source, submissionId])
@@ -615,6 +620,7 @@ enum ArrivalStatus {
 }
 
 model WalkInArrival {
+  encounters  Encounter[]
   version     Int           @default(1)
   doctorId    String?       @map("doctor_id") @db.Uuid
   doctor      Membership?   @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
@@ -634,6 +640,7 @@ model WalkInArrival {
   status       ArrivalStatus @default(WAITING)
   cancellation WalkInVoid?
 
+  @@unique([clinicId, id, patientId, doctorId])
   @@unique([clinicId, id])
   @@unique([clinicId, arrivalCode])
   @@unique([clinicId, actorId, submissionId])
@@ -676,4 +683,126 @@ model WalkInEvent {
   @@id([clinicId, arrivalId, actorId, action, submissionId])
   @@index([clinicId, arrivalId, expected])
   @@map("walk_in_events")
+}
+
+enum ClinicalStatus {
+  DRAFT
+  SIGNED
+}
+
+model Encounter {
+  id               String          @id @default(uuid()) @db.Uuid
+  clinicId         String          @map("clinic_id") @db.Uuid
+  patientId        String          @map("patient_id") @db.Uuid
+  doctorId         String          @map("doctor_id") @db.Uuid
+  appointmentId    String?         @unique @map("appointment_id") @db.Uuid
+  arrivalId        String?         @unique @map("arrival_id") @db.Uuid
+  appointment      Appointment?    @relation(fields: [clinicId, appointmentId, patientId, doctorId], references: [clinicId, id, patientId, doctorId], onDelete: Restrict, onUpdate: Restrict)
+  arrival          WalkInArrival?  @relation(fields: [clinicId, arrivalId, patientId, doctorId], references: [clinicId, id, patientId, doctorId], onDelete: Restrict, onUpdate: Restrict)
+  authorId         String          @map("author_id") @db.Uuid
+  author           User            @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  signedAt         DateTime?       @map("signed_at") @db.Timestamptz(3)
+  version          Int             @default(1)
+  status           ClinicalStatus  @default(DRAFT)
+  allergyStatus    String?         @map("allergy_status")
+  allergyConfirmed Boolean         @default(false) @map("allergy_confirmed")
+  dentition        String          @default("PERMANENT")
+  conditions       String?
+  history          String?
+  medication       String?
+  precautions      String?
+  historyNotes     String?
+  complaint        String?
+  illness          String?
+  extraoral        String?
+  intraoral        String?
+  dental           String?
+  periodontal      String?
+  assessment       String?
+  recommendations  String?
+  followUp         String?
+  notes            String?
+  allergies        Allergy[]
+  findings         Finding[]
+  diagnoses        Diagnosis[]
+  addenda          Addendum[]
+  events           ClinicalEvent[]
+
+  @@unique([clinicId, id, authorId])
+  @@index([clinicId, patientId, signedAt])
+  @@map("encounters")
+}
+
+model Allergy {
+  encounterId String    @map("encounter_id") @db.Uuid
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  position    Int
+  substance   String
+  reaction    String?
+
+  @@id([encounterId, position])
+  @@map("allergies")
+}
+
+model Finding {
+  encounterId String    @map("encounter_id") @db.Uuid
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  position    Int
+  tooth       Int
+  kind        String
+  surface     String?
+  grade       String?
+  notes       String?
+
+  @@id([encounterId, position])
+  @@map("findings")
+}
+
+model Diagnosis {
+  encounterId String    @map("encounter_id") @db.Uuid
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  position    Int
+  description String
+  tooth       Int?
+  code        String?
+  notes       String?
+  uncertain   Boolean
+
+  @@id([encounterId, position])
+  @@map("diagnoses")
+}
+
+model Addendum {
+  id          String    @id @default(uuid()) @db.Uuid
+  clinicId    String    @map("clinic_id") @db.Uuid
+  encounterId String    @map("encounter_id") @db.Uuid
+  authorId    String    @map("author_id") @db.Uuid
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  encounter   Encounter @relation(fields: [clinicId, encounterId, authorId], references: [clinicId, id, authorId], onDelete: Restrict, onUpdate: Restrict)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  reason      String
+  content     String
+  sequence    Int
+
+  @@unique([encounterId, sequence])
+  @@index([clinicId, encounterId, createdAt])
+  @@map("addenda")
+}
+
+model ClinicalEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  clinicId    String    @map("clinic_id") @db.Uuid
+  encounterId String    @map("encounter_id") @db.Uuid
+  authorId    String    @map("author_id") @db.Uuid
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  encounter   Encounter @relation(fields: [clinicId, encounterId, authorId], references: [clinicId, id, authorId], onDelete: Restrict, onUpdate: Restrict)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  action      String
+  version     Int
+  additionId  String?   @db.Uuid
+
+  @@index([clinicId, encounterId, createdAt])
+  @@map("clinical_events")
 }

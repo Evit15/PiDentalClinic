@@ -76,7 +76,7 @@ class Api implements AppointmentRepository {
       },
     ],
     'waiting': ['WALK_IN:a', 'APPOINTMENT:a'],
-    'current': [],
+    'current': [if (status == 'IN_PROGRESS') 'WALK_IN:a'],
   };
   @override
   Future<Json> get(String path) async {
@@ -137,6 +137,14 @@ void main() {
     expect(clinicTime(s.now), '10:00');
     expect(s.waiting.first.minutes(const Duration(minutes: 3)), 23);
     expect(operationalLabel('ASSIGNED'), 'Đang chờ khám');
+  });
+  testWidgets('only doctor dashboard opens an active examination', (t) async {
+    final api = Api()..status = 'IN_PROGRESS';
+    await launch(t, api);
+    expect(find.text('Khám bệnh'), findsNothing);
+    await launch(t, api, desk: false, key: 'doctor');
+    expect(find.text('Khám bệnh'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
   testWidgets('small screen list, timeline, date, queue and doctor filter', (
     t,

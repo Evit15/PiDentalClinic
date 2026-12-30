@@ -263,6 +263,7 @@ class DailyDoctor {
   @Field() waiting!: number;
 }
 class DailyItem {
+  @Optional() clinicalStatus?: string;
   @Field({ enum: ['APPOINTMENT', 'WALK_IN'] }) source!: string;
   @Field() id!: string;
   @Field() version!: number;

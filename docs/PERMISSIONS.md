@@ -24,15 +24,15 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Review, request information, approve or reject | Admin or Receptionist in request clinic | Verification required. Reviewer access to matching demographics only. Block own review, including through another role. Follow D-04 in-person verification |
 | Revoke a grant | Active clinic Admin or Receptionist, or the recipient relinquishing their own grant | Scope to one grant |
 | Read personal profile | Active user with an active READ_PROFILE grant for the exact clinic and active patient | No membership needed. Deny any existing non-active membership. No staff projection |
-| Read patient treatment records | Active grant for this patient authorizing record viewing | No access to staff audit, internal revisions or unrelated profiles. Draft visibility OPEN |
+| Read patient treatment records | No patient publication | PatientAccess unchanged |
 | Book appointment | Explicit personal booking grant, Admin or Receptionist within clinic | See v0.8 below. Show available slots without other patient identities |
 | Register walk-in | Admin or Receptionist within clinic | No clinical write implied |
 | View daily schedule | Admin or Receptionist within clinic, Doctor for assigned visits | See v0.10 below. Assistant and personal grants alone are denied |
 | Maintain availability, confirm, move, cancel or check in | OPEN D-05 | Booking permission alone does not resolve these actions |
-| Read or enter encounter and procedure data | Doctor or Assistant in clinic with verified clinical duties | D-03 defines duty evidence. Check independently of participation history. No self-assignment to obtain access |
+| Read or enter encounter and procedure data | Responsible active Doctor only | See v0.11 below. Procedures deferred |
 | Confirm treatment | Doctor within clinical scope | An Assistant role alone cannot confirm |
-| Amend confirmed records or manage plans | OPEN D-06 | Preserve revisions and restrict to patient scope |
-| View personal treatment history | Doctor or Assistant in scope, matching own participant row | Filter by service and date. No other staff member's history |
+| Amend confirmed records or manage plans | Original Doctor may append signed additions | No replacement or plan management |
+| View personal treatment history | Deferred | No general participant search |
 | Create and edit services, categories and prices | Doctor or Admin in clinic | See catalog matrix below |
 | Issue invoices, discount, receive or allocate payments | OPEN D-03/D-07 | Report access does not confer billing rights |
 | Generate and share daily report | Receptionist or Admin in clinic | Aggregate data only |
@@ -144,3 +144,14 @@ Combine active staff roles independently. Admin alone cannot start or complete. 
 | Assistant, Patient or personal grant alone | None | None |
 
 The v0.9 appointment rules still apply. Only Admin has clinic audit authority. Existing personal grants remain unchanged.
+
+## Examination authorization · v0.11.0
+
+| Current authority | Clinical scope |
+| --- | --- |
+| Active responsible Doctor | Open assigned ongoing source, retrieve own record, save own draft, sign, read after completion and append signed corrections |
+| Another Doctor | No direct record access. When responsible for a new visit, receives only current patient history and allergy information to reconfirm |
+| Admin, Receptionist | Existing operational permissions only |
+| Assistant, Patient, self or family grant | No examination access |
+
+An assignment alone is insufficient. Creation requires an ongoing consultation and active doctor role. Later access requires the same membership, active role and original user. There is no replacement signer, reassignment or exception for an unavailable doctor. Multiple roles do not grant proxy rights.

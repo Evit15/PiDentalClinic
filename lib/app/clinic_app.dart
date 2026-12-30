@@ -1,3 +1,6 @@
+import '../features/clinical/screen.dart';
+import '../features/appointments/data/repository.dart';
+import '../features/appointments/domain/daily.dart';
 import '../features/appointments/domain/booking.dart';
 import '../features/appointments/presentation/screen.dart';
 import '../features/doctor_schedule/presentation/screen.dart';
@@ -40,6 +43,11 @@ final _routerProvider = Provider((ref) {
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
+      if (path == '/clinical' &&
+          (ref.read(accessProvider).value?.role != Role.doctor ||
+              state.extra is! DailyVisit)) {
+        return '/denied';
+      }
       if (path == '/appointments' &&
           ref.read(accessProvider).value?.staffAppointments != true) {
         return '/denied';
@@ -68,6 +76,24 @@ final _routerProvider = Provider((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/clinical',
+        builder: (_, state) {
+          final access = ref.read(accessProvider).value;
+          if (access?.role != Role.doctor ||
+              access?.clinic == null ||
+              state.extra is! DailyVisit) {
+            return const Denied();
+          }
+          return Consumer(
+            builder: (_, ref, _) => ClinicalScreen(
+              ref.watch(appointmentsProvider(access!.clinic!.id)),
+              state.extra as DailyVisit,
+              key: ValueKey(access.clinic!.id),
+            ),
+          );
+        },
+      ),
       for (final path in ['/book', '/my-appointments', '/appointments'])
         GoRoute(path: path, builder: (_, _) => AppointmentScreen(path)),
       GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),

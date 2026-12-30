@@ -110,6 +110,14 @@ export async function operate(
   }
   if (a.version !== b.version)
     throw new BookingError('ARRIVAL_VERSION_CONFLICT');
+  if (
+    op === 'complete' &&
+    (await tx.encounter.findFirst({
+      where: { arrivalId, status: 'DRAFT' },
+      select: { id: true },
+    }))
+  )
+    throw new BookingError('CLINICAL_SIGNATURE_REQUIRED');
   if (!accepts(a.status, op))
     throw new BookingError('INVALID_ARRIVAL_TRANSITION');
   if ((target || op === 'start') && a.patient.status !== 'ACTIVE')

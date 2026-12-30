@@ -414,6 +414,72 @@ void main() {
     await back();
     await back();
     debugPrint('PI_STAFF_MANAGEMENT_OK');
+    Future<void> enter(String label, String value) async {
+      final f = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == label,
+      );
+      await tap(f);
+      await t.enterText(f, value);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle();
+    }
+
+    Future<Map> examine(String source, String id) async {
+      final button = find.byKey(ValueKey('clinical-$id'));
+      await tap(button);
+      await wait(find.text('Tiền sử bệnh'));
+      await enter('Tiền sử y khoa và nha khoa', 'Synthetic history');
+      if (source == 'APPOINTMENT') {
+        await wait(find.text('Test A'));
+        expect(
+          t.widget<CheckboxListTile>(find.byType(CheckboxListTile).first).value,
+          isFalse,
+        );
+      } else {
+        await tap(find.byType(DropdownButtonFormField<String>).first);
+        await tap(find.text('Chưa xác định').last);
+      }
+      await press('Xác nhận tình trạng dị ứng');
+      await enter('Lý do đến khám', 'Synthetic complaint');
+      await press('18\n–');
+      await tap(find.byType(DropdownButtonFormField<String>).at(2));
+      await tap(find.text('Sâu răng').last);
+      await enter('Đánh giá lâm sàng', 'Synthetic assessment');
+      await press('Thêm chẩn đoán');
+      await enter('Chẩn đoán chính', 'Synthetic diagnosis');
+      await press('Lưu bản nháp');
+      await wait(find.text('Đã lưu bản nháp'));
+      Future<Map> open() async => await repo.request(
+        'POST',
+        '$staff/clinical/open',
+        {'source': source, 'sourceId': id},
+      ) as Map;
+      final draft = await open();
+      expect(draft['status'], 'DRAFT');
+      expect(draft['allergyConfirmed'], isTrue);
+      expect(
+        draft['allergyStatus'],
+        source == 'APPOINTMENT' ? 'KNOWN' : 'UNKNOWN',
+      );
+      expect(draft['history'], 'Synthetic history');
+      await back();
+      await tap(button);
+      await wait(find.text('Synthetic complaint'));
+      await wait(find.text('Synthetic diagnosis'));
+      await press('Ký xác nhận');
+      await press('Xác nhận');
+      await wait(find.text('Hồ sơ khám · Đã ký'));
+      expect(find.text('Lưu bản nháp'), findsNothing);
+      final signed = await open();
+      expect(signed['id'], draft['id']);
+      expect(signed['findings'].first['tooth'], 18);
+      expect(signed['findings'].first['kind'], 'CARIES');
+      expect(signed['status'], 'SIGNED');
+      await back();
+      return signed;
+    }
+
     await signIn('doctor');
     await press('Lịch hẹn');
     await wait(find.textContaining('$desk · $guest'));
@@ -439,6 +505,7 @@ void main() {
     await press('Danh sách chờ');
     await agree('Bắt đầu khám');
     await wait(find.textContaining('Dữ liệu đã thay đổi'));
+    final clinical = await examine('APPOINTMENT', visit['id']);
     expect((await get(daily))['current'], ["APPOINTMENT:${visit['id']}"]);
     await press('Xem lịch hẹn');
     await agree('Hoàn thành buổi khám');
@@ -459,12 +526,38 @@ void main() {
     await agree('Bắt đầu khám');
     await wait(find.textContaining('Đang chờ 0 · Đang khám 1'));
     expect((await arrival())['status'], 'IN_PROGRESS');
+    final walkRecord = await examine('WALK_IN', walkId);
     await agree('Hoàn thành buổi khám');
     await wait(find.textContaining('Đang chờ 0 · Đang khám 0'));
     expect((await arrival())['status'], 'COMPLETED');
+    expect(
+      (await get("$staff/clinical/${walkRecord['id']}"))['status'],
+      'SIGNED',
+    );
+    await press('Danh sách');
+    await tap(find.byKey(ValueKey("clinical-${visit['id']}")));
+    await wait(find.text('Bổ sung hồ sơ'));
+    await enter('Lý do bổ sung', 'Synthetic reason');
+    await enter('Nội dung bổ sung', 'Synthetic addition');
+    await press('Ký bổ sung');
+    await press('Xác nhận');
+    await wait(find.text('Đã ký bổ sung'));
+    final path = "$staff/clinical/${clinical['id']}";
+    final updated = await get(path);
+    expect(updated['addenda'].length, 1);
+    expect({...updated, 'addenda': []}, clinical);
     await back();
     await back();
+    await back();
+    await signIn('receptionist');
+    await expectLater(get(path), throwsA(AuthFailure.forbidden));
+    expect((await arrival())['status'], 'COMPLETED');
+    expect(
+      (await get(daily)).toString(),
+      isNot(contains('Synthetic complaint')),
+    );
     await signIn('multi');
+    await expectLater(get(path), throwsA(AuthFailure.missing));
     expect(
       ((await get(daily))['items'] as List).any((i) => i['id'] == walkId),
       isFalse,

@@ -692,6 +692,14 @@ export class Appointments {
       }
       if (b.version !== a.version)
         throw new BookingError('APPOINTMENT_VERSION_CONFLICT');
+      if (
+        action === 'COMPLETE' &&
+        (await tx.encounter.findFirst({
+          where: { appointmentId: a.id, status: 'DRAFT' },
+          select: { id: true },
+        }))
+      )
+        throw new BookingError('CLINICAL_SIGNATURE_REQUIRED');
       const error = problem(action);
       if (error) throw new BookingError(error);
       if (action === 'CHECK_IN' || action === 'START') {

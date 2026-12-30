@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:go_router/go_router.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -385,6 +387,19 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
               Text("Hoàn thành · ${stamp(DateTime.parse(r['completedAt']))}"),
             Wrap(
               children: [
+                if (!widget.desk &&
+                    (v.status == 'IN_PROGRESS' ||
+                        r['clinicalStatus'] == 'SIGNED'))
+                  TextButton(
+                    key: ValueKey('clinical-${v.id}'),
+                    onPressed: () async {
+                      await context.push('/clinical', extra: v);
+                      if (mounted) await refresh();
+                    },
+                    child: Text(
+                      v.status == 'IN_PROGRESS' ? 'Khám bệnh' : 'Hồ sơ khám',
+                    ),
+                  ),
                 if (v.scheduled)
                   TextButton(
                     onPressed: () => widget.onDetail(v.id),

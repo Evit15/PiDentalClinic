@@ -4830,6 +4830,243 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/open": {
+      "post": {
+        "operationId": "ClinicalController_open_api/v1",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenVisit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinical"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{id}": {
+      "get": {
+        "operationId": "ClinicalController_detail_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinical"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{id}/draft": {
+      "post": {
+        "operationId": "ClinicalController_save_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Examination"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinical"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{id}/sign": {
+      "post": {
+        "operationId": "ClinicalController_sign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinical"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{id}/addenda": {
+      "post": {
+        "operationId": "ClinicalController_append_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Append"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinical"
+        ]
+      }
+    },
     "/api/v1/clinics": {
       "get": {
         "operationId": "AuthController_clinics_api/v1",
@@ -6327,7 +6564,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "contact": {}
   },
   "tags": [],
@@ -8055,6 +8292,9 @@
       "DailyItem": {
         "type": "object",
         "properties": {
+          "clinicalStatus": {
+            "type": "string"
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -8475,6 +8715,439 @@
         "required": [
           "submissionId",
           "reason"
+        ]
+      },
+      "OpenVisit": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "APPOINTMENT",
+              "WALK_IN"
+            ]
+          }
+        },
+        "required": [
+          "sourceId",
+          "source"
+        ]
+      },
+      "AllergyRow": {
+        "type": "object",
+        "properties": {
+          "substance": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "reaction": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "substance"
+        ]
+      },
+      "FindingRow": {
+        "type": "object",
+        "properties": {
+          "tooth": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NOT_ASSESSED",
+              "SOUND",
+              "CARIES",
+              "MISSING",
+              "RESTORATION_PRESENT",
+              "CROWN_PRESENT",
+              "ROOT_CANAL_TREATED",
+              "IMPLANT_PRESENT",
+              "FRACTURE",
+              "MOBILITY",
+              "IMPACTED",
+              "OTHER"
+            ]
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "MESIAL",
+              "DISTAL",
+              "OCCLUSAL",
+              "INCISAL",
+              "BUCCAL",
+              "LINGUAL"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "tooth",
+          "kind"
+        ]
+      },
+      "DiagnosisRow": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "tooth": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "uncertain": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "description",
+          "uncertain"
+        ]
+      },
+      "AdditionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sequence": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "createdAt",
+          "sequence",
+          "reason",
+          "content"
+        ]
+      },
+      "ClinicalView": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "dentition": {
+            "type": "string"
+          },
+          "allergyStatus": {
+            "type": "string"
+          },
+          "allergyConfirmed": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "history": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "medication": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "precautions": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "historyNotes": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "complaint": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "illness": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "extraoral": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "intraoral": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "dental": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "periodontal": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "assessment": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "recommendations": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "followUp": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "allergies": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllergyRow"
+            }
+          },
+          "findings": {
+            "maxItems": 104,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FindingRow"
+            }
+          },
+          "diagnoses": {
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagnosisRow"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "signedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "addenda": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdditionView"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "dentition",
+          "allergyConfirmed",
+          "allergies",
+          "findings",
+          "diagnoses",
+          "id",
+          "authorId",
+          "createdAt",
+          "updatedAt",
+          "signedAt",
+          "status",
+          "addenda"
+        ]
+      },
+      "Examination": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "dentition": {
+            "type": "string"
+          },
+          "allergyStatus": {
+            "type": "string"
+          },
+          "allergyConfirmed": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "history": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "medication": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "precautions": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "historyNotes": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "complaint": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "illness": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "extraoral": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "intraoral": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "dental": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "periodontal": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "assessment": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "recommendations": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "followUp": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "allergies": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllergyRow"
+            }
+          },
+          "findings": {
+            "maxItems": 104,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FindingRow"
+            }
+          },
+          "diagnoses": {
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagnosisRow"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "dentition",
+          "allergyConfirmed",
+          "allergies",
+          "findings",
+          "diagnoses"
+        ]
+      },
+      "Sign": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "confirm"
+        ]
+      },
+      "Append": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "sequence": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 1500
+          }
+        },
+        "required": [
+          "version",
+          "confirm",
+          "sequence",
+          "reason",
+          "content"
         ]
       },
       "MembershipDto": {

@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.10.0. 40 tasks verified, 42 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.11.0. 45 tasks verified, 37 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -218,11 +218,48 @@ Final ./scripts/test-all.sh exited 0. Backend 32 and Flutter 79 passed plus form
 
 ## [v0.11 Treatment Records](docs/releases/v0.11.md)
 
-- [ ] v0.11-T1 · A · 5h — Create encounters and record authorized participants
-- [ ] v0.11-T2 · B · 5h — Capture clinical fields and revisions
-- [ ] v0.11-T3 · C · 5h — Implement Doctor confirmation
-- [ ] v0.11-T5 · D · 2h — Test independent clinical authority and correction limits
-- [ ] v0.11-T4 · D · 3h — Provide scoped patient and clinical reads
+- [x] v0.11-T1 · A · 5h — Create encounters and record the responsible doctor
+- [x] v0.11-T2 · B · 5h — Capture clinical fields, snapshots and versioned events
+- [x] v0.11-T3 · C · 5h — Implement Doctor confirmation
+- [x] v0.11-T5 · D · 2h — Test independent clinical authority and correction limits
+- [x] v0.11-T4 · D · 3h — Provide responsible doctor reads and deny clinical publication
+
+### v0.11.0 implementation checkpoint 1–2
+2026-12-30 clean main 8c1d70a, v0.10 checkpoint 12 passed. Updated release specification before implementation. Existing emulator-5554 and port 8080 PID 60919. Both Neon connections report inventory branch and database with ten migrations. No management CLI, API key or MCP available. Recovery not independently verified. No write authorized. Next implement and rehearse 20261230110000_clinical_records.
+
+Checkpoint 3 – Prisma schema and additive SQL generated and reviewed. Composite source FKs, exclusive unique sources, normalized children, immutable parent identity and child locking triggers. A single immutable author is creator, editor and signer. Next isolated replay.
+
+Checkpoint 4 – Clean replay through clinical_records passed inside network-isolated postgres:17-alpine, container removed. Both Neon connections confirmed inventory project, branch and database, ten applied checksums match. Populated upgrade pending in suite. Next backend and lifecycle tests.
+
+Checkpoint 5 – Nest clinical module, DTO validation, OpenAPI and both completion guards implemented. Build, lint and TypeScript passed during development. Added isolated HTTP races, SQL guard checks and populated upgrade to runner. Checkpoints 6–7 pending live recovery evidence and separate authorization. No persistent writes. Firebase package matched and settings ignored. Next Android UI and focused tests.
+
+Checkpoint 8–9 – GoRouter doctor route, Riverpod repository, daily actions and clinical form, chart and signed additions implemented. Fixed initial inherited focus access. Five clinical Flutter tests passed. Three clinical Node and four API contract tests passed (loopback required outside sandbox). Added Android scenarios and snapshot and rollback cases. Next run full stack and verify development preflight. Main unstaged, no migration approval.
+
+Checkpoint 6 preflight – Owner transcribed the Neon Backup & Restore page on 2026-12-30 for pi-dental-clinic. Single default and source branch named production is designated development. Six-hour rolling History and restore to any point in that window available. Displayed 13:55 Asia/Saigon = 06:55 UTC, not a verified latest boundary. No exact interval endpoints shown. No snapshots or schedule. See docs/INFRASTRUCTURE.md. Management access remains unavailable for independent verification. Both database targets matched inventory and preclinical schema diff showed no drift. SQL SHA-256 2be374c8a96a3bea909aea16de965be64951ec0b65f7b32c93cb412f2e75ac7a. No persistent write. Existing port 8080 listener exited. Started API PID 65228, 200 ok/ready, 401 anonymous. Suite passed 35 Node and 84 Flutter tests and reached Android. Next capture integrity baseline and populated rehearsal.
+
+Checkpoint 6 awaiting approval – Both targets at database UTC 2026-12-30T07:00:00.238Z matched ten checksums. Ordered counts and digests of all 25 non-Prisma tables agreed, combined SHA-256 aaf3dc2e38f5b5b75e69edd8382d6a97157a5e419419f355773a682d8edfec7d. One account and identity, remaining tables empty. No invalid indexes or constraints, 29 appointment constraints, three enabled user triggers. Additional isolated populated PostgreSQL 17 rehearsal preserved synthetic visit and rejected absent source, wrong patient and duplicate. Zero invalid indexes. Requested explicit authorization for exact migration and inventory target. Owner's recent rolling-window evidence supports a fresh UTC point without asserting exact interval boundaries. Revalidate immediately before application.
+
+Checkpoint 6 approved – Owner explicitly authorized only 20261230110000_clinical_records SHA-256 2be374c8a96a3bea909aea16de965be64951ec0b65f7b32c93cb412f2e75ac7a on gentle-band-38891252 / br-quiet-recipe-br6bc6e1 (production label, development use) / neondb. Stop on discrepancy. If interrupted inspect live state before any retry.
+
+Checkpoint 7 verified – Applied only the approved SQL once. Do not reapply. No drift against v0.10 before migration. Both targets and environment, exact SHA, only pending file, ten checksums, digest and prior invariants revalidated. Migration connection UTC recovery point 2026-12-30T07:02:16.201Z, runtime 07:02:16.210Z, based on recent owner-confirmed rolling history and database clock. No independent management interval or exact endpoints asserted. Immediately at 07:02:19.846–848Z both targets confirmed 11 checksums, all 25 legacy counts and digests identical to checkpoint 6, six new tables empty, 29 appointment constraints unchanged, zero invalid indexes and unvalidated constraints. Nine enabled triggers including six clinical protections. Read-only verification matched both clinical function bodies and event masks to reviewed SQL, six checks and ten foreign keys. Prisma status current and schema diff clean. Behavioral write tests restricted to disposable PostgreSQL. No reset, restore, settings changes or snapshots.
+
+Additional verification – Neon migration finished 2026-12-30T07:02:19.402Z. Read-only development checks showed zero duplicate active patients or doctors, zero encounters/events, readiness 200. Separate ephemeral PostgreSQL 17 service tests passed assigned-before-start rejection, concurrent opens, suspended/revoked membership, revoked doctor assignment, repeated nested saves, signed nested delete and direct diagnosis insert rejection, forced clinical audit rollback. Disposed that container. Automated Android probes, auth, switching, patients, access and catalog passed. No staged changes.
+
+Checkpoint 9 suite evidence – Android schedule passed. Both clinical sources passed authenticated HTTP authorization, duplicate opening, save/sign/addendum races, draft completion guards, original preservation, transactional rollback, immutable child and event SQL attempts. Sequential patient history and renewed allergy confirmation passed. Appointment and queue races, reservation and populated upgrades passed including 14 legacy bookings. Await isolated Android booking phase, cleanup and normal development install.
+
+Checkpoint 10 initial run failed – Isolated Android booking reached clinical examination but did not observe first save feedback at booking_test.dart line 444. Suite exited 1 and cleaned up. Reproduce with targeted synthetic Android flow, then rerun full unattended verification. No commit.
+
+Checkpoint 10 focused recovery – The scheduled patient had an earlier signed KNOWN allergy. Selecting UNKNOWN without removing that substance correctly prevented saving. The device test now verifies carry-forward, requires renewed confirmation, and tests UNKNOWN separately on the walk-in. Two synthetic focused Android runs in a private runner copy passed save, reopen and sign with empty and prefilled histories. Development install unchanged. Expanded booking timeout to 480 seconds for both workflows, added denial/role checks and invalid input cases. Eighteen dashboard and role Flutter tests passed. Next rerun entire gate.
+
+Checkpoint 10–11 verified – Final ./scripts/test-all.sh exited 0 with 35 backend and 86 Flutter tests. Format, TypeScript, lint, schema validation, generated OpenAPI, Docker, Flutter analysis and Android debug APK passed. Synthetic Auth Emulator and PostgreSQL 17 passed auth, RBAC, two-clinic boundaries, patients, family grants, services, scheduling, reservations, appointment and walk-in lifecycle, queue and history regression. Both clinical HTTP paths passed validation, denial, source uniqueness, signing and update races, addendum race, direct signed SQL and nested protections, actor checks and rollback. Upgrade preserved existing visits and created no encounters.
+
+Android emulator-5554 passed startup, auth and switching, patient and grant workflows, catalog, schedule and final PI_BOOKING_OK. Receptionist checked in and assigned patients. Doctor opened both sources from queue, entered history, reconfirmed known or selected unknown allergy status, recorded complaint, tooth 18 finding and diagnosis, saved, reopened, signed and completed. Post-completion addition preserved original signed data. Receptionist and other doctor denied by API. App-scoped and API runtime log checks passed. Test package and services cleaned up. Next normal development launch and Git review.
+
+Checkpoint 11 development verification – Normal debug Flutter launch succeeded on emulator-5554 in Asia/Ho_Chi_Minh with the documented development config. Vietnamese connected state, API 200 probes and app-scoped logs verified. Debug artifact scan found no backend credentials or isolated settings. Local API http://127.0.0.1:8080 PID 65228 and app PID 15020 left running. T1–T5 passed. No real Google chooser test required, no provider changes.
+
+### Checkpoint 12 · local release
+
+This checkpoint is included in the local release commit. Resolve its hash with `git log -1 --format='%h %s' --grep='(v0.11.0)'`. Reviewed 42 release paths on main and scanned for sensitive material. No unrelated changes, deployment, push or future release work. Stop at v0.11.0.
 
 ## [v0.12 Treatment Procedures](docs/releases/v0.12.md)
 
