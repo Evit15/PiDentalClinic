@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.7.0. 30 tasks verified, 52 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.8.0. 34 tasks verified, 48 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -129,10 +129,19 @@ Flutter analysis, formatting, 21 tests, debug APKs and device integration passed
 
 ## [v0.8 Appointment Booking](docs/releases/v0.8.md)
 
-- [ ] v0.8-T1 · A · 5h — Add booking constraints and concurrency tests
-- [ ] v0.8-T2 · B · 5h — Integrate schedule and booking validation
-- [ ] v0.8-T3 · C · 2h — Build patient and Receptionist booking flows
-- [ ] v0.8-T4 · C · 3h — Verify availability privacy and grant revocation
+**Recovery 2026-12-30** · Resumed on main at e7b90ab with unstaged and untracked release changes and an empty index. Recovered Prisma, NestJS, OpenAPI, Flutter, scripts, documentation and focused results. Development Neon already had 20261230080000_booking. All eight migrations finished, zero incomplete, Prisma diff empty and both interval and estimate checks validated. No development migration or data write needed.
+
+- COMPLETED (implementation and prior focused evidence) 1 schema/migration, 2 personal grants, 3 staff authority, 4 catalog APIs, 5 availability, 6 horizon, 7 transaction, 8 overlaps, 9 concurrency, 10 schedule protection, 11 replay, 12 codes, 13 snapshots, 14 audit, 15 self, 16 family, 17 staff UI, 18 list/detail, 19 backend tests, 20 Flutter tests.
+- PARTIALLY COMPLETED 21 Android runtime, 22 security and isolation, 23 documentation, 24 verification and commit. This classification describes recovery only.
+
+**Corrections** · Updated the contract test for 12 appointment routes. Placed optional booking authority after required evidence and verified profile-only approval omits it. Added equal-duration staggered requests and a revoked self POST. Separated the late race from the rollback fixture. The full suite exposed HTTP 429 when reusing the rate-limited account. Dedicated synthetic booking-owner passed focused and full checks without changing limits.
+
+**v0.8.0 verified** · Items 21–23 complete. Item 24 verification passed. ./scripts/test-all.sh exited 0 with 28 backend and 57 Flutter tests, formatting, lint, analysis, builds, OpenAPI, schema, Docker, isolated migrations, Firebase Auth Emulator, Android workflows, runtime logs and cleanup. Development API PID 37900 at http://127.0.0.1:8080 returned 200 ok and 200 ready. Normal debug APK on emulator-5554 showed connected Vietnamese login with clean app logs after cleanup. Asia/Ho_Chi_Minh restored. No manual sign-in, secret findings or unresolved failures. At review 42 release files on main. Commit locally and stop here.
+
+- [x] v0.8-T1 · A · 5h — PostgreSQL races admitted one winner for 09:00–09:30 vs 09:15–09:45, unequal durations, identical starts and one patient across doctors. Unique codes, authorized replay, frozen estimates and forced audit rollback passed.
+- [x] v0.8-T2 · B · 5h — PENDING blocked availability. Incompatible leave and step edits failed. Concurrent booking and day off produced one winner. Timezone and horizon passed.
+- [x] v0.8-T3 · C · 2h — Adjacent reservations passed. Android PI_BOOKING_OK covered self, family, conflict refresh, Receptionist guest, history and detail. Four mobile reservations and zero guest grants.
+- [x] v0.8-T4 · C · 3h — Time-only slots, revoked self creation, revoked family replay, forged patient, Doctor ownership, staff role and two-clinic denials passed.
 
 ## [v0.9 Appointment Management](docs/releases/v0.9.md)
 

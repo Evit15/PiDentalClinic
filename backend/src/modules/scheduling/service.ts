@@ -22,9 +22,10 @@ import {
   timeZone,
 } from './engine.js';
 
+import { protectReservations } from '../appointments/policy.js';
 type Tx = Prisma.TransactionClient;
 export const staff: Role[] = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'];
-const eligible = {
+export const eligible = {
   status: 'ACTIVE',
   user: { status: 'ACTIVE' },
   assignments: { some: { role: 'DOCTOR', status: 'ACTIVE' } },
@@ -86,6 +87,7 @@ export class Scheduling {
           data: { slotIntervalMinutes, settingsVersion: { increment: 1 } },
         });
         if (!result.count) throw new ConflictException();
+        await protectReservations(tx, ctx.clinicId, loadDays);
         await tx.scheduleEvent.create({
           data: {
             ...ctx,
@@ -121,37 +123,7 @@ export class Scheduling {
         },
       });
       if (!member) throw new NotFoundException();
-      const weekly = await tx.doctorWeeklySchedule.findMany({
-        where: scope,
-        select: { weekday: true, startMinute: true, endMinute: true },
-        orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }],
-      });
-      const changes = await tx.doctorScheduleException.findMany({
-        where: { ...scope, localDate: { gte: first, lte: last } },
-        include: { windows: { orderBy: { start: 'asc' } } },
-      });
-      const days = Array.from({ length: count }, (_, i) => {
-        const day = new Date(+first + i * 86400000),
-          date = dateKey(day),
-          base = midnight(date);
-        const change = changes.find((c) => +c.localDate === +day);
-        const intervals =
-          change?.windows.map((w) => ({
-            startMinute: (+w.start - base) / 60000,
-            endMinute: (+w.end - base) / 60000,
-          })) ?? [];
-        const rows = effective(
-          weekly.filter((w) => w.weekday === (day.getUTCDay() || 7)),
-          change?.kind,
-          intervals,
-        );
-        return {
-          date,
-          kind: change?.kind ?? null,
-          intervals,
-          working: rows.map((r) => ({ ...r, ...absolute(base, r) })),
-        };
-      });
+      const { days, weekly } = await loadDays(tx, scope, first, count);
       const slotIntervalMinutes = member.clinic.slotIntervalMinutes;
       const slots =
         'durationMinutes' in q
@@ -250,6 +222,7 @@ export class Scheduling {
           detail = { date, kind, intervals };
         }
       }
+      await protectReservations(tx, clinicId, loadDays, doctorId);
       await tx.membership.update({
         where: { clinicId_id: { clinicId, id: doctorId } },
         data: { scheduleVersion: { increment: 1 } },
@@ -269,4 +242,45 @@ export class Scheduling {
       return { version: version + 1 };
     });
   }
+}
+
+export async function loadDays(
+  tx: Tx,
+  scope: { clinicId: string; doctorId: string },
+  first: Date,
+  count: number,
+) {
+  const last = new Date(+first + (count - 1) * 86400000);
+  const weekly = await tx.doctorWeeklySchedule.findMany({
+    where: scope,
+    select: { weekday: true, startMinute: true, endMinute: true },
+    orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }],
+  });
+  const changes = await tx.doctorScheduleException.findMany({
+    where: { ...scope, localDate: { gte: first, lte: last } },
+    include: { windows: { orderBy: { start: 'asc' } } },
+  });
+  const days = Array.from({ length: count }, (_, i) => {
+    const day = new Date(+first + i * 86400000),
+      date = dateKey(day),
+      base = midnight(date);
+    const change = changes.find((c) => +c.localDate === +day);
+    const intervals =
+      change?.windows.map((w) => ({
+        startMinute: (+w.start - base) / 60000,
+        endMinute: (+w.end - base) / 60000,
+      })) ?? [];
+    const rows = effective(
+      weekly.filter((w) => w.weekday === (day.getUTCDay() || 7)),
+      change?.kind,
+      intervals,
+    );
+    return {
+      date,
+      kind: change?.kind ?? null,
+      intervals,
+      working: rows.map((r) => ({ ...r, ...absolute(base, r) })),
+    };
+  });
+  return { days, weekly };
 }

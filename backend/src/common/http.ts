@@ -1,3 +1,4 @@
+import { BookingError } from '../modules/appointments/service.js';
 import {
   Catch,
   HttpException,
@@ -32,7 +33,10 @@ class ApiErrorFilter implements ExceptionFilter {
     const status = error instanceof HttpException ? error.getStatus() : 500;
     response.status(status).json({
       statusCode: status,
-      code: codes[status] ?? 'HTTP_ERROR',
+      code:
+        error instanceof BookingError
+          ? error.bookingCode
+          : (codes[status] ?? 'HTTP_ERROR'),
       message: STATUS_CODES[status] ?? 'Request failed',
     });
   }

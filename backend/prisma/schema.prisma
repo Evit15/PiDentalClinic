@@ -15,6 +15,7 @@ enum AccountStatus {
 }
 
 model User {
+  appointments     Appointment[]
   scheduleEvents   ScheduleEvent[]
   priceChanges     ServicePriceHistory[]
   catalogEvents    CatalogEvent[]
@@ -74,6 +75,8 @@ enum AssignmentStatus {
 }
 
 model Clinic {
+  appointmentSequence Int                  @default(0) @map("appointment_sequence")
+  appointments        Appointment[]
   slotIntervalMinutes Int                  @default(15) @map("slot_interval_minutes")
   settingsVersion     Int                  @default(1) @map("settings_version")
   scheduleEvents      ScheduleEvent[]
@@ -96,6 +99,7 @@ model Clinic {
 }
 
 model Membership {
+  appointments    Appointment[]
   scheduleVersion Int                       @default(1) @map("schedule_version")
   weekly          DoctorWeeklySchedule[]
   exceptions      DoctorScheduleException[]
@@ -163,6 +167,7 @@ enum Gender {
 }
 
 model Patient {
+  appointments          Appointment[]
   requests              PatientLinkRequest[]
   id                    String               @id @default(uuid()) @db.Uuid
   clinicId              String               @map("clinic_id") @db.Uuid
@@ -276,24 +281,26 @@ model PatientLinkRequest {
 }
 
 model PatientAccess {
-  id           String             @id @default(uuid()) @db.Uuid
-  clinicId     String             @map("clinic_id") @db.Uuid
-  requestId    String             @unique @map("request_id") @db.Uuid
-  userId       String             @map("user_id") @db.Uuid
-  user         User               @relation("recipient", fields: [userId], references: [id], onDelete: Restrict)
-  patientId    String             @map("patient_id") @db.Uuid
-  request      PatientLinkRequest @relation(fields: [clinicId, requestId, userId, patientId], references: [clinicId, id, requesterId, patientId], onDelete: Restrict)
-  relationship Relationship
-  capability   String             @default("READ_PROFILE")
-  status       AccessStatus       @default(ACTIVE)
-  grantedAt    DateTime           @default(now()) @map("granted_at") @db.Timestamptz(3)
-  grantedBy    String             @map("granted_by") @db.Uuid
-  approver     User               @relation("approver", fields: [grantedBy], references: [id], onDelete: Restrict)
-  revokedAt    DateTime?          @map("revoked_at") @db.Timestamptz(3)
-  revokedBy    String?            @map("revoked_by") @db.Uuid
-  revoker      User?              @relation("revoker", fields: [revokedBy], references: [id], onDelete: Restrict)
-  reason       String?
-  events       LinkEvent[]
+  appointmentRead   Boolean            @default(false) @map("appointment_read")
+  appointmentCreate Boolean            @default(false) @map("appointment_create")
+  id                String             @id @default(uuid()) @db.Uuid
+  clinicId          String             @map("clinic_id") @db.Uuid
+  requestId         String             @unique @map("request_id") @db.Uuid
+  userId            String             @map("user_id") @db.Uuid
+  user              User               @relation("recipient", fields: [userId], references: [id], onDelete: Restrict)
+  patientId         String             @map("patient_id") @db.Uuid
+  request           PatientLinkRequest @relation(fields: [clinicId, requestId, userId, patientId], references: [clinicId, id, requesterId, patientId], onDelete: Restrict)
+  relationship      Relationship
+  capability        String             @default("READ_PROFILE")
+  status            AccessStatus       @default(ACTIVE)
+  grantedAt         DateTime           @default(now()) @map("granted_at") @db.Timestamptz(3)
+  grantedBy         String             @map("granted_by") @db.Uuid
+  approver          User               @relation("approver", fields: [grantedBy], references: [id], onDelete: Restrict)
+  revokedAt         DateTime?          @map("revoked_at") @db.Timestamptz(3)
+  revokedBy         String?            @map("revoked_by") @db.Uuid
+  revoker           User?              @relation("revoker", fields: [revokedBy], references: [id], onDelete: Restrict)
+  reason            String?
+  events            LinkEvent[]
 
   @@unique([clinicId, id, requestId])
   @@unique([clinicId, requestId, userId, patientId])
@@ -350,20 +357,21 @@ model ServiceCategory {
 }
 
 model Service {
-  id          String        @id @default(uuid()) @db.Uuid
-  clinicId    String        @map("clinic_id") @db.Uuid
-  clinic      Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  name        String
-  searchName  String        @map("search_name")
-  description String?
-  status      CatalogStatus @default(ACTIVE)
-  version     Int           @default(1)
-  createdBy   String        @map("created_by") @db.Uuid
-  updatedBy   String        @map("updated_by") @db.Uuid
-  archivedBy  String?       @map("archived_by") @db.Uuid
-  archivedAt  DateTime?     @map("archived_at") @db.Timestamptz(3)
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  appointments Appointment[]
+  id           String        @id @default(uuid()) @db.Uuid
+  clinicId     String        @map("clinic_id") @db.Uuid
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  name         String
+  searchName   String        @map("search_name")
+  description  String?
+  status       CatalogStatus @default(ACTIVE)
+  version      Int           @default(1)
+  createdBy    String        @map("created_by") @db.Uuid
+  updatedBy    String        @map("updated_by") @db.Uuid
+  archivedBy   String?       @map("archived_by") @db.Uuid
+  archivedAt   DateTime?     @map("archived_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   categoryId               String                @map("category_id") @db.Uuid
   category                 ServiceCategory       @relation(fields: [clinicId, categoryId], references: [clinicId, id], onDelete: Restrict)
@@ -488,4 +496,68 @@ model ScheduleEvent {
 
   @@index([clinicId, occurredAt, id])
   @@map("schedule_events")
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum BookingSource {
+  PATIENT_SELF_SERVICE
+  STAFF_ASSISTED
+}
+
+model Appointment {
+  id              String             @id @default(uuid()) @db.Uuid
+  clinicId        String             @map("clinic_id") @db.Uuid
+  clinic          Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointmentCode String             @map("appointment_code")
+  patientId       String             @map("patient_id") @db.Uuid
+  patient         Patient            @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  doctorId        String             @map("doctor_id") @db.Uuid
+  doctor          Membership         @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
+  serviceId       String             @map("service_id") @db.Uuid
+  service         Service            @relation(fields: [clinicId, serviceId], references: [clinicId, id], onDelete: Restrict)
+  start           DateTime           @db.Timestamptz(3)
+  end             DateTime           @db.Timestamptz(3)
+  durationMinutes Int                @map("duration_minutes")
+  serviceName     String             @map("service_name")
+  serviceCode     String             @map("service_code")
+  estimatedPrice  BigInt             @map("estimated_price")
+  currency        String
+  status          AppointmentStatus  @default(PENDING)
+  source          BookingSource
+  actorId         String             @map("actor_id") @db.Uuid
+  actor           User               @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  submissionId    String             @map("submission_id") @db.Uuid
+  fingerprint     String
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  events          AppointmentEvent[]
+
+  @@unique([clinicId, id])
+  @@unique([clinicId, appointmentCode])
+  @@unique([clinicId, actorId, source, submissionId])
+  @@index([clinicId, doctorId, start])
+  @@index([clinicId, patientId, start])
+  @@index([clinicId, start, id])
+  @@map("appointments")
+}
+
+model AppointmentEvent {
+  id            String      @id @default(uuid()) @db.Uuid
+  clinicId      String      @map("clinic_id") @db.Uuid
+  appointmentId String      @map("appointment_id") @db.Uuid
+  appointment   Appointment @relation(fields: [clinicId, appointmentId], references: [clinicId, id], onDelete: Restrict)
+  action        String
+  occurredAt    DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([clinicId, occurredAt])
+  @@map("appointment_events")
 }

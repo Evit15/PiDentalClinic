@@ -131,7 +131,7 @@ Flutter keeps only the current directory page, selected detail or form in memory
 
 ## v0.5.0 personal access
 
-PatientAccessModule shares the configured AuthModule and Database with PatientModule. AuthGuard resolves the active internal account. ClinicGuard and the transactional role check protect staff review. Personal reads use PatientAccessService.requirePatientAccess(userId, clinicId, patientId, capability) and the same scoped predicate for lists. A user needs an active READ_PROFILE grant, active patient and active account. Absent membership is allowed. Any existing non-active membership blocks reads. PATIENT and staff roles confer no personal permission. Approval writes no membership or role. Future booking and clinical services must define their own capabilities and projections before use. Unknown actions are denied.
+PatientAccessModule shares the configured AuthModule and Database with PatientModule. AuthGuard resolves the active internal account. ClinicGuard and the transactional role check protect staff review. Personal reads use PatientAccessService.requirePatientAccess(userId, clinicId, patientId, capability) and the same scoped predicate for lists. A user needs an active READ_PROFILE grant, active patient and active account. Absent membership is allowed. Any existing non-active membership blocks reads. PATIENT and staff roles confer no personal permission. Approval writes no membership or role. Appointment operations require separate capabilities. Future clinical services must define their own projections and capabilities. Unknown actions are denied.
 
 The authenticated REST paths below are relative to /api/v1. Lists use page and pageSize (20 by default, maximum 50), returning items, page and hasMore. Request lists accept status. See [OpenAPI](../backend/openapi.json).
 
@@ -182,3 +182,22 @@ Routes below are relative to `/api/v1/clinics/{clinicId}`. A doctorId is a membe
 | GET schedule-audit-logs | Admin event items newest first, same paging as doctors |
 
 Scheduling.read resolves eligibility, the template and exceptions in a repeatable-read snapshot. The pure interval functions receive the current instant explicitly and return ordered candidate ranges. Nothing runs in the background. A stale edit returns 409 and requires a fresh read. The service is stateless across requests. PostgreSQL coordinates writers across future Cloud Run instances and Cloud SQL needs no extensions. No reservation, service assignment or patient endpoint is included.
+
+## Appointment API · v0.8.0
+
+Use the authenticated bases `/api/v1/me/appointments` and `/api/v1/clinics/:clinicId/appointments`. The personal controller derives the clinic from the active grant. The staff controller uses ClinicGuard and rechecks the operation inside the transaction. Both use Appointments and the v0.7 effective-day engine.
+
+| Method and suffix | Contract |
+| --- | --- |
+| GET /patients | Personal choices with explicit booking grants. Staff use the existing patient directory |
+| GET /services | patientId and optional search. Active services with duration, version and exact decimal string estimate |
+| GET /doctors | patientId. Eligible membership IDs, display names and clinic today |
+| GET /availability | patientId, doctorId, serviceId and local date. UTC start/end pairs and serviceVersion. At most 288 candidates |
+| POST at base | patientId, doctorId, serviceId, serviceVersion, UTC start and UUID v4 submissionId. Returns 201 on creation or authorized replay |
+| GET at base | Optional period past/upcoming, status, patientId, inclusive local from/to and staff doctorId. Ordered by start then UUID |
+| GET /detail/:id | Scoped appointment projection |
+| GET /audit | Staff base, Admin only. Creation events and participant IDs |
+
+Paged reads accept page and pageSize (default 20, maximum 50) and return items and hasMore. See backend/openapi.json for DTOs. Booking conflict codes include APPOINTMENT_SLOT_UNAVAILABLE, PATIENT_APPOINTMENT_CONFLICT, DOCTOR_NOT_AVAILABLE, BOOKING_DETAILS_CHANGED and IDEMPOTENCY_KEY_CONFLICT (409). SERVICE_NOT_BOOKABLE and BOOKING_HORIZON_EXCEEDED use 400.
+
+Flutter uses GoRouter, a Riverpod repository and route-local selections. Each request generation invalidates older responses. A new service version requires fresh selection and review. A conflict refreshes available times without choosing one. A network retry uses the same submissionId until the intent changes. No patient data goes to local storage. Future lifecycle and notification work must reauthorize the recipient and use committed appointment state.

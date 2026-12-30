@@ -1,6 +1,6 @@
 # PiDentalClinic
 
-v0.2.0 connects Android Google sign-in to the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic membership, administrative patient management and verified family access are available. Clinical encounters, Web and iOS remain future work.
+PiDental uses Android Google sign-in and the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic teams manage memberships, patients, services, schedules and appointments. Patients can book for themselves and authorized family members. Clinical encounters, Web and iOS remain future work.
 
 ## Configure Google sign-in
 
@@ -126,4 +126,10 @@ Use `./scripts/test-all.sh` for synthetic examples. See [permissions](docs/PERMI
 
 Open **Lịch làm việc** as clinic staff. Select a doctor and week, tap a date for details or use the calendar edit icon for a day off, a partial block or replacement hours. Admins and the doctor can replace the weekly template. Enter a duration in **Khung giờ khả dụng** to preview future starts in Asia/Ho_Chi_Minh. An empty template has no regular working hours.
 
-**Schedule-derived availability is not a booking guarantee.** No appointment data is created or checked. See the [release](docs/releases/v0.7.md), [API](docs/ARCHITECTURE.md), [permissions](docs/PERMISSIONS.md) and [isolated checks](docs/TESTING.md).
+**Schedule-derived availability is not a booking guarantee.** The staff schedule preview alone checks no appointments. Use the booking flow for actual availability. See the [release](docs/releases/v0.7.md), [API](docs/ARCHITECTURE.md), [permissions](docs/PERMISSIONS.md) and [isolated checks](docs/TESTING.md).
+
+## Appointment booking (v0.8.0)
+
+Apply the [additive migration](docs/DATABASE.md#appointment-storage--v080) to the verified development database. Under **Yêu cầu liên kết**, the reviewer can explicitly approve viewing and booking after verifying the applicable authority. Existing profile-only grants stay unchanged. Changing authority requires withdrawal and a new review. A service needs a duration and active category. Set up active doctors and working hours first.
+
+Open **Đặt lịch khám** for an authorized patient or **Lịch hẹn → Tạo lịch hẹn** for a staff booking. **Lịch hẹn của tôi** includes staff bookings for authorized patients. Availability results are not reservations. A successful submission creates one pending reservation. Appointment prices are estimates. No treatment, billing or notification occurs. See [rules](docs/BUSINESS_RULES.md#booking-rules--v080), [API](docs/ARCHITECTURE.md#appointment-api--v080) and [verification](docs/TESTING.md#appointment-checks--v080).

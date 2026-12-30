@@ -182,7 +182,7 @@ export class ReviewController {
   @Post('patient-link-requests/:id/approve')
   @ApiOperation({
     summary:
-      'Confirm the target and all applicable IN_PERSON checks. Grants READ_PROFILE only.',
+      'Confirm the target and all applicable IN_PERSON checks. Optionally grant appointment read and creation alongside READ_PROFILE.',
   })
   approve(
     @Req() r: Staff,

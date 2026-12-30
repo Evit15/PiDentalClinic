@@ -4,6 +4,7 @@ from role_checks import exercise
 from patient_checks import verify_patients
 from access_checks import verify_links
 from catalog_checks import verify_catalog
+from appointment_checks import verify_appointments
 from schedule_checks import verify_schedule
 import os
 from pathlib import Path
@@ -122,6 +123,11 @@ def authenticate(name):
     return result['idToken']
 
 
+def sql(statement):
+    return run('docker', 'exec', (work/'cid').read_text().strip(),
+               'psql', '-U', 'postgres', '-d', 'auth_test', '-Atc', statement)
+
+
 def accounts():
     endpoint = API+'/auth/me'
     request(endpoint, expected=401)
@@ -144,11 +150,6 @@ def accounts():
     run('node','dist/tests/test/second-clinic.js',users['outside'],cwd=BACKEND)
     print('PASS ten fixtures, idempotent bootstrap, 401 and 403')
     exercise(API, request, tokens, users, check)
-    # This cid belongs to the disposable database created by stack().
-    def sql(statement):
-        return run('docker', 'exec', (work/'cid').read_text().strip(),
-                   'psql', '-U', 'postgres', '-d', 'auth_test', '-Atc', statement)
-
     users_before = sql('SELECT COUNT(*) FROM users')
     verify_patients(API, request, tokens, check)
     verify_links(API, request, tokens, users, check, sql)
@@ -206,6 +207,8 @@ def stack():
     print('PASS catalog price and audit rollback')
     run('node','--test','dist/tests/test/schedule.integration.js',cwd=BACKEND)
     print('PASS schedule audit rollback')
+    global isolated_booking_url
+    isolated_booking_url = env['TEST_DATABASE_URL']
     for key in ['DATABASE_URL','MIGRATION_DATABASE_URL','TEST_DATABASE_URL']:
         del env[key]
 
@@ -319,7 +322,7 @@ def android_tests(adb, app):
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
             check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
                   'Android runtime error: '+marker)
-            capture = {'PI_ACCESS_OK':'family', 'PI_SERVICES_OK':'catalog','PI_SCHEDULE_OK':'schedule'}.get(marker)
+            capture = {'PI_ACCESS_OK':'family', 'PI_SERVICES_OK':'catalog','PI_SCHEDULE_OK':'schedule','PI_BOOKING_OK':'booking'}.get(marker)
             if capture and 'PI_'+capture.upper()+'_SCREEN' in lines and not captured:
                 check(PACKAGE in adb('shell','dumpsys','activity','activities').split('mResumedActivity:')[-1].splitlines()[0] or
                       any(PACKAGE in line and 'mCurrentFocus' in line for line in adb('shell','dumpsys','window').splitlines()), 'Unexpected foreground')
@@ -360,6 +363,22 @@ def android_tests(adb, app):
             adb('shell','cmd','alarm','set-timezone',original)
             check(adb('shell','getprop','persist.sys.timezone') == original,
                   'Emulator timezone restoration failed')
+
+    # The access suite exhausts the unassigned account's link request quota.
+    booking_tokens = {w:authenticate(w) for w in (*FIXTURES, 'booking-owner')}
+    verify_appointments(API, request, booking_tokens, check, sql)
+    env['TEST_DATABASE_URL'] = isolated_booking_url
+    try:
+        run('node','--test','dist/tests/test/appointment.integration.js',cwd=BACKEND)
+    finally:
+        del env['TEST_DATABASE_URL']
+    print('PASS appointment rollback')
+    install('booking_test.dart')
+    phase('PI_BOOKING_OK')
+    check(sql("""SELECT count(*) FROM appointments a JOIN services s ON a.service_id=s.id
+        WHERE s.name='Mobile Booking' AND a.start < now()+interval '3 days'""")=='4','Duplicate mobile booking')
+    check(sql("""SELECT count(*) FROM patient_grants g JOIN patients p ON g.patient_id=p.id
+        WHERE p.full_name='Booking Guest'""")=='0','Unexpected booking grant')
 
 
 def verify():

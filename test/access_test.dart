@@ -241,6 +241,7 @@ void main() {
         await tap(t, 'Từ chối vì thiếu giấy tờ');
       }
       await tap(t, 'Xác nhận');
+      expect(f.sent?.containsKey('appointments'), isFalse);
       expect(
         f.sent?[approve ? 'authority' : 'reason'],
         approve ? 'VERIFIED' : 'INSUFFICIENT_EVIDENCE',

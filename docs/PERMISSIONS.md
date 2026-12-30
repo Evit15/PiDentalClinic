@@ -25,7 +25,7 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Revoke a grant | Active clinic Admin or Receptionist, or the recipient relinquishing their own grant | Scope to one grant |
 | Read personal profile | Active user with an active READ_PROFILE grant for the exact clinic and active patient | No membership needed. Deny any existing non-active membership. No staff projection |
 | Read patient treatment records | Active grant for this patient authorizing record viewing | No access to staff audit, internal revisions or unrelated profiles. Draft visibility OPEN |
-| Book appointment | Patient with verified self access, or Receptionist within clinic | Family booking OPEN D-04. Show available slots without other patient identities |
+| Book appointment | Explicit personal booking grant, Admin or Receptionist within clinic | See v0.8 below. Show available slots without other patient identities |
 | Register walk-in | Receptionist within clinic | No clinical write implied |
 | View daily schedule | Doctor or Assistant within authorized schedule scope | Exact scope D-03/D-05 |
 | Maintain availability, confirm, move, cancel or check in | OPEN D-05 | Booking permission alone does not resolve these actions |
@@ -38,8 +38,8 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Generate and share daily report | Receptionist or Admin in clinic | Aggregate data only |
 | Assign or end clinical duties | OPEN D-03 | Require independent authority, a patient or encounter scope and a validity rule |
 | View catalog | Admin, Doctor, Receptionist or Assistant | Active only for Receptionist and Assistant |
-| Read booking availability | Eligible self-booker or Receptionist in clinic | Available times only |
-| Read appointment details | Staff within approved schedule scope, patient access OPEN D-05 | No family access by inference |
+| Read booking availability | Authorized personal booker, Admin or Receptionist in clinic | Available times only |
+| Read appointment details | See appointment permissions below | No family access by inference |
 | Read invoices and payment history | Approved billing readers only, OPEN D-03 | Limit to permitted patients. Reporting alone grants no detail access |
 | Register or unlink device | Signed-in account for its own device association | Never expose another account’s tokens. Dispatch is server-only |
 | Change reminder offsets | OPEN D-08 | Restrict to approved configuration scope |
@@ -97,11 +97,11 @@ Personal profile access requires the narrow active grant even for staff. Disable
 | Receptionist or Assistant | Yes | No | No |
 | Patient or unassigned | No | No | No |
 
-Any active permitted role can authorize its action. A personal PatientAccess grant confers no staff permission. The app uses the selected role for display. No public or patient-facing catalog exists.
+Any active permitted role can authorize its action. A personal PatientAccess grant confers no staff permission. The app uses the selected role for display. The management catalog stays private. Booking exposes a separate minimal projection.
 
 ## Doctor working schedules · v0.7.0
 
-The following matrix resolves the working-hours portion of D-05. Appointment details and booking operations remain out of scope.
+The following matrix resolves the working-hours portion of D-05. See the separate v0.8 matrix for appointment operations.
 
 | Active clinic role | List eligible doctors, view hours, exceptions, step and preview | Write weekly hours and exceptions | Change step and read audit |
 | --- | --- | --- | --- |
@@ -111,3 +111,14 @@ The following matrix resolves the working-hours portion of D-05. Appointment det
 | Patient or unassigned | No | No | No |
 
 The server evaluates active assignments. The app limits actions to the selected role. A personal access grant never confers staff access.
+
+## Appointment permissions · v0.8.0
+
+| Authority | Booking catalog, slots and creation | List and detail | Appointment audit |
+| --- | --- | --- | --- |
+| Admin or Receptionist | Active clinic patients including those without accounts | Clinic | Admin only |
+| Doctor | No staff creation. Existing staff schedule preview remains available | Assigned doctor membership only | No |
+| Assistant or PATIENT alone | No | No | No |
+| Active PatientAccess | APPOINTMENT_CREATE for the selected patient | APPOINTMENT_READ for each patient | No |
+
+The personal row applies independently to all accounts, including unassigned users. Apply the D-04 active account, patient, grant and membership checks. In-person approval can explicitly add both actions with `appointments: true`. They default to false. A verified relationship or READ_PROFILE alone conveys no appointment authority. Staff creation grants no patient access. Clinic roles combine on the server, and the selected Flutter role controls navigation only.

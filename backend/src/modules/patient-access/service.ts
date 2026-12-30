@@ -389,6 +389,7 @@ export class PatientAccessService {
           patientId: d.patientId,
           basis: d.basis,
           verification: {
+            appointments: d.appointments === true,
             method: d.method,
             identity: d.identity,
             patientMatch: d.patientMatch,
@@ -407,6 +408,8 @@ export class PatientAccessService {
           patientId: d.patientId,
           userId: row.requesterId,
           relationship: d.relationship,
+          appointmentRead: d.appointments === true,
+          appointmentCreate: d.appointments === true,
           grantedBy: actorId,
         },
       });
@@ -453,6 +456,48 @@ export class PatientAccessService {
       })
     )
       throw new ConflictException();
+  }
+  async appointmentGrants(
+    tx: Tx,
+    userId: string,
+    capability: 'APPOINTMENT_READ' | 'APPOINTMENT_CREATE',
+    clinicId?: string,
+    patientId?: string,
+    pagination?: Page,
+  ) {
+    if (
+      !userId ||
+      !['APPOINTMENT_READ', 'APPOINTMENT_CREATE'].includes(capability)
+    )
+      throw new ForbiddenException();
+    const clinics = clinicId
+      ? [{ clinicId }]
+      : await tx.patientAccess.findMany({
+          where: { userId, status: 'ACTIVE' },
+          distinct: ['clinicId'],
+          select: { clinicId: true },
+        });
+    return tx.patientAccess.findMany({
+      where: {
+        patientId,
+        OR: clinics.map((c) => active(userId, c.clinicId)),
+        ...(capability === 'APPOINTMENT_CREATE'
+          ? { appointmentCreate: true }
+          : { appointmentRead: true }),
+      },
+      select: {
+        clinicId: true,
+        patientId: true,
+        request: {
+          select: {
+            clinic: { select: { name: true } },
+            patient: { select: { fullName: true, patientCode: true } },
+          },
+        },
+      },
+      orderBy: { id: 'asc' },
+      ...(pagination ? bounds(pagination) : {}),
+    });
   }
   async requirePatientAccess(
     userId: string,

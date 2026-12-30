@@ -3,6 +3,7 @@ import {
   ApiPropertyOptional as Optional,
 } from '@nestjs/swagger';
 import {
+  IsBoolean,
   Equals,
   IsEnum,
   IsIn,
@@ -57,6 +58,7 @@ export const bases: Record<Relationship, string> = {
   OTHER_AUTHORIZED_PERSON: 'CONSENT',
 };
 export class Approval {
+  @Optional() @IsOptional() @IsBoolean() appointments?: boolean;
   @Field() @IsUUID() patientId!: string;
   @Field() @Equals('IN_PERSON') method!: string;
   @Field() @Equals('VERIFIED') identity!: string;

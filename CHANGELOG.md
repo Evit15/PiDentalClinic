@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### v0.8.0 — Appointment Booking
+
+- Verified on Android with 28 backend tests, 57 Flutter tests, real PostgreSQL races, audit rollback and isolated booking workflows.
+
+- Added Vietnamese personal, family and staff booking, review, conflict recovery, history and assigned Doctor views.
+- Added explicit appointment grants, a minimal booking catalog and day availability with doctor and patient reservations.
+- Added PostgreSQL booking and audit records, transactional LH codes, service snapshots, retry keys and schedule edit protection.
+- Added isolated HTTP concurrency checks, forced rollback, Flutter tests and Android workflows. New bookings reserve time as PENDING. No lifecycle or billing actions.
+
 ### v0.7.0 — Doctor Schedule and Availability
 
 - Added Vietnamese daily and weekly staff views, atomic template editing with weekday copying, full and partial leave, replacement hours, step configuration and Admin history.

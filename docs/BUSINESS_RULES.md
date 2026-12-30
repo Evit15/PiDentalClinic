@@ -66,7 +66,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | --- | --- |
 | D-02 | Session lifetime, Firebase phone OTP configuration, shared phones and conflicting identities |
 | D-03 | Billing roles, clinical duty evidence and future patient onboarding |
-| D-04 | Personal access resolved below. Guardian booking remains deferred |
+| D-04 | Personal access resolved below. See explicit appointment grants below |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Participation, draft visibility, amendments, plan ownership, completion criteria and reporting timestamp. Confirm the proposed clinical cardinalities in DATABASE.md |
 | D-07 | Catalog permissions resolved below. Open billing lock point, discount rules, deposit allocation and split billing |
@@ -95,7 +95,7 @@ Keep codes immutable. Archive preserves all profile fields and records the actor
 
 ## D-04 · approved v0.5.0 policy
 
-An active account may request access without enrollment. A single READ_PROFILE grant for that user, clinic and active patient is sufficient unless an existing clinic membership is inactive, suspended or revoked. PATIENT alone never authorizes a read. No grant assigns a role, changes staff rights or permits booking.
+An active account may request access without enrollment. A single READ_PROFILE grant for that user, clinic and active patient is sufficient unless an existing clinic membership is inactive, suspended or revoked. PATIENT alone never authorizes a read. Profile access alone never assigns a role, changes staff rights or permits booking.
 
 A different active Admin or Receptionist confirms the signed-in request, checks original documents at the clinic and records IN_PERSON, identity, patient match and relationship as VERIFIED. Match the normalized patient name and any recorded birth date. Confirm the correct patient code even when phones are shared. Use the representative’s contact for a child. Optional notes are predefined codes only.
 
@@ -130,4 +130,14 @@ Both interval types require 1–16 non-overlapping ranges. Removing an exception
 
 Align candidate starts to multiples of the clinic step from midnight (5, 10, 15, 20, 30 or 60 minutes, initially 15). Round the working start up, advance by one step and include a start only if it has not elapsed and the full requested 1–1440 minutes fit by the end of that continuous interval. A 45-minute visit in 08:00–12:00 at 15-minute steps ends exactly at noon for the last start of 11:15. Keep gaps empty. Do not persist candidates.
 
-Availability is provisional. Future booking must authorize PatientAccess, resolve an active service, snapshot duration on the appointment, subtract reservations and revalidate under the doctor lock. Later service edits must leave prior durations intact. Handling existing reservations during staffing or schedule changes remains open before booking.
+Availability is provisional. Booking must authorize PatientAccess, resolve an active service, snapshot duration on the appointment, subtract reservations and revalidate under the doctor lock. Later service edits must leave prior durations intact. See the booking rules below for reservation protection.
+
+## Booking rules · v0.8.0
+
+D-04 permits self, parent, guardian and other verified representatives to book only with explicit appointment authority for the exact patient. Verify the same in-person evidence plus authority to view and create appointments. A profile approval alone grants neither action. Revocation removes subsequent personal access, including replay. It does not cancel reservations or erase history.
+
+D-05 now permits a single active clinic service with a configured 1–1440 minute duration and an active category. Any eligible active Doctor in that clinic may be selected. There are no service-specific qualification assertions. A schedule preview remains informational. Booking uses the effective windows, clinic step from local midnight and server time in Asia/Ho_Chi_Minh. Query one date from today through today + 30 calendar days inclusive. Lead time is zero and start must be strictly future. Configurable lead times and horizons are deferred.
+
+Availability results are not reservations. Require the full half-open interval to fit. Reject a doctor or patient overlap when existing start precedes requested end and existing end follows requested start. Adjacency is allowed. Protect future and ongoing reservations against incompatible weekly, exception and step changes. Reject the edit atomically. Ineligibility prevents new bookings and never moves existing ones.
+
+PENDING appointments reserve their time immediately. CONFIRMED, CHECKED_IN, IN_PROGRESS and COMPLETED also block. CANCELLED and NO_SHOW are reserved for future nonblocking states. Only PENDING can be created. No transitions, reminders, automatic expiry or walk-ins are available. Appointment creation is not treatment. Appointment creation is not billing. Prices are estimates. Future charges must use separately authorized procedure and billing records.

@@ -1,3 +1,4 @@
+import '../../appointments/domain/booking.dart';
 import '../../doctor_schedule/domain/schedule.dart';
 import '../../services/domain/catalog.dart';
 
@@ -88,6 +89,18 @@ class HomeScreen extends ConsumerWidget {
                       icon: const Icon(Icons.logout),
                       label: const Text('Đăng xuất'),
                     ),
+                    for (final entry in {
+                      '/book': 'Đặt lịch khám',
+                      '/my-appointments': 'Lịch hẹn của tôi',
+                      if (ref.watch(accessProvider).value?.staffAppointments ==
+                          true)
+                        '/appointments': 'Lịch hẹn',
+                    }.entries)
+                      TextButton.icon(
+                        onPressed: () => context.go(entry.key),
+                        icon: const Icon(Icons.event_available),
+                        label: Text(entry.value),
+                      ),
                   ] else ...[
                     Text(
                       'Đăng nhập để tiếp tục',
