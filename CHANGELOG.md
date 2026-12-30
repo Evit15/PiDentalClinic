@@ -4,6 +4,7 @@
 
 ### v0.11.0 — Treatment records and dental examination
 
+- Added a read-only Codex usage checker, synthetic tests and usage-based checkpoint and resume rules for this and future releases.
 - Added a responsible-doctor workflow for scheduled and walk-in consultations, Vietnamese history and examination fields, FDI charting, diagnoses and versioned drafts.
 - Added explicit signing, append-only corrections, access and mutation events, PostgreSQL protections and draft completion guards. No clinical publication through PatientAccess.
 - Added synthetic concurrency, migration, widget and device scenarios. Applied the separately approved migration to development. Full suite and Android verification passed.

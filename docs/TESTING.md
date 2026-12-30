@@ -100,3 +100,13 @@ For focused development run `npm run test:compile && node --test dist/tests/test
 ## Clinical checks
 
 After Prisma generation use `npm run test:compile && node --test dist/tests/test/clinical.spec.js` in backend and `flutter test --reporter failures-only test/clinical_test.dart` from the root. The full runner invokes scripts/clinical_checks.py inside the synthetic appointment fixture. It exercises real concurrent HTTP requests, SQL protections, snapshot isolation, rollback and populated upgrade. The Android booking phase uses the separate test package for scheduled and walk-in records, reopening, signing, post-completion addition and access denials. Run only through ./scripts/test-all.sh.
+
+## Codex usage checks
+
+Run `python3 -B scripts/check_codex_usage.py` for one JSON snapshot. Run `python3 -B scripts/test_check_codex_usage.py` for standard-library tests in disposable directories. The checker has no network calls or writes. It reads the unique JSONL rollout matching CODEX_THREAD_ID under ~/.codex/sessions and selects the latest complete token_count event in file order. It never prints the thread ID, file path, raw events or token counts. Missing, ambiguous or unreadable rollouts produce null metrics. Timestamps are UTC. An event older than 900 seconds, or dated in the future, cannot drive thresholds. This local freshness policy allows a five-minute margin over the normal ten-minute check interval.
+
+For the observed Codex CLI 0.180.0 format, primary and secondary used_percent are consumed percentages for 300 and 10,080 minutes respectively. Subtract valid values from 100. Ignore a window after its recorded reset until fresh metadata arrives. A missing reset is unknown.
+
+Context is a separate snapshot. Validate latest input plus output against the latest total and the delta between distinct cumulative totals. For a single snapshot the cumulative total must equal that request. Repeated identical accounting snapshots can carry updated limits. Cached input and reasoning are subsets. Divide unused context by model_context_window and multiply by 100. Neither cumulative billing nor last_token_usage alone establishes context. Missing or inconsistent accounting yields null. This reports the last recorded request, not an exact live count of unsent material.
+
+Use the minimum of all valid percentages. The [session policy](../AGENTS.md#session-start-and-usage-checkpoints) defines thresholds and fallback. A successful process exit means the JSON was produced. Always inspect checkpoint_mode.

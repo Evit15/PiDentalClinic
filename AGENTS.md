@@ -1,5 +1,25 @@
 # Dental Clinic Management System
 
+## Session start and usage checkpoints
+
+These rules apply from v0.11.0 onward, including maintenance and resumes. At the start of every session read AGENTS.md, [progress](PROGRESS.md), [the current handoff](docs/SESSION_HANDOFF.md) and [the infrastructure inventory](docs/INFRASTRUCTURE.md). Run `python3 -B scripts/check_codex_usage.py` from the repository root. Check `git status -sb`, `git log -1 --oneline` and any relevant active work against the handoff. Follow the preflight below. Resume at the first unfinished authorized task. Preserve unrelated changes and investigate discrepancies before relying on prior state. If the release is complete, wait for explicit scope.
+
+Run the same checker automatically after every implementation milestone and completed test batch, before and after each long operation and each migration, before final release verification and immediately before the final commit. During active work, also check about every ten minutes when practical, including at safe polling points. One check can cover coincident boundaries. No daemon is needed. Keep the operation's exit status separate. Never let a usage check delay required integrity verification.
+
+Apply the most restrictive matching row to the lowest valid remaining percentage. Use the JSON mode without rounding. Missing individual values are unknown. If coverage is partial, keep continuous milestone checkpoints alongside any stricter mode.
+
+| Remaining | Mode | Required action |
+| --- | --- | --- |
+| Above 20% | NORMAL | Continue with milestone checkpoints. |
+| At most 20% | CHECKPOINT_FREQUENT | Update progress and handoff after every meaningful task. Minimize context and output. |
+| At most 10% | HANDOFF_PREPARATION | Also save evidence and exact continuation steps now. Start no large tasks or persistent migrations. |
+| At most 5% | SAFE_STOP | Start no new implementation. Prioritize completing database integrity verification. Preserve valid changes, persist progress and handoff, then stop safely. |
+| Stale or no valid metrics | MILESTONE_FALLBACK | Continue checkpointing at each meaningful milestone. Never infer available headroom. |
+
+At each checkpoint keep PROGRESS.md as the evidence record and docs/SESSION_HANDOFF.md as the short resume pointer. Capture completed scope, current acceptance gates, results and blockers, working tree and staged changes, service and emulator state, migration ID, approval and actual database status, and the exact next action. Link to docs/INFRASTRUCTURE.md for configuration. Maintain these rules and the inventory when policy or confirmed infrastructure changes. Never store credentials, patient data, raw session content or logs. Metadata may lag and a hard limit can arrive before a final save. Checkpoint proactively, including before risky work.
+
+Reuse valid evidence. Do not repeat completed work, applied migrations or passed tests unless inputs or environment changed, evidence is incomplete, or final release verification requires it. After any migration interruption inspect actual state before deciding what remains. Run `python3 -B scripts/test_check_codex_usage.py` when changing the checker and during future release verification. See [usage accounting](docs/TESTING.md#codex-usage-checks).
+
 ## Release and resume preflight
 
 At the beginning of every release and resume session read [the infrastructure inventory](docs/INFRASTRUCTURE.md). Follow its target, recovery and migration checks. Automatically verify both connections and use authenticated read-only Neon API, CLI or MCP when available. Reuse the documented configuration for routine development, inspection, testing and release continuation. If management access is unavailable, record recovery as not independently verified and continue non-destructive work without asking again. Require fresh recovery evidence only for operations that depend on recovery, including persistent migrations and database recovery. Ask only for missing required evidence, discrepancies or required authorization. Historical retention is never current recovery proof. Each new persistent migration requires separate explicit approval.

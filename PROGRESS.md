@@ -259,7 +259,15 @@ Checkpoint 11 development verification – Normal debug Flutter launch succeeded
 
 ### Checkpoint 12 · local release
 
-This checkpoint is included in the local release commit. Resolve its hash with `git log -1 --format='%h %s' --grep='(v0.11.0)'`. Reviewed 42 release paths on main and scanned for sensitive material. No unrelated changes, deployment, push or future release work. Stop at v0.11.0.
+Local clinical release commit `ac5a9a5`. Reviewed 42 release paths on main and scanned for sensitive material. No unrelated changes, deployment, push or future release work. Stop at v0.11.0.
+
+### Usage-aware checkpointing · v0.11.0
+
+2026-12-30 maintenance follow-up on main, starting clean at ac5a9a5. No release restart. Rechecked both inventory targets read-only, 11 applied migrations and matching clinical checksum. No database changes or new approval required. Current recovery not independently verified. See [session handoff](docs/SESSION_HANDOFF.md) for runtime and next action.
+
+Implemented the standard-library checker, fixture tests and [session policy](AGENTS.md#session-start-and-usage-checkpoints). All 15 fixture tests passed, including the recorded 39.66137770897833% context calculation. Live metadata at 07:34:21.966 UTC was 38.232392 seconds old when checked. Five-hour remaining 39%, weekly 91%, context and effective 35.800696594427244%, NORMAL. Resets were 2026-12-30 11:27:37 UTC and 2027-01-06 06:27:37 UTC. These are historical samples. Rerun the checker for current values.
+
+Final follow-up verification passed Python compilation, the fixture suite and CLI fallback checks for absent and invalid thread identifiers. The existing green application gate remains valid because this follow-up touched only workflow documentation and separate Python tooling. No application, test runner, schema or migration changes. No outstanding implementation tasks.
 
 ## [v0.12 Treatment Procedures](docs/releases/v0.12.md)
 

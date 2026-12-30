@@ -21,6 +21,10 @@ Reuse this configuration for development, read-only inspection, testing and rele
 
 The inventory describes configuration only. Before each new persistent migration or recovery operation, verify current retention, the available recovery interval and coverage of the intended point. If live evidence is unavailable, pause that operation and request fresh evidence. Never infer recoverability from a previous checkpoint. Record evidence and its actual date separately from this inventory.
 
+## Usage checkpoints and migration continuity
+
+Follow [session rules](../AGENTS.md#session-start-and-usage-checkpoints) before and after migrations. Do not begin a persistent migration in HANDOFF_PREPARATION or SAFE_STOP. Record approval, exact SQL checksum and preflight evidence in [progress](../PROGRESS.md) before applying. Immediately verify integrity even if usage drops. Record verified state or the precise outstanding check in [the handoff](SESSION_HANDOFF.md). After interruption inspect actual migration status and checksums before any retry. Usage information cannot establish database recovery or grant permission.
+
 ## Before a persistent migration
 
 1. Reuse the inventory and independently compare both runtime and migration connections with the project, branch and database using read-only database queries. Stop on mismatch.
