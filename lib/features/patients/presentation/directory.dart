@@ -1,3 +1,5 @@
+import '../../patient_access/screens.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -325,6 +327,7 @@ class _DirectoryState extends ConsumerState<_Directory> {
             ],
           ],
         ),
+        if (writer) AccessScreen(review: true, patient: p.id),
         for (final key in labels.keys)
           if (key != 'fullName' &&
               (writer ||

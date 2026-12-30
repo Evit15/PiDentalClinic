@@ -128,3 +128,22 @@ The resource root is `/api/v1/clinics/{clinicId}/patients`. See [OpenAPI](../bac
 A stale revision, unconfirmed duplicate or archived edit yields 409. Scoped lookups hide inaccessible resources with 404. Unauthorized operations yield 403. No DELETE route exists.
 
 Flutter keeps only the current directory page, selected detail or form in memory. The repository uses the authenticated client. Riverpod scopes the repository to a clinic and GoRouter checks staff access to /patients. The view is keyed by clinic and role. Disposal cancels search debounce and invalidates late responses. A denied request closes the view and refreshes authorization. No offline patient cache is created.
+
+## v0.5.0 personal access
+
+PatientAccessModule shares the configured AuthModule and Database with PatientModule. AuthGuard resolves the active internal account. ClinicGuard and the transactional role check protect staff review. Personal reads use PatientAccessService.requirePatientAccess(userId, clinicId, patientId, capability) and the same scoped predicate for lists. A user needs an active READ_PROFILE grant, active patient and active account. Absent membership is allowed. Any existing non-active membership blocks reads. PATIENT and staff roles confer no personal permission. Approval writes no membership or role. Future booking and clinical services must define their own capabilities and projections before use. Unknown actions are denied.
+
+The authenticated REST paths below are relative to /api/v1. Lists use page and pageSize (20 by default, maximum 50), returning items, page and hasMore. Request lists accept status. See [OpenAPI](../backend/openapi.json).
+
+| Scope | Method and path | Result |
+| --- | --- | --- |
+| Personal | POST patient-link-requests | Submit to one configured clinic by code |
+| Personal | GET patient-link-requests and GET patient-link-requests/{id} | Own reference, clinic name, relationship, timestamps, status and safe codes |
+| Personal | POST patient-link-requests/{id}/cancel or /respond | Cancel or answer a question |
+| Personal | GET me/patients and GET me/patients/{clinicId}/{id} | Grant and context IDs, clinic name, relationship, name, patient code and birth date |
+| Personal | POST me/patient-access/{id}/relinquish | End own grant |
+| Staff under clinics/{clinicId}/ | GET patient-link-requests, patient-link-requests/{id} or patient-link-requests/{id}/events | Queue, review details or decision history excluding own requests |
+| Same staff scope | POST patient-link-requests/{id}/question, /approve, /reject or /expire | Locked decision and audit |
+| Same staff scope | GET patients/{id}/access and POST patient-access/{id}/revoke | Active grants and individual withdrawal |
+
+Flutter uses the authenticated REST client and Riverpod repository. GoRouter protects /personal and /reviews. The in-memory panel is keyed by session, clinic, role and patient. Profile selection fetches current data. A single returned grant is selected automatically. Resume, refresh and periodic 30-second checks on the open personal list clear unavailable profiles. Requests and review forms are transient. PostgreSQL holds locks, counters and audit history across server instances. The design works with Cloud Run and Cloud SQL using a shared server key and portable migrations. No services are provisioned.

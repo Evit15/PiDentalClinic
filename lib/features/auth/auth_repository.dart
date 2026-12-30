@@ -1,6 +1,7 @@
 typedef Profile = ({String email, String? displayName});
 
 enum AuthFailure {
+  rateLimited,
   network,
   server,
   session,

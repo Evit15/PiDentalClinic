@@ -6,7 +6,7 @@ Apply this matrix on the server for each operation. It maps [requirements](REQUI
 
 1. A NestJS guard verifies the Firebase ID token with Firebase Admin SDK and resolves the unique internal user UUID. Anonymous callers have no access to clinic data.
 2. Use the server-configured clinic initially. Derive permitted scopes from current roles, clinical duties or grants. Ignore client role claims. Reject inconsistent clinic selectors, including headers, body and route values. Never authorize from a supplied clinic ID. For initial onboarding, allow only the configured clinic and the caller's own request. Never expose patient search during onboarding.
-3. Evaluate one complete authorization path for the action. Require an ACTIVE user, ACTIVE clinic_memberships row and ACTIVE clinic_roles grant in the requested clinic. Clinical duties require an additional approved scope check. A patient read requires an active patient_grants row matching clinic, account and patient, including for self. A Patient role alone conveys no record access.
+3. Evaluate one complete authorization path for the action. For staff operations require an ACTIVE user, ACTIVE clinic_memberships row and ACTIVE clinic_roles grant in the requested clinic. Clinical duties require an additional approved scope check. A personal patient read requires an active patient_grants row matching clinic, account and patient, including for self. A Patient role alone conveys no record access.
 4. Apply the same check through the parent for procedures, lines and other child rows. Return only fields required for the action. Recheck on every request, regardless of the selected UI role.
 
 The guard authenticates. NestJS services enforce the complete policy, including for internal calls. Qualify Prisma queries before reading, aggregating or updating records. Recheck mutation authority in the transaction. The only public production routes in v0.1.1 are minimal liveness and database readiness. Neither exposes clinic data. A later Scheduler handler requires a separate verified machine identity limited to dispatch. It has no staff role.
@@ -21,8 +21,9 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Assign or end staff roles | Authorized Admin in that clinic | Server-only first setup. No self-grants or loss of the last active Admin. Ended roles confer no authority even in an existing session |
 | Create or search patient profiles | See the v0.4.0 matrix below | Creation is limited to ADMIN and RECEPTIONIST. Search excludes clinical details |
 | Submit, view or supplement a link request | Authenticated requester for own request | No reviewer-only notes, candidate profiles or other requests |
-| Review, request information, approve or reject | Admin or Receptionist in request clinic | Verification required. Reviewer access to matching demographics only. Block own review, including through another role. Independent review procedure OPEN D-04 |
-| Revoke a grant | OPEN D-04 | Scope to one grant |
+| Review, request information, approve or reject | Admin or Receptionist in request clinic | Verification required. Reviewer access to matching demographics only. Block own review, including through another role. Follow D-04 in-person verification |
+| Revoke a grant | Active clinic Admin or Receptionist, or the recipient relinquishing their own grant | Scope to one grant |
+| Read personal profile | Active user with an active READ_PROFILE grant for the exact clinic and active patient | No membership needed. Deny any existing non-active membership. No staff projection |
 | Read patient treatment records | Active grant for this patient authorizing record viewing | No access to staff audit, internal revisions or unrelated profiles. Draft visibility OPEN |
 | Book appointment | Patient with verified self access, or Receptionist within clinic | Family booking OPEN D-04. Show available slots without other patient identities |
 | Register walk-in | Receptionist within clinic | No clinical write implied |
@@ -80,3 +81,9 @@ Use `@UseGuards(AuthGuard, ClinicGuard)` with `@RequireRoles('ADMIN')` on scoped
 | PATIENT or unassigned | No | No | No |
 
 Basic detail contains the ID, code, name, birth date, phone, gender and status. The directory omits gender. Administrative detail adds email, address, emergency contact, administrative notes and revision. A grant in one clinic never applies to another. Multiple active grants combine only within their own clinic. The selected role limits the Flutter controls. No account gains patient self-service or clinical data access.
+
+## D-04 · independent authority
+
+An active account may submit, read, respond to or cancel its own request. An authorized Admin or Receptionist at that clinic may inspect another account’s request, ask a question, approve, reject, expire or revoke. Require original documents and the [in-person evidence matrix](BUSINESS_RULES.md) before approval. Deny self-review through every role. Doctors, Assistants, PATIENT and unassigned accounts have no review authority through those roles.
+
+Personal profile access requires the narrow active grant even for staff. Disabled accounts, archived targets, ended grants and any non-active memberships fail closed. A missing membership is allowed. Review never changes clinic membership or role assignments. Receptionists cannot assign PATIENT or any staff role. Only administrators retain assignment authority.

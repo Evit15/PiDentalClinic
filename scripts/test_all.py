@@ -2,6 +2,7 @@
 import json
 from role_checks import exercise
 from patient_checks import verify_patients
+from access_checks import verify_links
 import os
 from pathlib import Path
 import re
@@ -26,7 +27,7 @@ PACKAGE = 'vn.pidental.pi_dental_clinic.automated'
 DEFINE = '--dart-define=API_BASE_URL=http://10.0.2.2:18080'
 FIXTURES = ('admin', 'doctor', 'receptionist', 'assistant', 'patient', 'unassigned','multi','both','inactive','outside')
 env = {k: v for k, v in os.environ.items() if not k.startswith(
-    ('GOOGLE_', 'FIREBASE_', 'GCLOUD_', 'DATABASE_', 'MIGRATION_', 'PG', 'TEST_DATABASE_'))}
+    ('LINK_', 'GOOGLE_', 'FIREBASE_', 'GCLOUD_', 'DATABASE_', 'MIGRATION_', 'PG', 'TEST_DATABASE_'))}
 env.update(CI='true', NODE_ENV='test', NO_UPDATE_NOTIFIER='1')
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 services = []
@@ -131,6 +132,7 @@ def accounts():
 
     users_before = sql('SELECT COUNT(*) FROM users')
     verify_patients(API, request, tokens, check)
+    verify_links(API, request, tokens, users, check, sql)
     check(sql('SELECT COUNT(*) FROM users') == users_before, 'Patient created an account')
     check(sql("""SELECT EXISTS (
         SELECT 1 FROM patient_events WHERE action = 'SEARCH'
@@ -169,15 +171,18 @@ def stack():
     print('Applying test migrations')
     run('npm', 'run', 'db:deploy', cwd=BACKEND)
     run('node_modules/.bin/prisma', 'migrate', 'status', cwd=BACKEND)
+    run('npm', 'run', 'db:deploy', cwd=BACKEND)
     print('Testing concurrent provisioning')
     run('node', '--test', 'dist/tests/test/provisioning.integration.js', cwd=BACKEND)
     service('api', 'node', 'dist/tests/test/server.js', cwd=BACKEND,
-            settings=dict(env, PORT='18080', FIREBASE_PROJECT_ID=PROJECT,
+            settings=dict(env, LINK_HMAC_KEY=secrets.token_hex(32), PORT='18080', FIREBASE_PROJECT_ID=PROJECT,
                           FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'))
     wait('NestJS', lambda: request(API+'/health')['status'] == 'ok')
     wait('database readiness', lambda: request(API+'/health/ready')['status'] == 'ready')
     print('PASS PostgreSQL, migrations, concurrency and probes')
     accounts()
+    run('node','--test','dist/tests/test/access.integration.js',cwd=BACKEND)
+    print('PASS forced grant rollback')
     for key in ['DATABASE_URL','MIGRATION_DATABASE_URL','TEST_DATABASE_URL']:
         del env[key]
 
@@ -287,10 +292,22 @@ def android_tests(adb, app):
         pid = adb('shell', 'pidof', PACKAGE)
         check(pid.isdigit(), 'Test app failed to start')
 
+        captured = False
         def finished():
+            nonlocal captured
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
             check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
                   'Android runtime error: '+marker)
+            if marker == 'PI_ACCESS_OK' and 'PI_FAMILY_SCREEN' in lines and not captured:
+                check(PACKAGE in adb('shell','dumpsys','activity','activities').split('mResumedActivity:')[-1].splitlines()[0] or
+                      any(PACKAGE in line and 'mCurrentFocus' in line for line in adb('shell','dumpsys','window').splitlines()), 'Unexpected foreground')
+                serial = adb('get-serialno')
+                image = sp.check_output(['adb','-s',serial,'exec-out','screencap','-p'],timeout=10)
+                check(image.startswith(b'\x89PNG'),'Invalid capture')
+                with tempfile.NamedTemporaryFile(prefix='pi-family-',suffix='.png',delete=False) as out:
+                    out.write(image)
+                    print('Synthetic family screenshot',out.name)
+                captured = True
             return marker in lines and 'All tests passed!' in lines
 
         wait('Android '+marker, finished, 150)
@@ -303,6 +320,8 @@ def android_tests(adb, app):
     phase('PI_TEST_SWITCHED')
     install('patient_test.dart')
     phase('PI_PATIENTS_OK')
+    install('access_test.dart')
+    phase('PI_ACCESS_OK')
 
 
 def verify():
@@ -343,7 +362,7 @@ def verify():
     android()
     check(all(p.poll() is None for p in services), 'Test service exited early')
     log = (work/'api').read_text()
-    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic desk note|/patients', log),
+    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
           'Backend runtime error')
     print('PASS runtime logs')
 

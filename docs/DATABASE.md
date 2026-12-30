@@ -72,7 +72,7 @@ erDiagram
 | role_events | clinic_id → clinic, actor_id → user, member_id? scoped to clinic, action, role?, occurred_at | Append-only history of changes and sensitive reads. Index (clinic_id, occurred_at, id) |
 | patients | UUID id, clinic_id → clinic, patient_code, full_name, search_name, date_of_birth? DATE, gender?, phone_number?, normalized_phone_number?, email?, address?, emergency_contact_name?, emergency_contact_phone?, administrative_notes?, status, version, created_by and updated_by → user, archived_by? → user, created_at, updated_at, archived_at? | Unique (clinic_id, patient_code) and (clinic_id, id). Staff attribution only. No link to a patient login. Phone and email may repeat |
 | patient_events | UUID id, clinic_id → clinic, patient_id? scoped to clinic, actor_id → user, action, changed_fields, request_id, occurred_at | Composite FK prevents unrelated patient references. Empty searches use a null target. Audit UTC timestamps use timestamptz(3) |
-| link_requests | requester_id → user, name, phone, birth_date, identity_number?, relationship, notes?, status | No patient selection exposed to requester. Notes policy OPEN D-04 |
+| link_requests | requester_id → user, name, phone, birth_date, fingerprint?, relationship, note code?, status | No patient selection exposed to requester. Optional coded notes only |
 | link_events | request_id → link_requests, actor_id → user, kind, occurred_at, message?, verification_basis?, patient_id? → patients | Append-only. Approval identifies patient and verification basis |
 | patient_grants | request_id → link_requests, user_id → user, patient_id → patients, verified_relationship, approved_actions, granted_at, revoked_at?, revoked_by? → user | Unique request_id and unique active (user_id, patient_id). Revocation fields set together |
 
@@ -119,8 +119,8 @@ Use text with named check constraints for these logical enums. No additional lif
 | clinic_memberships.status | ACTIVE, SUSPENDED, REVOKED |
 | clinic_roles.status | ACTIVE, REVOKED |
 | clinic_roles.role | ADMIN, DOCTOR, RECEPTIONIST, ASSISTANT, PATIENT |
-| link_requests.status | pending, needs_info, approved, rejected |
-| link_events.kind | submitted, info_requested, responded, approved, rejected, revoked |
+| link_requests.status | pending, needs_info, approved, rejected, cancelled, expired |
+| link_events.kind | submitted, info_requested, responded, approved, rejected, cancelled, expired, granted, revoked, relinquished and scoped reads |
 | doctor_windows.kind | working, day_off |
 | appointments.status | booked, confirmed, checked_in, cancelled |
 | encounters.status | draft, confirmed |
@@ -188,3 +188,9 @@ Prefer additive changes compatible with the previous app revision. Check backup 
 Migration `202612300001_patients` adds a zero-initialized integer patient_sequence to clinics, plus patients and patient_events. Registration locks the clinic, checks duplicates, increments the counter and writes the profile and audit in one transaction. Codes start at BN000001 per clinic, use a minimum of six digits and grow without truncation. Never decrement on archive or reuse a committed code. Gaps carry no meaning. UUIDs are the stable identifiers for future clinic-scoped links and encounters.
 
 PATCH and archive transitions update only a matching clinic, UUID and version, then increment the version. An edit must also match ACTIVE. Failed transitions roll back events with the row. A repeated archive or restore already in the requested state is a no-op. Historical archive and restoration times and actors remain available in patient_events. Migration SQL uses ordinary PostgreSQL types, row locks and indexes suitable for Cloud SQL.
+
+## Implemented v0.5.0 linking schema
+
+Migration `202612300002_patient_access` is additive. PatientLinkRequest (link_requests) stores the submitted relationship, open evidence, outcome codes, verification JSON, reviewer and timestamps. Approval resolves the clinic-scoped patient UUID. PatientAccess (patient_grants) stores the verified relationship, READ_PROFILE capability, grantor, grant time and paired revocation fields. A composite foreign key binds clinic, source request, recipient and patient. A unique request ID prevents reuse. Partial indexes prevent duplicate open requests by account, clinic, folded name and birth date and duplicate active grants by account and patient.
+
+LinkEvent (link_events) is append-only through the API. It records the actor, time, action and optional code, with matching clinic/request and grant references. Join to the retained source request for requester and resolved patient. The request UUID correlates the workflow. Each mutation locks the clinic in the same order as patient and role writes, rechecks state and commits its audit atomically. UTC instants use timestamptz. Birth dates use DATE. No change to users, memberships, role assignments, patient codes or existing audits.

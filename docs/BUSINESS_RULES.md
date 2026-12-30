@@ -4,7 +4,7 @@ These rules interpret [the requirements](REQUIREMENTS.md) for the [database desi
 
 ## Identity and linking · AUTH, ROLE, PAT, LINK
 
-v0.3.0 requires explicit [first administrator setup](../README.md#clinic-roles-and-first-administrator). New users remain unassigned. Only a clinic administrator may enroll an account and grant any of the five roles, including PATIENT. No self-grants. Suspension pauses all grants and reactivation restores outstanding ones. Permanent membership revocation ends every grant. Rejoining after permanent revocation remains OPEN. Revoking one role leaves all others intact. A Patient role grants no patient record access.
+v0.3.0 requires explicit [first administrator setup](../README.md#clinic-roles-and-first-administrator). New users remain unassigned. Only a clinic administrator may enroll an account and grant any of the five roles, including PATIENT. No self-grants. Suspension pauses role grants and reactivation restores outstanding roles. Permanent membership revocation ends every role grant. Both suspension and revocation block personal reads under D-04. Rejoining after permanent revocation remains OPEN. Revoking one role leaves all others intact. A Patient role grants no patient record access.
 
 Firebase provider linking adds a verified sign-in method to an existing account. NestJS maps the verified Firebase identity to a stable internal UUID. A provider change grants no role, clinic membership or patient permission. Never merge accounts or attach a patient by matching a phone number, name or birth date. If an identity belongs to another account, stop without transferring permissions. Staff can register two patients sharing a phone without creating either login. Use the clinic's patient code to distinguish them.
 
@@ -17,7 +17,7 @@ Firebase provider linking adds a verified sign-in method to an existing account.
 | Pending | Reviewer rejects | Rejected, no grant |
 | Active grant | Authorized revocation | Grant ends, prior approval remains in history |
 
-Require name, phone, birth date and relationship. Identity number is optional. Notes policy is OPEN. Do not approve incomplete requests. Block review of one’s own request even when the requester also holds a reviewer role. Record the verified relationship and approved actions independently of the submitted claim. Do not infer booking authority from permission to read. A second review of the same terminal request cannot create a grant. Reapproval after revocation should use a fresh request to preserve the chain of decisions.
+Require name, phone, birth date and relationship. Identity number is optional. Notes are optional codes. Do not approve incomplete requests. Block review of one’s own request even when the requester also holds a reviewer role. Record the verified relationship and approved actions independently of the submitted claim. Do not infer booking authority from permission to read. A second review of the same terminal request cannot create a grant. Reapproval after revocation should use a fresh request to preserve the chain of decisions.
 
 ## Scheduling · APT
 
@@ -66,7 +66,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | --- | --- |
 | D-02 | Session lifetime, Firebase phone OTP configuration, shared phones and conflicting identities |
 | D-03 | Billing roles, clinical duty evidence and future patient onboarding |
-| D-04 | Notes requirement, verification evidence, independent review procedure, revocation authority and guardian booking |
+| D-04 | Personal access resolved below. Guardian booking remains deferred |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Participation, draft visibility, amendments, plan ownership, completion criteria and reporting timestamp. Confirm the proposed clinical cardinalities in DATABASE.md |
 | D-07 | Price lock point, catalog edits, discount rules, deposit allocation and split billing |
@@ -92,3 +92,18 @@ Only the full name is required (nonblank, up to 150 characters). Keep the entere
 A shared normalized phone, an equal folded name, or a matching birth date with the supplied name contained in the stored name raises a possible match in that clinic. Only Admins can see archived candidates. Return at most five candidates for review. Confirmation permits creation even for identical names or contacts. This heuristic can miss matches or flag unrelated people. Never merge, reject on shared contact alone or grant account access.
 
 Keep codes immutable. Archive preserves all profile fields and records the actor and time. Restoration clears the current archive markers and records its own event. Repeating the same status is a no-op. Ordinary changes require an ACTIVE profile and matching revision. Reload after conflicts. Future linking must use separate, verified permissions against the clinic and patient UUID.
+
+## D-04 · approved v0.5.0 policy
+
+An active account may request access without enrollment. A single READ_PROFILE grant for that user, clinic and active patient is sufficient unless an existing clinic membership is inactive, suspended or revoked. PATIENT alone never authorizes a read. No grant assigns a role, changes staff rights or permits booking.
+
+A different active Admin or Receptionist confirms the signed-in request, checks original documents at the clinic and records IN_PERSON, identity, patient match and relationship as VERIFIED. Match the normalized patient name and any recorded birth date. Confirm the correct patient code even when phones are shared. Use the representative’s contact for a child. Optional notes are predefined codes only.
+
+| Verified relationship | Basis | Consent | Authority |
+| --- | --- | --- | --- |
+| SELF | IDENTITY | NOT_APPLICABLE | NOT_APPLICABLE |
+| PARENT | PARENTAL_AUTHORITY | NOT_APPLICABLE | VERIFIED |
+| LEGAL_GUARDIAN | GUARDIANSHIP | NOT_APPLICABLE | VERIFIED |
+| SPOUSE or OTHER_AUTHORIZED_PERSON | CONSENT | VERIFIED | NOT_APPLICABLE |
+
+A parent must prove current authority. Marriage or kinship alone grants nothing. A reviewer may request additional evidence (NEEDS_INFO), receive a coded reply (PENDING), or reject with a predefined reason and NOT_VERIFIED outcome. The requester can cancel either open state. Reviewers can expire open requests after 30 days. Only PENDING can become APPROVED. Terminal decisions are final. Each active grant can be relinquished by its recipient or revoked by authorized clinic staff. Any subsequent grant requires a fresh review. There is no automatic restoration.

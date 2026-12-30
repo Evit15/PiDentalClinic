@@ -1,3 +1,8 @@
+import 'package:go_router/go_router.dart';
+
+import '../../roles/roles.dart';
+import '../../patients/domain/patient.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +56,17 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     Text(user.email),
                     const RoleHome(),
+                    TextButton.icon(
+                      onPressed: () => context.go('/personal'),
+                      icon: const Icon(Icons.family_restroom),
+                      label: const Text('Hồ sơ của tôi'),
+                    ),
+                    if (ref.watch(accessProvider).value?.writePatients == true)
+                      TextButton.icon(
+                        onPressed: () => context.go('/reviews'),
+                        icon: const Icon(Icons.fact_check_outlined),
+                        label: const Text('Yêu cầu liên kết'),
+                      ),
                     const SizedBox(height: 24),
                     OutlinedButton.icon(
                       onPressed: actions.signOut,

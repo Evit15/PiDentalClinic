@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.4.0. 19 tasks verified, 63 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.5.0. 24 tasks verified, 58 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
@@ -77,13 +77,27 @@ Flutter analysis, formatting, 21 tests, debug APKs and device integration passed
 
 **Verification (2026-12-30).** Applied additive migration `202612300001_patients` to the verified Neon development database and checked migration status and connectivity. No real profiles or permissions changed. `./scripts/test-all.sh` exited 0 with 19 backend tests, isolated PostgreSQL and Firebase Emulator API checks (concurrent codes, shared contacts, isolation, stale writes and audit), 32 Flutter tests, APK build and unattended Android workflows A–E (`PI_PATIENTS_OK`). Test services exited. The development APK started on emulator-5554 with the login screen and backend readiness confirmed on port 8080.
 
-## [v0.5 Patient Linking](docs/releases/v0.5.md)
+## [v0.5.0 Patient Linking and Family Access](docs/releases/v0.5.md)
 
-- [ ] v0.5-T1 · A · 5h — Submit requests and display own status
-- [ ] v0.5-T2 · B · 5h — Handle clarification, response and rejection
-- [ ] v0.5-T3 · C · 5h — Approve verified requests atomically
-- [ ] v0.5-T5 · D · 2h — Verify independent review and grant scope
-- [ ] v0.5-T4 · D · 3h — Support individual revocation and review history
+**Recovery (2026-12-30).** v0.4.0 was already committed in `87c5e18`. Its separate verification was stopped after the scope correction. Recovered T1–T5 in backend patient-access, Flutter patient_access, API and Android tests, scripts and docs (25 modified, 14 untracked, nothing staged before this progress edit). Prior pi5run recorded a complete pass. Neon read-only metadata matches all four SQL migrations including `202612300002_patient_access`, none unfinished. D-04 requires independent in-person original document checks, coded outcomes and applicable consent or authority. Active grants allow personal reads without roles or enrollment. Non-active memberships, disabled users, archived patients and ended grants deny reads. Only Admin assigns roles.
+
+**API and Flutter checkpoint.** Added rejection checks for free-text notes and document fields and confirmed receptionist approval without enrollment in scripts/access_checks.py. The release run passed 21 backend tests, Docker build, clean migration and repeat deploy, Firebase Auth Emulator, PostgreSQL API checks, forced grant rollback, formatting, analysis and 40 Flutter tests. Development liveness and readiness returned 200.
+
+- [x] v0.5-T1 · A · 5h — Submit requests and display own status
+- [x] v0.5-T2 · B · 5h — Handle clarification, response and rejection
+- [x] v0.5-T3 · C · 5h — Approve verified requests atomically
+- [x] v0.5-T5 · D · 2h — Verify independent review and grant scope
+- [x] v0.5-T4 · D · 3h — Support individual revocation and review history
+
+**Acceptance results (2026-12-30).** `./scripts/test-all.sh` exited 0 on Android 15 emulator-5554. Isolated APK build, NestJS probes, Firebase authentication, account switching, patient management, family switching, revocation, denied reads, runtime logs and cleanup passed (`PI_ACCESS_OK`). The test runner preserved the development installation.
+
+- T1 passed. Family submission without CCCD remained pending and exposed no patient.
+- T2 passed. A coded question, response and rejection produced the expected history without a grant.
+- T3 passed. Missing evidence failed. Forced grant failure rolled back the approval, evidence clearing and events.
+- T4 passed. Two guardians shared a child and one held two grants. Revocation blocked only one pair in the same session. Review history remained accessible.
+- T5 passed. A second reviewer role could not override self-review denial. READ_PROFILE did not authorize BOOK. Restricted memberships, disabled accounts and archived patients were denied.
+
+**Release checkpoint.** The v0.5.0 development APK opened at Vietnamese sign-in with no app-scoped exceptions. No live sign-in attempted. Local API PID 18238 and emulator-5554 were left running. No outstanding v0.5.0 failures. The release spans 42 files including the migration, backend, Flutter features, tests and documentation. Review and commit only this release. Stop before v0.6.0.
 
 ## [v0.6 Service Management](docs/releases/v0.6.md)
 

@@ -1,6 +1,6 @@
 # PiDentalClinic
 
-v0.2.0 connects Android Google sign-in to the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic membership and administrative patient management are available. Clinical encounters, Web and iOS remain future work.
+v0.2.0 connects Android Google sign-in to the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic membership, administrative patient management and verified family access are available. Clinical encounters, Web and iOS remain future work.
 
 ## Configure Google sign-in
 
@@ -75,7 +75,7 @@ The debug APK is at `build/app/outputs/flutter-apk/app-debug.apk`. The developme
 
 For a separate real-provider smoke check, launch the normal development app on a signed-out emulator. Use a dedicated synthetic Google test account. Cancel the chooser once, retry, and verify the welcome name and email. Restart without clearing data and verify the same profile. Sign out, try Back, then sign in again. Confirm one internal user and one identity in development without printing personal data. Do not capture account screens or log bearer tokens.
 
-GET /api/v1/auth/me requires a Firebase ID token. The server checks revocation and returns 401 for invalid sessions, 403 for denied accounts and 503 for unavailable dependencies. The app retries 401 once with a forced refresh. Local logout clears this device's session. There are no staff grants, patient permissions or additional providers in this release.
+GET /api/v1/auth/me requires a Firebase ID token. The server checks revocation and returns 401 for invalid sessions, 403 for denied accounts and 503 for unavailable dependencies. The app retries 401 once with a forced refresh. Local logout clears this device's session. Sign-in itself creates no staff or patient permissions.
 
 Run `npm run lint && npm test` in backend. For the concurrency integration test, apply the migration to an empty disposable loopback PostgreSQL database named auth_test. Set TEST_DATABASE_URL for that database only and run `node --test dist/tests/test/provisioning.integration.js` after npm test. This test writes synthetic accounts. Never point it at Neon.
 
@@ -104,3 +104,14 @@ Use the [development migration workflow](backend/README.md) after verifying the 
 For an unattended demonstration use `./scripts/test-all.sh`. For a manual check with an already authorized test account, select a clinic and a staff role, then **Bệnh nhân**. An Admin or Receptionist can select **Thêm bệnh nhân**, enter a synthetic name, save and search for the generated BN code. Try two synthetic names with the same phone, inspect the warning and confirm only when appropriate. Open an active profile to edit. An Admin can archive, filter **Hồ sơ đã lưu trữ**, restore and check **Lịch sử thay đổi**. Doctors and assistants see basic information only. Patient and unassigned accounts have no directory access.
 
 Use synthetic data only. A profile does not create or link an account. See [business rules](docs/BUSINESS_RULES.md), [permissions](docs/PERMISSIONS.md) and [API](docs/ARCHITECTURE.md).
+
+## Patient linking and family access (v0.5.0)
+
+Apply `202612300002_patient_access` using the verified development migration workflow above. The configured clinic code defaults to `primary` (server override `LINK_CLINIC_CODE`). For optional CCCD comparison provision a dedicated random 32-byte hex `LINK_HMAC_KEY` in the backend process environment. Development also reads ignored backend/.env and backend/.env.link. Keep the key stable across instances and pending reviews. No keys belong in Flutter. See [security](docs/SECURITY.md) and [API routes](docs/ARCHITECTURE.md).
+
+1. Use synthetic profiles only. Sign in, open **Hồ sơ của tôi**, then **Liên kết hồ sơ bệnh nhân**. Enter the clinic code, name, birth date, contact phone and relationship. A child can use a representative’s phone without CCCD. Acknowledge privacy and submit.
+2. Check **Yêu cầu liên kết**. The requester can cancel or respond to a request for documents. No patient matches are shown.
+3. A different Admin or Receptionist opens **Yêu cầu liên kết** from home. Confirm the request reference on the signed-in requester’s screen, search by patient code, verify original documents in person and complete the applicable checks. Confirm approval or choose a rejection reason. Inspect **Lịch sử xét duyệt**.
+4. Refresh the personal screen and switch profiles. To remove just one connection, use **Từ bỏ quyền truy cập** or have staff open **Bệnh nhân** → **Tài khoản được liên kết**, choose a reason and confirm. Check again from the original session.
+
+Run `./scripts/test-all.sh` for the isolated demonstration without Google account selection. See [test coverage](docs/TESTING.md).

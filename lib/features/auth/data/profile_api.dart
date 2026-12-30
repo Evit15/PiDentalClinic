@@ -41,6 +41,7 @@ class ProfileApi {
             .send(request)
             .then(http.Response.fromStream)
             .timeout(const Duration(seconds: 12));
+        if (response.statusCode == 429) throw AuthFailure.rateLimited;
         if (response.statusCode == 400) throw AuthFailure.invalid;
         if (response.statusCode == 401) continue;
         if (response.statusCode == 403) throw AuthFailure.forbidden;

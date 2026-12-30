@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### v0.5.0 — Patient Linking and Family Access
+
+- Added Vietnamese self and family requests, coded clarification and replies, status tracking, review history and profile switching.
+- Added independent in-person review by Admins and Receptionists. Optional identity numbers use a scoped fingerprint. Closing a request clears the submitted demographics and fingerprint.
+- Added audited READ_PROFILE grants, individual revocation and voluntary withdrawal. Personal access requires no role assignment or clinic enrollment. Restricted memberships still block access.
+- Added migration `202612300002_patient_access` and synthetic API, rollback, Flutter and Android checks.
+
 ### v0.4.0 — Patient Management
 
 - Added account-independent clinic patients and transactional BN codes, optional contacts and date-only birth dates.

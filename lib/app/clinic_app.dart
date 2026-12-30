@@ -1,3 +1,5 @@
+import '../features/patient_access/screens.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +34,10 @@ final _routerProvider = Provider((ref) {
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
+      if (path == '/reviews' &&
+          ref.read(accessProvider).value?.writePatients != true) {
+        return '/denied';
+      }
       if (path == '/patients' &&
           ref.read(accessProvider).value?.directory != true) {
         return '/denied';
@@ -44,6 +50,11 @@ final _routerProvider = Provider((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/personal', builder: (_, _) => const AccessScreen()),
+      GoRoute(
+        path: '/reviews',
+        builder: (_, _) => const AccessScreen(review: true),
+      ),
       GoRoute(path: '/patients', builder: (_, _) => const PatientDirectory()),
       GoRoute(path: '/denied', builder: (_, _) => const Denied()),
       for (final path in ['/members', '/members/:id', '/audit'])

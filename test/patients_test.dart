@@ -49,6 +49,7 @@ class Fixture extends FakeAuth {
       ];
     }
     if (error) throw AuthFailure.network;
+    if (path.contains('/access?')) return {'items': <Json>[], 'hasMore': false};
     if (path.contains('?')) {
       await pending?.future;
       return {

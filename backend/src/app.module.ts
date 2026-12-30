@@ -1,3 +1,4 @@
+import { PatientAccessModule } from './modules/patient-access/module.js';
 import { PatientModule } from './modules/patients/patient.module.js';
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { Database } from './database/database.js';
@@ -20,11 +21,13 @@ class DatabaseModule {
 @Module({ controllers: [HealthController] })
 export class AppModule {
   static configure(databaseUrl?: string, auth?: AuthConfig): DynamicModule {
+    const identity = AuthModule.configure(auth);
     return {
       module: AppModule,
       imports: [
         DatabaseModule.configure(databaseUrl),
-        PatientModule.configure(AuthModule.configure(auth)),
+        PatientModule.configure(identity),
+        PatientAccessModule.configure(identity),
       ],
     };
   }
