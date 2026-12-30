@@ -158,7 +158,7 @@ export function validateTooth(
   )
     throw new BadRequestException();
 }
-class ProcedureTooth {
+export class ProcedureTooth {
   @Api() @IsInt() tooth!: number;
   @Api({ enum: surfaces, isArray: true })
   @IsArray()

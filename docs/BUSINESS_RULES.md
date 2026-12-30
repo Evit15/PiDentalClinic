@@ -72,7 +72,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | D-03 | Billing roles, clinical duty evidence and future patient onboarding |
 | D-04 | Personal access resolved below. See explicit appointment grants below |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
-| D-06 | Participation, draft visibility, amendments, plan ownership, completion criteria and reporting timestamp. Confirm the proposed clinical cardinalities in DATABASE.md |
+| D-06 | Clinical and planning decisions below. Future reporting timestamp remains open |
 | D-07 | Catalog permissions resolved below. Open billing lock point, discount rules, deposit allocation and split billing |
 | D-08 | Reminder configuration, recipients and offsets already past when booked |
 | D-09 | Counted appointment statuses, gross or discounted service value and balance population at cutoff |
@@ -84,7 +84,7 @@ These are questions for the clinic, not additional release features. Leave undec
 
 - **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. The last active Admin is protected by a transactional check. Resolve outstanding work on departure before clinical workflows. Patient search and duplicate handling are specified below. Shared numbers remain valid.
 - **D-05** Decide who may confirm, move, cancel and check in at each stage, including late arrival and missed visits. Define duration, past booking rules and patient overlaps. A reserved walk-in can use a doctor slot. If arrival must precede assignment, decide how to persist arrival independently of appointments and encounters before v0.9.
-- **D-06** Decide whether a visit can have multiple encounters, whether a follow-up needs an explicit appointment link and what completes a multi-procedure plan item. A planned date alone never reserves time.
+- **D-06** One examination per source. Target dates have no appointment requirement. See treatment planning below for explicit completion rules.
 - **D-07** Decide if standalone lines and split billing are permitted. Until resolved, do not bill a procedure twice. Define the authorized correction process for incorrect invoices, payments and applications before use. Preserve original entries and agree how corrections affect reports. Void, reversal and refund features require separate approval.
 - **D-08** Decide recipient and device rules, missing accounts, retry limits and late reminders. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
 - **D-09** Example for reconciliation assuming confirmed work counts on the service day and balances are cumulative. Monday’s services total 300,000 VND before a 30,000 discount. A 50,000 deposit received Sunday is applied Monday. Monday closes with 220,000 due and no new receipts. Tuesday’s 100,000 payment yields 100,000 receipts, zero new service value and 120,000 due. Agree whether Monday reports 300,000 gross or 270,000 net and how to attribute discounts across dates.
@@ -184,3 +184,17 @@ Walk-ins remain separate from scheduled appointments. Assignment never reserves 
 DRAFT can start, complete directly or cancel. IN_PROGRESS can complete or cancel. COMPLETED documents performance only. The doctor may correct documentation while the encounter remains editable. Service changes require a procedure draft and an active replacement service. Preserve historical code and name through catalog changes. CANCELLED retains the reason and optional explanation. Neither terminal state can be reversed.
 
 Resolve all procedures before signing. After signing only append signed additions. Neither recording work nor linking teeth changes the odontogram or generates diagnoses. Linked diagnoses must retain their encounter-local position. No plans, financial amounts, inventory or patient publication.
+
+### D-06 plan ownership · approved 2026-12-30
+
+Apply the [owner-only decision](PERMISSIONS.md#treatment-plans--d-06-approved-2026-12-30) to independent plans across visits. Only creation requires an ongoing consultation. Unrelated reporting decisions remain open.
+
+### Treatment planning · v0.13.0
+
+Multiple independent plans may span visits. A target date reserves no slot. Draft phases and items are ordered by the doctor. Service code and name are captured at selection and retained across unchanged revisions even after archival. Only active services in active categories may be newly selected. A plan neither diagnoses nor changes observed tooth findings.
+
+Draft → proposed → accepted → in progress → completed. Initial refusal ends the plan. Cancellation closes unfinished scope. A replacement draft or proposal never interrupts an accepted plan. Refusing a replacement leaves the active revision unchanged. A new proposal requires its own decision. A staff record of a patient's response is neither a signature nor legal informed consent.
+
+Planned items can start, defer or cancel. Deferred work resumes into execution. Only an effective item in progress can receive a completed procedure with matching service, teeth and surfaces. One procedure supports one logical item at a time. The doctor explicitly records whole units, including zero for an intermediate step. The sum cannot exceed planned quantity. Completion requires the full quantity and a separate clinical action. Linking leaves the encounter untouched. Correct an erroneous link before completion with an audited unlink. Cancellation retains all prior units.
+
+Count completed items over all non-cancelled items in the effective revision or phase. Deferred items remain unfinished. Zero actionable items yield no ratio and cannot complete. Report all status counts, planned units and performed units including work on cancelled items. Plan completion requires at least one completed item, no remaining actionable work, no pending revision and an explicit action. No financial interpretation applies.

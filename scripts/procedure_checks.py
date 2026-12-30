@@ -70,6 +70,8 @@ def verify_procedures(call, race, check, sql, path, source, service, foreign, ac
     check(direct['procedures'][1]['completedAt'],'Direct completion')
     draft=send(command('CREATE',9,**data))['procedures'][2]
     send(command('CANCEL',10,draft,cancellationReason='PATIENT_DECLINED'))
+    from plan_checks import verify_plans
+    plan_url=verify_plans(call,race,check,sql,path,service,foreign,call("doctor",path)["procedures"])
     sql(f"UPDATE services SET name='Changed',status='ARCHIVED',archived_at=now(),archived_by='{actor}' WHERE id='{service}'")
     send(command('CREATE',11,**data),400)
     correction=command('EDIT',11,p,**data,outcomeNotes='Corrected')
@@ -78,6 +80,7 @@ def verify_procedures(call, race, check, sql, path, source, service, foreign, ac
         result=sign(12)
     check([row['status'] for row in result['procedures']]==['COMPLETED','COMPLETED','CANCELLED']
           and all(row['serviceName']==p['serviceName'] for row in result['procedures']), 'Historical procedures')
+    check(call('doctor',plan_url)['revisions'][0]['phases'][0]['items'][0]['serviceName']==p['serviceName'],'Plan snapshot')
     for action in ['CREATE','EDIT','CANCEL']:
         send(command(action,result['version'],p if action!='CREATE' else None,**data),409)
     for table in ('dental_procedures','procedure_teeth','procedure_events'):

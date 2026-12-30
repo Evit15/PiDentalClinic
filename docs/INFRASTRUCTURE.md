@@ -44,3 +44,11 @@ Use this as dated owner evidence of the rolling interval and feature availabilit
 ## v0.12.0 owner observation · 2026-12-30
 
 At approximately 14:39 GMT+07:00 (Asia/Saigon) the owner rechecked Backup & Restore for pi-dental-clinic. The default branch and selected source were production, the development branch identified above. Restore from history was available for recent points, advertised as “Instantly restore this branch to any point in the past 6 hour history window.” The selection displayed 14:39 local (07:39 UTC). Exact earliest and latest recoverable times were not displayed or independently verified. No settings change, snapshot or restore authorized.
+
+## v0.13.0 owner observation · 2026-12-30
+
+At approximately 15:39 ICT (08:39 UTC) the owner observed Backup & Restore for pi-dental-clinic. The default branch and selected source were production, the recorded development branch. Restore from history was available with a six-hour rolling window. The displayed point was 03:39 PM Asia/Saigon, GMT+07. The read-only baseline at 08:38:47 UTC lies within that advertised window. Only minute precision was visible. Exact endpoints were not independently verified and no restore was tested.
+
+The owner explicitly approved only `20261230130000_treatment_plans` with SHA-256 `a3b8f3f48f239be699b067ca2845be9456cc266b576fa2a3a7a2bde133f7a9bc` on gentle-band-38891252 / br-quiet-recipe-br6bc6e1 / neondb. See [execution record](../PROGRESS.md#v013-treatment-plans). This approval cannot be reused.
+
+Applied once at 08:41:07.411 UTC on 2026-12-30. Both connections verified 14 successful checksums, unchanged data and prior guards, 13 new enabled triggers and exact function bodies. Prisma status current and zero drift. No restore, snapshot or setting changes. Populated execution tests used isolated PostgreSQL only.

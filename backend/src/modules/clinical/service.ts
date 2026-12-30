@@ -134,6 +134,11 @@ export class ClinicalService {
         const linked = new Set(
           current.procedures.flatMap((p) => p.diagnoses.map((d) => d.position)),
         );
+        for (const link of await tx.planDiagnosis.findMany({
+          where: { encounterId: id },
+          select: { position: true },
+        }))
+          linked.add(link.position);
         for (const p of current.procedures)
           for (const t of p.teeth)
             validateTooth(input.dentition, t.tooth, t.surfaces);

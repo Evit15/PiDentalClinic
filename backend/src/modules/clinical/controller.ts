@@ -1,3 +1,5 @@
+import { PlanController } from '../plans/controller.js';
+import { PlanService } from '../plans/service.js';
 import {
   Controller,
   Body,
@@ -85,7 +87,10 @@ class ClinicalController {
     return this.api.visit(r.clinic, id, body);
   }
 }
-@Module({ controllers: [ClinicalController], providers: [ClinicalService] })
+@Module({
+  controllers: [ClinicalController, PlanController],
+  providers: [ClinicalService, PlanService],
+})
 export class ClinicalModule {
   static configure(auth: DynamicModule): DynamicModule {
     return { module: ClinicalModule, imports: [auth] };

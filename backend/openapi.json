@@ -5118,6 +5118,216 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{encounterId}/plans": {
+      "get": {
+        "operationId": "PlanController_list_api/v1",
+        "parameters": [
+          {
+            "name": "encounterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Treatment plans"
+        ]
+      },
+      "post": {
+        "operationId": "PlanController_create_api/v1",
+        "parameters": [
+          {
+            "name": "encounterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Treatment plans"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{encounterId}/plans/options": {
+      "get": {
+        "operationId": "PlanController_options_api/v1",
+        "parameters": [
+          {
+            "name": "encounterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Treatment plans"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{encounterId}/plans/{id}": {
+      "get": {
+        "operationId": "PlanController_detail_api/v1",
+        "parameters": [
+          {
+            "name": "encounterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Treatment plans"
+        ]
+      },
+      "post": {
+        "operationId": "PlanController_change_api/v1",
+        "parameters": [
+          {
+            "name": "encounterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Treatment plans"
+        ]
+      }
+    },
     "/api/v1/clinics": {
       "get": {
         "operationId": "AuthController_clinics_api/v1",
@@ -6615,7 +6825,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "contact": {}
   },
   "tags": [],
@@ -9465,6 +9675,211 @@
           "sequence",
           "reason",
           "content"
+        ]
+      },
+      "DiagnosisRef": {
+        "type": "object",
+        "properties": {
+          "encounterId": {
+            "type": "string"
+          },
+          "position": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "encounterId",
+          "position"
+        ]
+      },
+      "ItemInput": {
+        "type": "object",
+        "properties": {
+          "logicalId": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "priority": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "targetDate": {
+            "type": "string"
+          },
+          "teeth": {
+            "maxItems": 52,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureTooth"
+            }
+          },
+          "diagnoses": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagnosisRef"
+            }
+          }
+        },
+        "required": [
+          "serviceId",
+          "rationale",
+          "priority",
+          "quantity",
+          "teeth",
+          "diagnoses"
+        ]
+      },
+      "PhaseInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemInput"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ]
+      },
+      "CreatePlan": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "phases": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhaseInput"
+            }
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "originId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "rationale",
+          "phases",
+          "requestId"
+        ]
+      },
+      "Draft": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "phases": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhaseInput"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "rationale",
+          "phases"
+        ]
+      },
+      "ChangePlan": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "revisionId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SAVE",
+              "PROPOSE",
+              "REVISE",
+              "WITHDRAW",
+              "ACCEPT",
+              "DECLINE",
+              "START",
+              "DEFER",
+              "RESUME",
+              "CANCEL_ITEM",
+              "LINK",
+              "UNLINK",
+              "COMPLETE_ITEM",
+              "COMPLETE",
+              "CANCEL"
+            ]
+          },
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "logicalId": {
+            "type": "string"
+          },
+          "procedureId": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number"
+          },
+          "method": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "version",
+          "revisionId",
+          "action"
         ]
       },
       "MembershipDto": {

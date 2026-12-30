@@ -31,7 +31,7 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Maintain availability, confirm, move, cancel or check in | OPEN D-05 | Booking permission alone does not resolve these actions |
 | Read or enter encounter and procedure data | Responsible active Doctor only | See v0.11 below. Procedures deferred |
 | Confirm treatment | Doctor within clinical scope | An Assistant role alone cannot confirm |
-| Amend confirmed records or manage plans | Original Doctor may append signed additions | No replacement or plan management |
+| Amend confirmed records | Original Doctor may append signed additions | No replacement signer |
 | View personal treatment history | Deferred | No general participant search |
 | Create and edit services, categories and prices | Doctor or Admin in clinic | See catalog matrix below |
 | Issue invoices, discount, receive or allocate payments | OPEN D-03/D-07 | Report access does not confer billing rights |
@@ -159,3 +159,9 @@ An assignment alone is insufficient. Creation requires an ongoing consultation a
 ## Dental procedures · v0.12.0
 
 The examination matrix also governs every procedure, link, history entry and signed correction. The current responsible Doctor is the only performer and editor. No delegation. Service catalog access, appointment permissions, other staff roles and patient or family grants confer no procedure rights. Queue and catalog projections exclude procedure content.
+
+## Treatment plans · D-06 approved 2026-12-30
+
+Creation requires the authenticated active Doctor's own ongoing appointment or walk-in consultation. Validate and audit its encounter even when the optional origin is omitted. Derive the responsible membership and user on the server. Only that original active user with that same active membership and active Doctor grant in the original clinic may list, read history, revise, record decisions or manage execution for that patient across visits. Later operations need no ongoing visit. Suspension or revocation denies access immediately. No inheritance, transfer or delegation.
+
+Each origin, diagnosis and procedure must independently belong to that doctor's authorized encounters for the same patient and clinic. Ownership adds no record access. No other staff, administrative, patient or family authority grants plan access.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### v0.13.0 — Treatment plans
+
+- Added owner-only patient plans across consultations, ordered phases, planned dates, catalog snapshots, FDI surfaces and diagnosis references.
+- Added immutable proposals, staff-recorded decisions, replacement revisions, audited execution and quantity-based clinical progress from completed procedures.
+- Added Vietnamese Android planning from the examination and isolated API, database and device scenarios. No billing, patient publication or electronic signing.
+- Applied and verified the approved development migration. Verified signed procedures across visits and the complete Android treatment workflow.
+
 ### v0.12.0 — Dental procedures
 
 - Added doctor-only procedure documentation inside clinical encounters with catalog snapshots, teeth, surfaces, diagnosis links, lifecycle actions, audit events and signed addenda.

@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.12.0. 48 tasks verified, 34 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.13.0. 51 tasks verified, 31 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -323,9 +323,71 @@ Final ./scripts/test-all.sh exited 0. Android catalog, schedule and PI_BOOKING_O
 
 ## [v0.13 Treatment Plans](docs/releases/v0.13.md)
 
-- [ ] v0.13-T1 · A · 5h — Create and list separate plans
-- [ ] v0.13-T2 · B · 2.5h — Track planned dates and item transitions
-- [ ] v0.13-T3 · B · 2.5h — Link actual care to planned work
+- [x] v0.13-T1 · A · 5h — Create and list separate plans
+- [x] v0.13-T2 · B · 2.5h — Track planned dates and item transitions
+- [x] v0.13-T3 · B · 2.5h — Link actual care to planned work
+
+### v0.13.0 preflight · 2026-12-30
+
+Clean main c119c50 confirmed v0.12 complete. Both read-only connections matched [inventory](docs/INFRASTRUCTURE.md) and all 13 successful checksums including the snapshot guard. No management access found, recovery not independently verified. No new migration or approval. Emulator-5554 online, port 8080 listener not detected. Usage initially fallback then NORMAL. Only checkpoint edits unstaged. D-06 ownership requested because an own encounter does not grant longitudinal authority. Next test independent execution rules. All release gates pending.
+
+D-06 owner-only policy approved by owner on 2026-12-30. Next implement scoped persistence.
+
+Prisma format, additive schema diff and generation passed. Candidate 20261230130000_treatment_plans local only. No approval. Next add database guards and API. All release gates pending.
+
+Candidate SQL now includes ownership, revision, allocation and append-only guards. Unstaged, no database writes. Next implement API and rehearse isolated migration.
+
+Plan controller, scoped transactions and lifecycle compile after fixing include typing. Focused ESLint clean. Next verify isolated PostgreSQL and implement Android. Candidate remains local.
+
+Backend build and OpenAPI generation succeeded. Four focused plan tests passed. Version metadata updated. Next exercise populated PostgreSQL with synthetic identities and build Android workflows. No persistent changes.
+
+Isolated run exited 0. Clean replay, Prisma status and zero drift, repeated deploy, populated upgrade, synthetic role, clinical, procedure and plan allocation, revision, decision and race checks passed. Stack removed. Next Android workflows, extended security tests and release gates. Neon unchanged.
+
+Vietnamese phase and item editor added. Focused analysis found two brace style notices to fix. Android Google Services file matches vn.pidental.pi_dental_clinic. Next connect list, detail, decisions and execution. No new runtime or persistent migration.
+
+Connected plans from the authorized clinical screen, including pending versus active history, decisions, allocation and progress. Clinical Dart analysis clean after brace fixes. Next add Flutter tests and Android runtime scenario. Emulator last online, disposable stack removed, no persistent writes.
+
+Second isolated run stopped at the synthetic role revocation fixture because revoked_by and revoked_at were missing. Corrected the fixture. Next rerun the focused database and isolated Android booking flow with plan checks. Stack cleaned. No Neon writes.
+
+Updated migration a3b8f3f48f239be699b067ca2845be9456cc266b576fa2a3a7a2bde133f7a9bc passed isolated replay, drift, populated upgrade, ownership, suspension, revocation and cross-visit checks. Flutter focused 3 passed. Isolated Android in progress. Next verify Neon read-only baseline before seeking recovery evidence and approval.
+
+Neon read-only 2026-12-30 08:38:47 UTC both endpoints matched inventory, 13 checksums, no Prisma drift. 35 existing tables, 2 rows, aggregate SHA256 13e510413ad88146297ececb2d73cd00e98060be2cddedb680127d864429d049 and 14 enabled triggers digest 66c710702a43118e49dac67f44dd4ad6f4ed5fe97acc1dfb7866a7b493186d6b. Requested fresh recovery and approval for exact candidate. Next check isolated device run. No persistent writes.
+
+Owner approved only 20261230130000_treatment_plans SHA256 a3b8f3f48f239be699b067ca2845be9456cc266b576fa2a3a7a2bde133f7a9bc for gentle-band-38891252 / br-quiet-recipe-br6bc6e1 / neondb development. Console observation 08:39 UTC covers 08:38:47 UTC under six-hour window. No exact boundaries or restore test. Still at 13. Next revalidate and deploy only the approved migration then verify immediately. Android focused run active. Documentation and release edits unstaged.
+
+Migration verified. NORMAL before migration with effective remaining 56.47987616099071%. At 08:41:01 UTC both targets and prior checksums, unchanged SQL, zero drift and 134-second baseline age confirmed. Only approved 20261230130000_treatment_plans finished 08:41:07.411 UTC, deploy and verification exit 0. Both endpoints matched all 14 checksums, prior digests unchanged, 10 empty new tables, all constraints validated, unique indexes, 13 new enabled triggers and eight exact function bodies. Status current and zero drift. Populated guard execution, owner checks, progress, signing and race evidence from isolated rehearsal of identical SQL. No synthetic Neon writes. Next finish Android and full gate.
+
+Focused emulator-5554 PI_TREATMENT_PLANS_OK and PI_BOOKING_OK passed including deferral, allocation, replacement acceptance, completion, history and unauthorized access. Development install unchanged. Backend lint, compile and OpenAPI generation passed after adding withdrawal of pending replacements. Next verify extended signed-visit regressions then full unattended suite. No new migration.
+
+Extended isolated HTTP and PostgreSQL tests passed including linking two signed visits across revisions, same-patient ownership, independent sibling statuses, pending withdrawal and concurrent completion versus cancellation. Next verify final Android handoff to procedure documentation, refusal and cancellation, then release suite. Neon current at 14.
+
+Added editable consultation procedure prefill, device refusal and cancellation. Checker tests 15 passed. Corrected one Dart brace notice. Starting full unattended release gate on main c119c50, all release changes unstaged. Development API not yet started, emulator-5554 ready. Migration verified. Next monitor suite and verify normal debug runtime.
+
+Full suite exited 1 at exact OpenAPI path inventory. Added all three plan paths without removing earlier assertions. Focused production contract regression passed. Development API PID 85808 on 8080 health 200 ok and readiness 200 ready. Emulator-5554 online. Next rerun scripts/test-all.sh on corrected tests and verify development debug connectivity.
+
+Full rerun active. Backend 40, format, lint, build, schema, OpenAPI, Docker, isolated PostgreSQL setup, role and rollback checks passed. Updated testing, clinical decisions and database diagram. Emulator-5554, API PID 85808, test stack active. Next monitor Flutter and Android. Main c119c50 unstaged, migration verified.
+
+Full rerun Flutter format and analysis clean, 91 tests passed. Android emulator-5554 ready. Development API PID 85808, isolated stack active. Next monitor isolated device phases and finish normal debug verification and Git review.
+
+Android probes, automated authentication, account switching and patient workflows passed. Isolated test stack and emulator-5554 active, development PID 85808. Next monitor family, services, schedule and booking including plan checks. Main c119c50 unstaged. No new database work.
+
+Android family and service catalog passed. Schedule active. API PID 85808 and emulator-5554 online, disposable stack active, release edits unstaged. Next finish schedule, signed plans, booking, runtime logs and normal debug connectivity.
+
+Full rerun schedule, lifecycle, daily queue, clinical, procedure snapshot and signing checks passed. Owner, suspension, cross-patient access, concurrent revisions, allocation, signed visits and completion races passed. Rollback and populated upgrade passed. Next monitor PI_BOOKING_OK and final logs, verify normal debug state. API 85808, emulator-5554 and disposable stack active.
+
+Full rerun observed PI_TREATMENT_PLANS_OK on emulator-5554, including prefilled procedure documentation, two completed items, revision history, refusal and cancellation. Await final booking and unauthorized checks, log scan and cleanup, then normal debug app. Development API PID 85808. Changes unstaged.
+
+scripts/test-all.sh exited 0. Backend 40 and Flutter 91 passed, lint, formatting, analysis, build, Docker, schema, OpenAPI, all isolated database and Android checks including PI_BOOKING_OK, role denials, runtime logs and cleanup passed. Development install unchanged, API PID 85808, emulator-5554 online. Next verify normal debug app then Git review.
+
+### v0.13.0 final verification · 2026-12-30
+
+- T1 passed. Independent patient plans created during qualifying consultations, owner scope maintained across visits, forbidden roles and suspended or revoked grants denied. Both development connections verified through the approved migration above.
+- T2 passed. Ordered phases, dated items, explicit patient decisions and execution transitions tested. A completed item, a cancelled sibling and a future planned sibling retained distinct statuses and a 1/2 actionable ratio.
+- T3 passed. Two completed procedures from two signed visits fulfilled one logical item across revisions. Both signed records stayed unchanged. Incompatible and duplicate allocations failed. Concurrency and snapshot checks passed.
+- Final unattended gate exited 0. 40 backend and 91 Flutter tests passed along with format, lint, analysis, schema, OpenAPI, Docker, Android build, isolated authorization, rollback, upgrade, races, signing and runtime log checks. All 15 usage checker tests passed.
+- Emulator-5554 passed automatic authentication, account switching, patients, family, catalog, schedules and booking. PI_TREATMENT_PLANS_OK included two phases, service, tooth, surface and diagnosis selection, acceptance, deferral, two actual procedures, quantity confirmations, replacement activation, completion, decision history, refusal and cancellation. PI_BOOKING_OK included receptionist and other doctor denials. Test stack removed.
+- Development API PID 85808 on 8080 returned 200 ok and 200 ready. Normal debug PID 27312 showed “Đã kết nối máy chủ và cơ sở dữ liệu.” Both app requests returned 200 with no app-scoped Flutter or fatal errors. Left running for manual review.
+- Main c119c50 before local release commit. Only v0.13 changes selected. [Operational limits](docs/releases/v0.13.md#operational-limits) apply. Stop after commit. No push or deployment.
 
 ## [v0.14 Staff History](docs/releases/v0.14.md)
 

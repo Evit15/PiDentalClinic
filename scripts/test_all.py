@@ -178,6 +178,8 @@ def verify_booking_upgrade():
     run_upgrade(procedure.read_text())
     run_upgrade(next(p for p in migrations if p.parent.name == '20261230120100_procedure_snapshot_guard').read_text())
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Procedure upgrade changed visits')
+    run_upgrade(next(p for p in migrations if p.parent.name == '20261230130000_treatment_plans').read_text())
+    check(run_upgrade(evidence).splitlines()[-2:]==original,'Planning upgrade changed visits')
     print('PASS populated clinical and procedure upgrade')
     print('PASS populated v0.9 appointment and walk-in upgrade')
 
@@ -392,7 +394,7 @@ def android_tests(adb, app):
                 captured = True
             return marker in lines and 'All tests passed!' in lines
 
-        wait('Android '+marker, finished, {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 480}.get(marker, 150))
+        wait('Android '+marker, finished, {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 660}.get(marker, 150))
         print('PASS Android', marker)
 
     install('backend_test.dart')
@@ -483,7 +485,7 @@ def verify():
     android()
     check(all(p.poll() is None for p in services), 'Test service exited early')
     log = (work/'api').read_text()
-    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic procedure|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
+    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic plan|Synthetic rationale|Synthetic procedure|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
           'Backend runtime error')
     print('PASS runtime logs')
 

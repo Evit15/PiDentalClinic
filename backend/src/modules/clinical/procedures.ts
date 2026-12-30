@@ -163,6 +163,18 @@ export async function mutate(tx: Tx, parent: Parent, b: ProcedureChange) {
   };
   const service = await snapshot();
   const teeth = b.teeth ?? [];
+  if (
+    writing &&
+    p &&
+    (await tx.planAllocation.findUnique({ where: { procedureId: p.id } }))
+  ) {
+    const canonical = (rows: { tooth: number; surfaces: string[] }[]) =>
+      rows
+        .map((t) => [t.tooth, ...[...t.surfaces].sort()].join(':'))
+        .sort()
+        .join(',');
+    if (canonical(teeth) !== canonical(p.teeth)) throw new ConflictException();
+  }
   if (new Set(teeth.map((t) => t.tooth)).size !== teeth.length)
     throw new BadRequestException();
   for (const t of teeth) validateTooth(parent.dentition, t.tooth, t.surfaces);

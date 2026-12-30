@@ -129,11 +129,13 @@ class ProcedureEditor extends StatefulWidget {
     this.catalog,
     this.submit,
     this.close, {
+    this.planned,
     super.key,
   });
   final RecordData record;
   final String action;
   final Json? row;
+  final Json? planned;
   final ServiceRepository catalog;
   final ValueChanged<Json> submit;
   final VoidCallback close;
@@ -161,21 +163,27 @@ class _Editor extends State<ProcedureEditor> {
   void initState() {
     super.initState();
     if (editing) {
-      for (final Json t in old?['teeth'] ?? []) {
+      final source = old ?? widget.planned;
+      for (final Json t in source?['teeth'] ?? []) {
         teeth.add({
           'tooth': t['tooth'],
           'surfaces': List<String>.from(t['surfaces']),
         });
       }
       diagnoses.addAll(List<String>.from(old?['diagnosisIds'] ?? []));
+      for (final Json ref in widget.planned?['diagnoses'] ?? []) {
+        if (ref['encounterId'] == widget.record.id) {
+          diagnoses.add(widget.record.diagnosisId(ref));
+        }
+      }
       draft.addAll({
-        'serviceId': old?['serviceId'],
+        'serviceId': source?['serviceId'],
         'clinicalNotes': old?['clinicalNotes'],
         'outcomeNotes': old?['outcomeNotes'],
         'teeth': teeth,
         'diagnosisIds': diagnoses,
       });
-      service = old?['serviceName'];
+      service = source?['serviceName'];
       if (choose) load();
     }
   }
@@ -217,6 +225,10 @@ class _Editor extends State<ProcedureEditor> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         Text(widget.record.doctor),
+        if (widget.planned != null)
+          const Text(
+            'Kiểm tra dịch vụ và răng trước khi lưu. Liên kết với kế hoạch sau khi thực hiện.',
+          ),
         if (old != null) Text(old!['serviceName']),
         if (choose) ...[
           TextField(

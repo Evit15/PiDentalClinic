@@ -370,6 +370,7 @@ model ServiceCategory {
 }
 
 model Service {
+  planItems    PlanItem[]
   procedures   DentalProcedure[]
   appointments Appointment[]
   id           String            @id @default(uuid()) @db.Uuid
@@ -692,6 +693,8 @@ enum ClinicalStatus {
 }
 
 model Encounter {
+  qualifiedPlans   TreatmentPlan[]   @relation("qualification")
+  originatingPlans TreatmentPlan[]   @relation("origin")
   procedures       DentalProcedure[]
   id               String            @id @default(uuid()) @db.Uuid
   clinicId         String            @map("clinic_id") @db.Uuid
@@ -763,6 +766,7 @@ model Finding {
 }
 
 model Diagnosis {
+  planLinks   PlanDiagnosis[]
   links       ProcedureDiagnosis[]
   encounterId String               @map("encounter_id") @db.Uuid
   encounter   Encounter            @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -820,6 +824,7 @@ enum ProcedureStatus {
 }
 
 model DentalProcedure {
+  allocation         PlanAllocation?
   id                 String               @id @default(uuid()) @db.Uuid
   clinicId           String               @map("clinic_id") @db.Uuid
   encounterId        String               @map("encounter_id") @db.Uuid
@@ -891,4 +896,159 @@ model ProcedureEvent {
   @@unique([encounterId, submissionId])
   @@index([procedureId, version])
   @@map("procedure_events")
+}
+
+model TreatmentPlan {
+  id             String          @id @default(uuid()) @db.Uuid
+  clinicId       String          @map("clinic_id") @db.Uuid
+  patientId      String          @map("patient_id") @db.Uuid
+  doctorId       String          @map("doctor_id") @db.Uuid
+  authorId       String          @map("author_id") @db.Uuid
+  consultationId String          @map("consultation_id") @db.Uuid
+  consultation   Encounter       @relation("qualification", fields: [consultationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  originId       String?         @map("origin_id") @db.Uuid
+  origin         Encounter?      @relation("origin", fields: [originId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requestId      String          @map("request_id") @db.Uuid
+  status         String          @default("DRAFT")
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  revisions      PlanRevision[]
+  executions     PlanExecution[]
+  events         PlanEvent[]
+
+  @@unique([authorId, requestId])
+  @@index([clinicId, patientId, doctorId, authorId, createdAt, id])
+  @@map("treatment_plans")
+}
+
+model PlanRevision {
+  id           String        @id @default(uuid()) @db.Uuid
+  planId       String        @map("plan_id") @db.Uuid
+  plan         TreatmentPlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number       Int
+  status       String        @default("DRAFT")
+  title        String
+  rationale    String
+  reason       String?
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  proposedAt   DateTime?     @map("proposed_at") @db.Timestamptz(3)
+  supersededAt DateTime?     @map("superseded_at") @db.Timestamptz(3)
+  phases       PlanPhase[]
+  decision     PlanDecision?
+
+  @@unique([planId, number])
+  @@map("plan_revisions")
+}
+
+model PlanDecision {
+  revisionId String       @id @map("revision_id") @db.Uuid
+  revision   PlanRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  outcome    String
+  method     String
+  reason     String?
+  note       String?
+  actorId    String       @map("actor_id") @db.Uuid
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("plan_decisions")
+}
+
+model PlanPhase {
+  id           String       @id @default(uuid()) @db.Uuid
+  revisionId   String       @map("revision_id") @db.Uuid
+  revision     PlanRevision @relation(fields: [revisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  position     Int
+  name         String
+  description  String?
+  instructions String?
+  items        PlanItem[]
+
+  @@unique([revisionId, position])
+  @@map("plan_phases")
+}
+
+model PlanItem {
+  id          String          @id @default(uuid()) @db.Uuid
+  phaseId     String          @map("phase_id") @db.Uuid
+  phase       PlanPhase       @relation(fields: [phaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  logicalId   String          @map("logical_id") @db.Uuid
+  execution   PlanExecution   @relation(fields: [logicalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  serviceId   String          @map("service_id") @db.Uuid
+  service     Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  serviceCode String          @map("service_code")
+  serviceName String          @map("service_name")
+  position    Int
+  rationale   String
+  priority    String
+  quantity    Int
+  targetDate  DateTime?       @map("target_date") @db.Date
+  teeth       PlanTooth[]
+  diagnoses   PlanDiagnosis[]
+
+  @@unique([phaseId, position])
+  @@map("plan_items")
+}
+
+model PlanTooth {
+  itemId   String   @map("item_id") @db.Uuid
+  item     PlanItem @relation(fields: [itemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tooth    Int
+  surfaces String[]
+
+  @@id([itemId, tooth])
+  @@map("plan_teeth")
+}
+
+model PlanDiagnosis {
+  itemId      String    @map("item_id") @db.Uuid
+  item        PlanItem  @relation(fields: [itemId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  encounterId String    @map("encounter_id") @db.Uuid
+  position    Int
+  diagnosis   Diagnosis @relation(fields: [encounterId, position], references: [encounterId, position], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([itemId, encounterId, position])
+  @@map("plan_diagnoses")
+}
+
+model PlanExecution {
+  id        String           @id @default(uuid()) @db.Uuid
+  planId    String           @map("plan_id") @db.Uuid
+  plan      TreatmentPlan    @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status    String           @default("PLANNED")
+  version   Int              @default(1)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  items     PlanItem[]
+  links     PlanAllocation[]
+
+  @@index([planId])
+  @@map("plan_executions")
+}
+
+model PlanAllocation {
+  procedureId String          @id @map("procedure_id") @db.Uuid
+  procedure   DentalProcedure @relation(fields: [procedureId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  logicalId   String          @map("logical_id") @db.Uuid
+  execution   PlanExecution   @relation(fields: [logicalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  units       Int
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([logicalId])
+  @@map("plan_allocations")
+}
+
+model PlanEvent {
+  planId     String        @map("plan_id") @db.Uuid
+  plan       TreatmentPlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version    Int
+  revisionId String        @map("revision_id") @db.Uuid
+  logicalId  String?       @map("logical_id") @db.Uuid
+  actorId    String        @map("actor_id") @db.Uuid
+  action     String
+  changes    Json
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([planId, version])
+  @@map("plan_events")
 }

@@ -1,9 +1,9 @@
 # PiDental session handoff
 
-**v0.12.0 complete on main.** All three tasks and the full release gate passed. See [progress](../PROGRESS.md#v012-treatment-procedures) for acceptance and migration evidence. The release commit contains only v0.12 changes. Check git log and status at resume. No push or deployment.
+**v0.13.0 complete on main.** D-06 owner-only policy approved. All three tasks and the full release gate passed. See [progress](../PROGRESS.md#v013-treatment-plans) and [infrastructure](INFRASTRUCTURE.md). Check local commit and status at resume. No push or deployment.
 
-Both approved migrations 20261230120000_dental_procedures and 20261230120100_procedure_snapshot_guard finished successfully. Both development connections matched all 13 checksums. Do not reapply. Current recovery not independently verified. See [infrastructure](INFRASTRUCTURE.md).
+Approved migration 20261230130000_treatment_plans applied once on development at 08:41:07.411 UTC on 2026-12-30. Both endpoints verified through 14 exact checksums, unchanged prior digests and zero drift. Do not reapply. Recovery evidence is historical.
 
-Last verified development API PID 76296 on port 8080 with health and readiness 200, emulator-5554 running connected debug app PID 21702. Disposable stack removed.
+Last verified API PID 85808 on port 8080, health and readiness 200. Emulator-5554 connected, development app PID 27312. Disposable stack removed. Only v0.13 release changes selected.
 
-**Next action** — Wait for explicit scope. Do not start v0.13.0 automatically.
+**Next action** — Wait for explicit scope. Do not begin v0.14.0 automatically.

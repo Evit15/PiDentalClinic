@@ -483,6 +483,60 @@ void main() {
           await wait(find.text('Đã cập nhật thủ thuật'));
         }
 
+        Future<void> command(
+          String text, {
+          String? reason,
+          bool units = false,
+        }) async {
+          await tap(find.text(text).first);
+          if (reason != null) await enter('Lý do', reason);
+          if (units) await enter('Số đơn vị hoàn thành', '1');
+          await press('Xác nhận');
+        }
+
+        Future<void> openPlan() async {
+          await tap(find.byKey(const ValueKey('plans')));
+          await press('Synthetic plan');
+        }
+
+        await tap(find.byKey(const ValueKey('plans')));
+        await press('Tạo kế hoạch');
+        await enter('Tên kế hoạch', 'Synthetic plan');
+        await enter('Cơ sở lâm sàng', 'Synthetic rationale');
+        for (final n in [1, 2]) {
+          await press('Thêm giai đoạn');
+          final phase = find
+              .byWidgetPredicate(
+                (w) =>
+                    w is TextField &&
+                    w.decoration?.labelText == 'Tên giai đoạn',
+              )
+              .last;
+          await tap(phase);
+          await t.enterText(phase, 'Phase $n');
+          await t.testTextInput.receiveAction(TextInputAction.done);
+          await tap(find.text('Thêm hạng mục').last);
+          await enter('Tìm dịch vụ', service);
+          await press('Tìm kiếm dịch vụ');
+          await tap(find.widgetWithText(ListTile, service));
+          if (n == 1) {
+            await press('18\n–');
+            await press('Nhai');
+            await press('Chẩn đoán · Synthetic diagnosis');
+          }
+          await enter('Chỉ định', 'Synthetic item $n');
+          await press('Lưu hạng mục');
+        }
+        await press('Lưu kế hoạch nháp');
+        await command('Đề xuất');
+        await command('Ghi nhận đồng ý');
+        await wait(find.text('Đang áp dụng · Đã đồng ý'));
+        expect(find.text('Sửa bản nháp'), findsNothing);
+        await command('Bắt đầu điều trị');
+        await command('Tạm hoãn điều trị', reason: 'Synthetic');
+        await command('Tiếp tục điều trị');
+        await back();
+        await back();
         await add(true);
         await wait(find.text('Ghi nhận · Synthetic procedure'));
         await press('Ký xác nhận');
@@ -503,6 +557,70 @@ void main() {
         expect(procedures.first['teeth'].first['surfaces'], ['OCCLUSAL']);
         expect(procedures.first['diagnosisIds'].length, 1);
         expect(procedures.last['status'], 'CANCELLED');
+        await openPlan();
+        await command('Liên kết thủ thuật', units: true);
+        await command('Hoàn tất hạng mục');
+        await wait(find.textContaining('Hoàn tất 1/2'));
+        await command('Tạo bản sửa đổi', reason: 'Synthetic change');
+        await wait(find.text('Đang áp dụng · Đã đồng ý'));
+        await wait(find.text('Đang chờ · Bản nháp'));
+        await command('Đề xuất');
+        await command('Ghi nhận đồng ý');
+        await wait(find.textContaining('Hoàn tất 1/2'));
+        await command('Bắt đầu điều trị');
+        await press('Soạn thủ thuật cho lần khám này');
+        await wait(find.text('Đã chọn · $service'));
+        await press('Lưu thủ thuật');
+        await wait(find.text('Đã cập nhật thủ thuật'));
+        await press('Hoàn tất thủ thuật');
+        await press('Xác nhận thao tác');
+        await openPlan();
+        await command('Liên kết thủ thuật', units: true);
+        await command('Hoàn tất hạng mục');
+        await command('Hoàn tất kế hoạch');
+        await wait(find.textContaining('Hoàn tất 2/2'));
+        await press('Lịch sử · Bản 1 · Đã thay thế');
+        expect(
+          find.textContaining('Bác sĩ ghi nhận · Đã đồng ý'),
+          findsNWidgets(2),
+        );
+        await back();
+        await back();
+        final planPath = "$staff/clinical/${draft['id']}/plans";
+        for (final refuse in [true, false]) {
+          final title = refuse ? 'Synthetic refusal' : 'Synthetic cancellation';
+          await repo.request('POST', planPath, {
+            'requestId': const Uuid().v4(),
+            'title': title,
+            'rationale': 'Test',
+            'phases': [
+              {
+                'name': 'Test',
+                'items': [
+                  {
+                    'serviceId': svc['id'],
+                    'quantity': 1,
+                    'priority': 'NORMAL',
+                    'rationale': 'Test',
+                    'teeth': [],
+                    'diagnoses': [],
+                  },
+                ],
+              },
+            ],
+          });
+          await tap(find.byKey(const ValueKey('plans')));
+          await press(title);
+          if (refuse) await command('Đề xuất');
+          await command(
+            refuse ? 'Ghi nhận từ chối' : 'Hủy kế hoạch',
+            reason: 'Test',
+          );
+          await wait(find.text(refuse ? 'Đã từ chối' : 'Đã hủy'));
+          await back();
+          await back();
+        }
+        debugPrint('PI_TREATMENT_PLANS_OK');
       }
       await press('Ký xác nhận');
       await press('Xác nhận');
@@ -511,7 +629,7 @@ void main() {
       expect(find.text('Thêm thủ thuật'), findsNothing);
       expect(find.text('Sửa thủ thuật'), findsNothing);
       if (source == 'APPOINTMENT') {
-        expect(find.text('Đã thực hiện'), findsOneWidget);
+        expect(find.text('Đã thực hiện'), findsNWidgets(2));
         expect(find.text('Đã hủy'), findsOneWidget);
       }
       final signed = await open();
@@ -594,6 +712,7 @@ void main() {
     await back();
     await signIn('receptionist');
     await expectLater(get(path), throwsA(AuthFailure.forbidden));
+    await expectLater(get('$path/plans'), throwsA(AuthFailure.forbidden));
     expect((await arrival())['status'], 'COMPLETED');
     expect(
       (await get(daily)).toString(),
@@ -601,6 +720,7 @@ void main() {
     );
     await signIn('multi');
     await expectLater(get(path), throwsA(AuthFailure.missing));
+    await expectLater(get('$path/plans'), throwsA(AuthFailure.missing));
     expect(
       ((await get(daily))['items'] as List).any((i) => i['id'] == walkId),
       isFalse,

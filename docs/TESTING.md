@@ -114,3 +114,9 @@ Use the minimum of all valid percentages. The [session policy](../AGENTS.md#sess
 ## Procedure checks
 
 Run `flutter test --reporter failures-only test/procedures_test.dart` and, after backend test compilation, `node --test dist/tests/test/procedures.spec.js` in backend. The unattended runner invokes scripts/procedure_checks.py inside isolated clinical encounters. Duplicate creation exercises the physical snapshot columns, then edits, archived catalog history, signing races and SQL mutation attempts exercise the guards. The Android booking phase includes linked procedure entry, unresolved signing denial, completion, cancellation and signed review. Check PROGRESS.md for actual execution status.
+
+## Treatment plans · v0.13.0
+
+Use the focused commands above with `dist/tests/test/plans.spec.js` and `test/plans_test.dart`. The full gate invokes `scripts/plan_checks.py` within the disposable appointment fixtures. It exercises real owner checks, suspension and revocation, protected SQL rows, concurrent decisions, allocation races, signed visits and completion. Synthetic role changes are confined to the disposable database.
+
+The isolated booking APK opens the Doctor examination, edits two phases, selects chart and diagnosis references, records acceptance, defers and resumes care, documents procedures, allocates explicit units, replaces the active revision and checks historical decisions. Refusal, cancellation and denials run before the booking success marker. Do not use development patient records for these scenarios.

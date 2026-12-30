@@ -394,7 +394,21 @@ def verify_appointments(api, request, tokens, check, sql, clock):
     walk(w5,'assign',body(doctorId=doc))
     start_body=body(2)
     race(*[lambda:walk(w5,'start',start_body,'doctor')]*2)
-    snapshot('WALK_IN',w5,'UNKNOWN','Second')
+    later,_=snapshot('WALK_IN',w5,'UNKNOWN','Second')
+    old=call('doctor',prior+'/plans')
+    check(not old['ongoing'] and old['plans']==call('doctor',later+'/plans')['plans'],'Longitudinal owner')
+    body_plan=dict(title='Synthetic',rationale='Test',requestId=str(uuid4()),phases=[])
+    call('doctor',prior+'/plans',body_plan,409)
+    refs=[dict(encounterId=path.split('/')[-1],position=0) for path in [prior,later]]
+    scope=dict(serviceId=sid,diagnoses=refs,teeth=[],quantity=1,priority='HIGH',rationale='Test')
+    body_plan['phases']=[dict(name='Test',items=[scope])]
+    created=call('doctor',later+'/plans',body_plan,201)
+    check(created['consultationId']==later.split('/')[-1] and not created['originId'],'Consultation audit')
+    check(call('doctor',prior+'/plans/'+created['id'])==created,'Earlier anchor')
+    foreign_anchor=sql(f"SELECT id FROM encounters WHERE patient_id<>'{created['patientId']}' AND doctor_id='{doc}' LIMIT 1")
+    if foreign_anchor:
+        call('doctor',staff+'/clinical/'+foreign_anchor+'/plans/'+created['id'],status=404)
+        call('doctor',later+'/plans',dict(body_plan,originId=foreign_anchor,requestId=str(uuid4())),400)
     check(call('doctor',prior)==original,'Signed history changed')
     complete_body=body(3)
     race(*[lambda:walk(w5,'complete',complete_body,'doctor')]*2)
@@ -445,6 +459,8 @@ def verify_appointments(api, request, tokens, check, sql, clock):
     finished=detail_of(visit)
     check(len(finished['actual'])==3 and finished['start']==visit['start'] and finished['status']=='COMPLETED','Operational timestamps')
     check(sql("SELECT count(*) FROM appointment_events WHERE actor_id IS NULL")=='0','Missing actor')
+    from plan_checks import verify_signed_plan
+    verify_signed_plan(call,staff,race,check,register,walk,body,doc,patient('Plan Visits'),sid,prior)
     path=catalog+'/'+sid
     call(admin,path,dict(version=1,name='Updated Booking',currentPrice='500',estimatedDurationMinutes=60),method='PATCH')
     # Catalog duration is now 60 minutes. A move must retain the 30-minute snapshot.

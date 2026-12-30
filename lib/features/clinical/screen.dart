@@ -1,3 +1,4 @@
+import 'plans.dart';
 import '../services/data/service_repository.dart';
 import 'procedures.dart';
 
@@ -412,6 +413,32 @@ class _ClinicalState extends State<ClinicalScreen> {
       appBar: AppBar(
         title: Text(signed ? 'Hồ sơ khám · Đã ký' : 'Hồ sơ khám'),
         actions: [
+          if (record != null && widget.catalog != null)
+            IconButton(
+              key: const ValueKey('plans'),
+              tooltip: 'Kế hoạch điều trị',
+              icon: const Icon(Icons.assignment_outlined),
+              onPressed: busy || dirty || operation != null
+                  ? null
+                  : () async {
+                      final item = await Navigator.push<Json>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Plans(
+                            widget.api,
+                            widget.catalog!,
+                            record!.id,
+                            editableDentition: signed
+                                ? null
+                                : record!.draft['dentition'],
+                          ),
+                        ),
+                      );
+                      if (mounted && item != null && !signed) {
+                        procedure('CREATE', item);
+                      }
+                    },
+            ),
           if (record != null)
             IconButton(
               tooltip: 'Tải lại',
@@ -436,10 +463,11 @@ class _ClinicalState extends State<ClinicalScreen> {
                 child: ProcedureEditor(
                   record!,
                   operation!,
-                  selected,
+                  operation == 'CREATE' ? null : selected,
                   widget.catalog!,
                   (body) => run('procedures', body),
                   closeProcedure,
+                  planned: operation == 'CREATE' ? selected : null,
                 ),
               )
             else if (record != null)

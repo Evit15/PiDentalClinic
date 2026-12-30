@@ -257,3 +257,16 @@ POST `/api/v1/clinics/{clinicId}/appointments/clinical/{id}/procedures` returns 
 - CREATE saves a draft. RECORD directly records completed work. EDIT replaces documentation and links. These actions require serviceId, teeth and diagnosisIds, including empty arrays. An example tooth is `{"tooth":55,"surfaces":["MESIAL","OCCLUSAL"]}`. A diagnosis ID concatenates the encounter UUID, a colon and the returned diagnosis position. Preserve linked positions on examination saves.
 - START and COMPLETE advance the state. Optional actual UTC startedAt and completedAt must be ordered, valid for the resulting state and no later than server time. The Android actions use server defaults.
 - CANCEL requires cancellationReason and accepts explanation. See [OpenAPI](../backend/openapi.json) for the vocabulary. On signed records use the existing addendum route with optional procedureId. Events associate the addition with the original without changing its signed content.
+
+## Longitudinal treatment plans · v0.13.0
+
+The Doctor clinical screen uses the session-scoped appointment and catalog repositories. The examination route supplies an independently authorized encounter anchor. Its patient determines the list across visits. An anchor never unlocks another clinician's records. The same ClinicGuard, membership recheck and clinic transaction lock protect all requests including options and history. See [D-06](PERMISSIONS.md#treatment-plans--d-06-approved-2026-12-30).
+
+Under `/api/v1/clinics/{clinicId}/appointments/clinical/{encounterId}/plans` the following calls use the [OpenAPI request schemas](../backend/openapi.json).
+
+- GET returns ongoing, more and up to ten plans ordered by creation time then ID. Use zero-based page. GET options returns the owner's same-patient encounter IDs, diagnosis positions and unallocated completed procedures for selection.
+- POST creates a draft with a unique requestId. The required anchor must belong to an ongoing consultation even without originId. Repeating a creation key conflicts.
+- GET {id} returns the plan, effectiveRevisionId, progress, revisions newest first, ordered phases and items, decisions, logical execution and events. A historical item's execution reflects current work on its logical ID. Use the versioned events for chronology.
+- POST {id} requires version, exact revisionId and action. SAVE replaces the ordered draft in one transaction. Omit logicalId for new items. PROPOSE freezes it. REVISE copies the effective revision or the initial proposal and requires a reason. ACCEPT and DECLINE record the doctor's report, method IN_PERSON or PHONE and optional note. Refusal requires a reason. Acceptance activates atomically. WITHDRAW requires a reason and retires only a pending replacement. The active revision stays effective.
+- START, DEFER, RESUME, CANCEL_ITEM and COMPLETE_ITEM address logicalId. LINK additionally requires procedureId and explicit integer units. UNLINK corrects an allocation during execution with a reason and procedureId. COMPLETE closes eligible plans. CANCEL retains prior care. Deferral and cancellations require reasons.
+- Conflicts return 409. Reload before editing again. Invalid input returns 400. Missing ownership returns 404 and missing role returns 403. No body, identifiers or clinical content enter request logs.

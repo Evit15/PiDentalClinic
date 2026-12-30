@@ -1,12 +1,12 @@
 # PostgreSQL design
 
-Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. Identity, roles, administrative patients, family access, services and doctor schedules are implemented through v0.7.0. Later workflow tables remain designs.
+Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. The versioned sections and Prisma schema define implemented storage through treatment planning. Billing and other later workflows remain designs. Plan children inherit clinic and author through the immutable plan and guarded relationships.
 
 ## Keys and tenant boundaries
 
 - Global `users` and `firebase_identities` are the only account tables. Use internal UUIDs for all business references. Firebase manages sign-in methods outside PostgreSQL.
-- `clinics` has UUID primary key `id` and a name. Every clinic-owned table has a required `clinic_id`, referencing clinics directly or via a composite membership FK. This includes child rows, revisions and logs.
-- Tenant tables have UUID primary keys. Add a unique `(clinic_id, id)` for parents of composite references. In the tables below, `→` denotes an FK. Every tenant FK includes `clinic_id` on both sides. References to **user** point to `users.id`. A user FK establishes identity only. Check staff eligibility in the same clinic at the time of action.
+- `clinics` has UUID primary key `id` and a name. Directly scoped clinic tables have a required `clinic_id`, referencing clinics directly or via a composite membership FK. Clinical children may instead inherit scope from their guarded parent.
+- Tenant tables have UUID primary keys. Add a unique `(clinic_id, id)` for parents of composite references. In the tables below, `→` denotes an FK. Direct composite tenant FKs include `clinic_id` on both sides. References to **user** point to `users.id`. A user FK establishes identity only. Check staff eligibility in the same clinic at the time of action.
 - `?` means nullable. Unique keys on clinic-owned tables are clinic-scoped. Use restrictive deletion for referenced history. End roles or revoke grants without deleting prior events. Use UTC instants in `timestamptz` for all event times, `date` for birth and planned calendar dates, and `bigint` for whole VND. Give mutable rows creation and update times.
 
 ## Entity relationship diagram
@@ -44,11 +44,16 @@ erDiagram
     ENCOUNTERS ||--o{ PARTICIPANTS : involves
     ENCOUNTERS ||--|{ REVISIONS : preserves
     PATIENTS ||--o{ PLANS : owns
-    PLANS ||--o{ PLAN_ITEMS : contains
-    PLANS |o--o{ ENCOUNTERS : groups
+    ENCOUNTERS ||--o{ PLANS : qualifies
+    PLANS ||--|{ PLAN_REVISIONS : versions
+    PLAN_REVISIONS ||--o| PLAN_DECISIONS : receives
+    PLAN_REVISIONS ||--o{ PLAN_PHASES : orders
+    PLAN_PHASES ||--o{ PLAN_ITEMS : contains
+    PLANS ||--o{ PLAN_EXECUTIONS : tracks
+    PLAN_EXECUTIONS ||--o{ PLAN_ITEMS : identifies
     SERVICES ||--o{ PLAN_ITEMS : specifies
     ENCOUNTERS ||--o{ PROCEDURES : contains
-    PLAN_ITEMS |o--o{ PROCEDURES : fulfills
+    PLAN_EXECUTIONS |o--o{ PROCEDURES : fulfills
     SERVICES ||--o{ PROCEDURES : describes
     PATIENTS ||--o{ INVOICES : owes
     INVOICES ||--|{ INVOICE_LINES : includes
@@ -88,13 +93,13 @@ Derive grant recipient from the locked request and target from the reviewer's ve
 | --- | --- | --- |
 | doctor_windows | clinicId, doctorId, exceptionId, start, end | Positive UTC exception interval scoped by membership and date definition |
 | appointments | doctor_id → user, patient_id → patients, starts_at, ends_at, status, checked_in_at? | Positive interval and serialized overlap check below |
-| encounters | patient_id → patients, appointment_id? → appointments, plan_id? → plans, started_at, status, diagnosis, notes, medical_history, allergies, confirmed_by? → user, confirmed_at? | Confirmation fields required together on confirmation. Optional appointment supports walk-ins |
+| encounters | patient_id → patients, appointment_id? → appointments, started_at, status, diagnosis, notes, medical_history, allergies, confirmed_by? → user, confirmed_at? | Confirmation fields required together on confirmation. Optional appointment supports walk-ins |
 | participants | encounter_id → encounters, user_id → user, clinical_role | Composite PK (clinic_id, encounter_id, user_id, clinical_role). Doctor or Assistant only |
 | revisions | encounter_id → encounters, version, editor_id → user, edited_at, snapshot | Unique (encounter_id, version). Immutable structured snapshot of clinical fields, procedures and confirmation |
-| plans | patient_id → patients, title | Many plans per patient |
-| plan_items | plan_id → plans, service_id → services, planned_date?, status | Independent status and follow-up date per item |
+| plans | patient_id, doctor_id, author_id, consultation_id, origin_id?, status, version | Many plans per patient with revision-specific titles |
+| plan_items | phase_id, logical_id, service_id, quantity, target_date? | Independent status and follow-up date per item |
 | services | name, current_price | Nonnegative price |
-| procedures | encounter_id → encounters, service_id → services, plan_item_id? → plan_items, performed_at, service_name, unit_price | One row per performed service. Nonnegative historical price |
+| procedures | encounter_id → encounters, service_id → services, completed_at?, service_name_snapshot | Optional allocation through plan_allocations |
 
 Use explicit windows initially. Prevent overlap with standard PostgreSQL transactions and row locks, without requiring extensions. All writers that affect availability must lock the same active Doctor role row for the clinic before checking windows and bookings. Under READ COMMITTED, run a fresh query after acquiring the lock. Reject any other noncancelled booking where existing start is before requested end and existing end is after requested start. Exclude the row being moved. Adjacent slots are valid. Recheck the active role and booking version after waiting. Lock source and destination doctors in stable order. Test with independent concurrent connections.
 
@@ -112,7 +117,7 @@ Keep invoice settlement derived from allocations. Do not store a second mutable 
 
 ### Controlled values
 
-Use text with named check constraints for these logical enums. No additional lifecycle is needed for a grant, invoice or plan header.
+Use text with named check constraints for these logical enums. No additional lifecycle is needed for a grant or invoice.
 
 | Field | Values |
 | --- | --- |
@@ -126,7 +131,7 @@ Use text with named check constraints for these logical enums. No additional lif
 | doctor_schedule_exceptions.kind | FULL_DAY_OFF, BLOCK_INTERVALS, REPLACE_DAY_SCHEDULE |
 | appointments.status | booked, confirmed, checked_in, cancelled |
 | encounters.status | draft, confirmed |
-| plan_items.status | planned, completed, cancelled |
+| plan_executions.status | planned, in progress, deferred, completed, cancelled |
 | payments.method | cash, bank_transfer |
 | payments.kind | deposit, payment |
 
@@ -141,7 +146,7 @@ Use the primary and unique indexes above first. Prefix the following lookup inde
 | link_requests, link_events, patient_grants | (status, created_at), (request_id, occurred_at), (patient_id, user_id) respectively |
 | doctor_windows, appointments | (clinicId, doctorId, start) on windows. Future appointment indexes cover doctor and clinic day lists |
 | encounters, participants, procedures | (patient_id, started_at), (user_id, encounter_id), (encounter_id, service_id) respectively |
-| plans, plan_items | (patient_id), (plan_id, planned_date) respectively |
+| treatment_plans, plan_items | (clinic_id, patient_id, doctor_id, author_id, created_at, id) and (phase_id, position) |
 | invoices, invoice_lines, payments | (patient_id, issued_at), (invoice_id), (received_at) respectively |
 | allocations, audit_events | Separate payment_id and invoice_id indexes on allocations, (target_type, target_id, occurred_at) on audit_events |
 
@@ -157,7 +162,7 @@ Each row below describes one NestJS service transaction through Prisma per actio
 | Review or revoke | Lock request for review, check current state and verification, append decision and create grant only on approval. For revocation lock the grant, mark it revoked and append its event |
 | Book, move or edit availability | Serialize on the active Doctor role row for that clinic before reading windows. Lock both doctors in stable ID order for a transfer. Lock existing appointment and recheck expected state. Validate full window and overlap after locking. A failed move restores the old slot |
 | Check in or cancel | Take doctor lock then lock appointment, validate transition and change status. Later retire obsolete reminders in the same transaction |
-| Save or confirm encounter | Lock encounter, compare expected revision, check appointment and plan patient, independently verified clinical duty and item plan/service. Save procedures, applicable item changes and a new revision together |
+| Save or confirm encounter | Verify source, owner and version under the clinic lock. Plan actions are independent transactions and cannot change signed encounters |
 | Issue invoice | Validate patient and procedure/service matches, read agreed price snapshots, calculate lines, discount and total, insert header and lines together |
 | Record or apply money | Insert receipt once per request ID. For application lock payment then invoice, verify same patient and re-read sums before inserting allocation. If recorded and applied together, commit both or neither |
 | Read sensitive data | Authorize, select permitted fields and append access audit before returning. Aggregate each report source independently in one consistent query |
@@ -166,7 +171,7 @@ Each row below describes one NestJS service transaction through Prisma per actio
 
 NestJS derives the actor and authorized clinic. Scope every Prisma read and mutation by clinic and resource, then apply [operation-specific permissions](PERMISSIONS.md). Exclude direct client access as described in [security](SECURITY.md). Protect clinical revisions like the underlying clinical data, keep linking evidence in restricted review history and keep generic audit records free of clinical payloads. No client may rewrite history.
 
-**OPEN modeling assumptions**. The diagram permits several encounters per appointment, one optional plan per encounter and multiple procedures per plan item. Confirm these cardinalities and whether a procedure can be billed across invoices before implementing those links. D-06 and D-07 govern completion and pricing.
+**OPEN modeling assumptions**. An encounter can qualify several plans. A logical item can receive several procedures across encounters. Decide whether a procedure can be billed across invoices before implementing billing. D-06 and D-07 govern completion and pricing.
 
 ## Relationship and retry checks
 
@@ -264,3 +269,11 @@ Clinical requests lock the clinic before checking current identity and membershi
 Migration `20261230120000_dental_procedures` adds dental_procedures, procedure_teeth, procedure_diagnoses and procedure_events. Clinic, encounter and immutable author form a composite reference. Patient and doctor membership derive from the encounter. The actor on every event derives from the same immutable author. The scoped service reference carries code and name snapshots. Each tooth has a unique row and a validated set of surfaces. Composite keys restrict links to the same encounter and diagnosis position.
 
 The clinic lock serializes saves, signing and versioned procedure actions. Each action updates the encounter version and records a transactional event. Unique submission receipts live in procedure_events. PostgreSQL triggers lock the parent when editing, prevent unresolved signing and protect clinical links, completed status, cancelled procedures and audit events. The separately approved `20261230120100_procedure_snapshot_guard` corrects the trigger's physical snapshot column names. Both migrations are required. See [progress](../PROGRESS.md#v012-treatment-procedures) for checksums and verification.
+
+## Treatment plans · v0.13.0
+
+The transactional additive migration `20261230130000_treatment_plans` creates ten tables. The plan binds the qualifying encounter, optional origin, patient, clinic, membership and user. Because only the immutable owner writes, revision and item authors derive from the plan. The event records the specific actor and version. Revision title and rationale belong to the frozen content. Unique sequential numbers and partial unique indexes distinguish one accepted revision from at most one pending revision.
+
+Phases and items use ordered positions. Items reference shared plan executions by logical ID. Tooth rows reuse FDI and surface lists. Diagnosis links reference encounter and position. Procedure allocations use the performed procedure as primary key. Doctor-confirmed units remain attached across revisions. Abandoned draft logical IDs are never recycled. Decisions are unique by revision and events by plan and version.
+
+Triggers guard owner identity, revision freezing, scoped clinical references, allocations, execution, decisions and audit retention. The API additionally serializes transitions under the clinical clinic lock, checks optimistic versions and rechecks pending content against live execution on activation. Draft children are replaced in dependency order. Signing and snapshot triggers from v0.12 remain unchanged. See [release evidence](../PROGRESS.md#v013-treatment-plans).
