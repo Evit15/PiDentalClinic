@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.12.0 — Dental procedures
+
+- Added doctor-only procedure documentation inside clinical encounters with catalog snapshots, teeth, surfaces, diagnosis links, lifecycle actions, audit events and signed addenda.
+- Applied the approved procedure migration and separate function correction on development. Verified service search, linked diagnoses and teeth, signing safeguards, completion, cancellation and signed review on Android.
+
 ### v0.11.0 — Treatment records and dental examination
 
 - Added a read-only Codex usage checker, synthetic tests and usage-based checkpoint and resume rules for this and future releases.

@@ -2,6 +2,9 @@ import { BadRequestException, applyDecorators } from '@nestjs/common';
 import { ApiProperty as Api } from '@nestjs/swagger';
 import { Type, Transform } from 'class-transformer';
 import {
+  ArrayUnique,
+  IsISO8601,
+  Matches,
   IsObject,
   ArrayMaxSize,
   Equals,
@@ -52,6 +55,7 @@ export class Sign {
   @Api() @Equals(true) confirm!: boolean;
 }
 export class Append extends Sign {
+  @Api({ required: false }) @IsOptional() @IsUUID() procedureId?: string;
   @Api() @IsInt() @Min(1) sequence!: number;
   @note(true, 300) reason!: string;
   @note(true) content!: string;
@@ -93,6 +97,7 @@ export class FindingRow {
   @note(false, 300) notes?: string;
 }
 export class DiagnosisRow {
+  @Api({ required: false }) @IsOptional() @IsInt() @Min(0) position?: number;
   @note(true, 300) description!: string;
   @Api({ required: false }) @IsOptional() @IsInt() tooth?: number;
   @note(false, 40) code?: string;
@@ -134,7 +139,115 @@ class AdditionView {
   @Api() reason!: string;
   @Api() content!: string;
 }
+
+export function validateTooth(
+  dentition: string,
+  n: number,
+  selected: string[] = [],
+) {
+  const q = Math.floor(n / 10),
+    i = n % 10;
+  if (
+    !Number.isInteger(n) ||
+    q < 1 ||
+    q > 8 ||
+    i < 1 ||
+    i > (q > 4 ? 5 : 8) ||
+    dentition === (q > 4 ? 'PERMANENT' : 'PRIMARY') ||
+    selected.includes(i <= 3 ? 'OCCLUSAL' : 'INCISAL')
+  )
+    throw new BadRequestException();
+}
+class ProcedureTooth {
+  @Api() @IsInt() tooth!: number;
+  @Api({ enum: surfaces, isArray: true })
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(6)
+  @IsIn(surfaces, { each: true })
+  surfaces!: string[];
+}
+const operations = ['CREATE', 'RECORD', 'EDIT', 'START', 'COMPLETE', 'CANCEL'];
+const reasons = [
+  'PATIENT_DECLINED',
+  'CLINICAL_DECISION',
+  'DOCUMENTATION_ERROR',
+  'OTHER',
+];
+export class ProcedureChange {
+  @Api({ enum: operations }) @IsIn(operations) action!: string;
+  @Api() @IsUUID('4') submissionId!: string;
+  @Api() @IsInt() @Min(1) encounterVersion!: number;
+  @Api({ required: false }) @IsOptional() @IsUUID() procedureId?: string;
+  @Api({ required: false }) @IsOptional() @IsInt() @Min(1) version?: number;
+  @Api({ required: false }) @IsOptional() @IsUUID() serviceId?: string;
+  @Api({ required: false, type: [ProcedureTooth] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(52)
+  @IsObject({ each: true })
+  @Type(() => ProcedureTooth)
+  @ValidateNested({ each: true })
+  teeth?: ProcedureTooth[];
+  @Api({ required: false, type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(16)
+  @ArrayUnique()
+  @Matches(/^[a-f0-9-]{36}:[0-9]{1,2}$/, { each: true })
+  diagnosisIds?: string[];
+  @note() clinicalNotes?: string;
+  @note() outcomeNotes?: string;
+  @Api({ required: false, enum: reasons })
+  @IsOptional()
+  @IsIn(reasons)
+  cancellationReason?: string;
+  @note() explanation?: string;
+  @Api({ required: false })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(/T.*Z$/)
+  startedAt?: string;
+  @Api({ required: false })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(/T.*Z$/)
+  completedAt?: string;
+}
+class ProcedureHistory {
+  @Api() action!: string;
+  @Api() status!: string;
+  @Api() version!: number;
+  @Api() createdAt!: Date;
+  @Api() serviceCode!: string;
+  @Api() serviceName!: string;
+  @Api({ type: [String] }) changes!: string[];
+  @Api({ type: String, nullable: true }) additionId!: string | null;
+}
+export class ProcedureView {
+  @Api() id!: string;
+  @Api() version!: number;
+  @Api() status!: string;
+  @Api() serviceId!: string;
+  @Api() serviceCode!: string;
+  @Api() serviceName!: string;
+  @Api() authorId!: string;
+  @Api() createdAt!: Date;
+  @Api() updatedAt!: Date;
+  @Api({ type: Date, nullable: true }) startedAt!: Date | null;
+  @Api({ type: Date, nullable: true }) completedAt!: Date | null;
+  @Api({ type: Date, nullable: true }) cancelledAt!: Date | null;
+  @Api({ type: String, nullable: true }) clinicalNotes!: string | null;
+  @Api({ type: String, nullable: true }) outcomeNotes!: string | null;
+  @Api({ type: String, nullable: true }) cancellationReason!: string | null;
+  @Api({ type: String, nullable: true }) explanation!: string | null;
+  @Api({ type: [ProcedureTooth] }) teeth!: ProcedureTooth[];
+  @Api({ type: [String] }) diagnosisIds!: string[];
+  @Api({ type: [ProcedureHistory] }) events!: ProcedureHistory[];
+}
 export class ClinicalView extends Examination {
+  @Api({ type: [ProcedureView] }) procedures!: ProcedureView[];
+  @Api() performingDoctor!: string;
   @Api() id!: string;
   @Api() authorId!: string;
   @Api() createdAt!: Date;
@@ -152,28 +265,15 @@ export function validateExam(b: Examination) {
     (b.allergies.length && b.allergyStatus !== 'KNOWN')
   )
     invalid();
-  const tooth = (n: number) => {
-    const q = Math.floor(n / 10),
-      i = n % 10;
-    if (
-      q < 1 ||
-      q > 8 ||
-      i < 1 ||
-      i > (q > 4 ? 5 : 8) ||
-      b.dentition === (q > 4 ? 'PERMANENT' : 'PRIMARY')
-    )
-      invalid();
-  };
+  const tooth = (n: number) => validateTooth(b.dentition, n);
   for (const d of b.diagnoses) if (d.tooth != null) tooth(d.tooth);
   const seen = new Map<number, FindingRow[]>();
   for (const f of b.findings) {
-    tooth(f.tooth);
+    validateTooth(b.dentition, f.tooth, f.surface ? [f.surface] : []);
     const others = seen.get(f.tooth) ?? [];
     const exclusive = ['MISSING', 'NOT_ASSESSED', 'SOUND'];
     if (
       (exclusive.includes(f.kind) && f.surface) ||
-      (f.surface === 'INCISAL' && f.tooth % 10 > 3) ||
-      (f.surface === 'OCCLUSAL' && f.tooth % 10 <= 3) ||
       others.some(
         (o) =>
           exclusive.includes(o.kind) ||

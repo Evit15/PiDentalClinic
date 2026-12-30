@@ -20,7 +20,14 @@ import {
 import { AuthGuard, type AuthRequest } from '../auth/guard.js';
 import { ClinicGuard, RequireRoles } from '../roles/controller.js';
 import type { Context } from '../roles/service.js';
-import { OpenVisit, Examination, Sign, Append, ClinicalView } from './dto.js';
+import {
+  ProcedureChange,
+  OpenVisit,
+  Examination,
+  Sign,
+  Append,
+  ClinicalView,
+} from './dto.js';
 import { ClinicalService } from './service.js';
 type Request = AuthRequest & { clinic: Context };
 @ApiTags('Clinical')
@@ -40,6 +47,15 @@ class ClinicalController {
   @ApiOkResponse({ type: ClinicalView })
   detail(@Req() r: Request, @Param('id', ParseUUIDPipe) id: string) {
     return this.api.visit(r.clinic, id);
+  }
+  @Post(':id/procedures')
+  @ApiCreatedResponse({ type: ClinicalView })
+  procedure(
+    @Req() r: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ProcedureChange,
+  ) {
+    return this.api.visit(r.clinic, id, body);
   }
   @Post(':id/draft')
   @ApiCreatedResponse({ type: ClinicalView })

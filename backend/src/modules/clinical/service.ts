@@ -1,3 +1,5 @@
+import { procedureQuery, procedureView, mutate, event } from './procedures.js';
+import { ProcedureChange, validateTooth } from './dto.js';
 import {
   BadRequestException,
   ConflictException,
@@ -18,6 +20,8 @@ import {
 
 const orderBy = { position: 'asc' } as const;
 const include = {
+  procedures: procedureQuery,
+  author: { select: { displayName: true } },
   allergies: { orderBy, select: { substance: true, reaction: true } },
   findings: {
     orderBy,
@@ -32,6 +36,7 @@ const include = {
   diagnoses: {
     orderBy,
     select: {
+      position: true,
       description: true,
       tooth: true,
       code: true,
@@ -60,7 +65,7 @@ export class ClinicalService {
   visit(
     c: Context,
     id?: string,
-    input?: OpenVisit | Examination | Sign | Append,
+    input?: OpenVisit | Examination | Sign | Append | ProcedureChange,
   ): Promise<ClinicalView> {
     if (!this.db.client) throw new ServiceUnavailableException();
     const { clinicId, actorId: authorId } = c;
@@ -118,11 +123,30 @@ export class ClinicalService {
       const where = { id, ...owner };
       const current = await tx.encounter.findFirst({ where, include });
       if (!current) throw new NotFoundException();
-      if (input instanceof Examination) {
+      if (input instanceof ProcedureChange) {
+        action = await mutate(tx, current, input);
+      } else if (input instanceof Examination) {
         if (current.status !== 'DRAFT' || input.version !== current.version)
           throw new ConflictException();
         validateExam(input);
         const { findings, diagnoses, allergies } = input;
+        // A linked diagnosis keeps its encounter-local primary key across saves.
+        const linked = new Set(
+          current.procedures.flatMap((p) => p.diagnoses.map((d) => d.position)),
+        );
+        for (const p of current.procedures)
+          for (const t of p.teeth)
+            validateTooth(input.dentition, t.tooth, t.surfaces);
+        for (const pos of linked)
+          if (diagnoses[pos]?.position !== pos) throw new ConflictException();
+        const diagnosisRows = diagnoses.map((d, position) => ({
+          position,
+          description: d.description,
+          uncertain: d.uncertain,
+          code: d.code ?? null,
+          notes: d.notes ?? null,
+          tooth: d.tooth ?? null,
+        }));
         await tx.encounter.update({
           where,
           data: {
@@ -146,7 +170,16 @@ export class ClinicalService {
             dentition: input.dentition ?? null,
             version: { increment: 1 },
             findings: { deleteMany: {}, create: numbered(findings) },
-            diagnoses: { deleteMany: {}, create: numbered(diagnoses) },
+            diagnoses: {
+              deleteMany: { position: { gte: diagnoses.length } },
+              upsert: diagnosisRows.map(({ position, ...data }) => ({
+                where: {
+                  encounterId_position: { encounterId: current.id, position },
+                },
+                create: { position, ...data },
+                update: data,
+              })),
+            },
             allergies: { deleteMany: {}, create: numbered(allergies) },
           },
         });
@@ -170,12 +203,25 @@ export class ClinicalService {
             },
           })
         ).id;
+        if (input.procedureId) {
+          const p = current.procedures.find((p) => p.id === input.procedureId);
+          if (!p) throw new NotFoundException();
+          await tx.procedureEvent.create({
+            data: { ...event(p, 'APPEND', ['addendum']), additionId },
+          });
+        }
         action = 'APPEND';
       } else if (input instanceof Sign) {
         if (current.status === 'SIGNED') {
           if (input.version !== current.version - 1)
             throw new ConflictException();
         } else {
+          if (
+            current.procedures.some(
+              (p) => p.status === 'DRAFT' || p.status === 'IN_PROGRESS',
+            )
+          )
+            throw new ConflictException();
           if (input.version !== current.version) throw new ConflictException();
           if (
             !current.complaint ||
@@ -212,6 +258,8 @@ export class ClinicalService {
         },
       });
       return {
+        procedures: record.procedures.map(procedureView),
+        performingDoctor: record.author.displayName || 'Bác sĩ',
         id: record.id,
         authorId: record.authorId,
         createdAt: record.createdAt,

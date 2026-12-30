@@ -62,7 +62,9 @@ List<List<int>> arches(String mode) => [
 
 class RecordData {
   RecordData(Json data)
-    : id = data['id'],
+    : procedures = ((data['procedures'] ?? []) as List).cast<Json>(),
+      doctor = data['performingDoctor'] ?? 'Bác sĩ',
+      id = data['id'],
       signed = data['status'] == 'SIGNED',
       signedAt = data['signedAt'],
       author = data['authorId'],
@@ -82,7 +84,11 @@ class RecordData {
   final String id, author;
   final String? signedAt;
   final bool signed;
-  final List<Json> addenda;
+  final List<Json> addenda, procedures;
+  final String doctor;
+  String diagnosisId(Json d) => "$id:${d['position']}";
+  bool get unresolved =>
+      procedures.any((p) => ['DRAFT', 'IN_PROGRESS'].contains(p['status']));
   final Json draft;
   List<Json> rows(String key) => draft[key] as List<Json>;
   String? validate({bool signing = false}) {

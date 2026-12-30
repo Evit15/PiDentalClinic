@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.11.0. 45 tasks verified, 37 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.12.0. 48 tasks verified, 34 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -271,9 +271,55 @@ Final follow-up verification passed Python compilation, the fixture suite and CL
 
 ## [v0.12 Treatment Procedures](docs/releases/v0.12.md)
 
-- [ ] v0.12-T1 · A · 5h — Save multiple procedures atomically
-- [ ] v0.12-T2 · B · 2.5h — Capture historical prices and revisions
-- [ ] v0.12-T3 · B · 2.5h — Integrate procedure list and confirmation
+- [x] v0.12-T1 · A · 5h — Save each procedure and its associations atomically
+- [x] v0.12-T2 · B · 2.5h — Capture service identity and immutable clinical events
+- [x] v0.12-T3 · B · 2.5h — Integrate procedure list and confirmation
+
+Preflight 2026-12-30 – Clean main a794c13, v0.11 verified. Both inventory targets matched 11 applied migrations. No management access, fresh owner evidence requested. Updated scope and drafted Prisma schema. Emulator-5554 and port 8080 active. No approval or writes. Next review and rehearse SQL protections.
+
+Migration preflight – Reviewed additive 20261230120000_dental_procedures SHA-256 ae6ec9ffafb366d8d1672b6be96df928956c0f6040246d5db9725910d06d8b6a. PostgreSQL 17 clean replay and populated signed encounter preservation and edit denial passed. No development drift. At 07:40:21 UTC both inventory connections matched 11 checksums, 31 legacy table digest a9964c6c9ca2c268abf079cdcb6949cc33907191dc600f6d505bd17d7b462ab6, nine triggers, 29 booking constraints, zero invalid indexes or constraints. Owner rechecked restore availability at approximately 07:39 UTC for the rolling six hours. Displayed point only, see infrastructure for limitations. SQL not yet applied. Next obtain exact approval, recheck preconditions and verify immediately after applying.
+
+v0.12 preflight passed. Owner confirmed rolling six-hour restore availability at approximately 07:39 UTC. Authorization pending. Next revalidate targets and integrity after approval for 20261230120000_dental_procedures, then finish API and Android.
+
+Owner explicitly approved only 20261230120000_dental_procedures SHA-256 ae6ec9ffafb366d8d1672b6be96df928956c0f6040246d5db9725910d06d8b6a on gentle-band-38891252 / br-quiet-recipe-br6bc6e1 (production label, development) / neondb. DTO work started. Next inspect actual status if interrupted, revalidate before applying, immediately verify.
+
+Approved 20261230120000_dental_procedures applied and verified. Never reapply. Usage NORMAL 25.39% before and after. Both targets, sole pending file, approved SHA, rolling evidence, 11 checksums, clean schema and digest revalidated. UTC recovery point 2026-12-30T07:42:08.295Z. Finished 07:42:11.358Z. Both connections at 07:42:11.974–976Z matched all 12 checksums and unchanged 31-table digest. Four new tables empty, 11 checks, seven FKs, four PKs, zero invalid constraints/indexes or unresolved signed procedures. Verified resolution, lifecycle, link and snapshot trigger bodies and wiring, prior clinical protections, 14 triggers and 29 booking constraints. Prisma status current, no drift. Behavioral races reserved for isolated tests. Next finish procedure service, Android UI and tests.
+
+Approved 20261230120000_dental_procedures applied and verified. Never reapply. Backend procedure mutation, event history and nested view implemented with encounter version guard. OpenAPI generated and build passed. Next add Flutter editor, API races and device tests.
+
+Approved 20261230120000_dental_procedures applied and verified. Never reapply. Backend lint passed. Added Flutter procedure list and editor, catalog provider and addendum link. Next fix analysis findings and add tests.
+
+Approved 20261230120000_dental_procedures applied and verified. Never reapply. CHECKPOINT_FREQUENT. Lifecycle matrix test passed. Added authenticated procedure fixture to appointment runner. Next verify isolated backend, integrate device scenario and fix three Dart lint items.
+
+Approved 20261230120000_dental_procedures applied and verified. Never reapply. Android booking test expanded for service, tooth, diagnosis, completion, cancellation and signing. Next run focused Flutter tests, then complete gate.
+
+Approved 20261230120000_dental_procedures applied and verified. Never reapply. Isolated first create failed P2022 due to guard_procedure referencing unmapped snapshot names. Corrective migration 20261230120100_procedure_snapshot_guard drafted, isolated create now passes. Next verify correction, obtain separate approval, apply and verify before release.
+
+Initial migration applied. Correction 20261230120100_procedure_snapshot_guard SHA-256 97844a1ef6ac733a3e02bc1490f6a4ae3c111a37a5ef816bed5723e10d3663e3 pending separate approval. Clean and populated rehearsal passed. Isolated real API and PostgreSQL procedure lifecycle, associations, catalog snapshots, races, signing and security tests passed. Both development targets 12 matching checksums, unchanged digest and clean schema. Next verify correction approval and usage, run targeted Flutter tests.
+
+Owner approved only 20261230120100_procedure_snapshot_guard SHA-256 97844a1ef6ac733a3e02bc1490f6a4ae3c111a37a5ef816bed5723e10d3663e3 for gentle-band-38891252 / br-quiet-recipe-br6bc6e1 (production label, development) / neondb. Original applied, do not repeat. Flutter analysis passed. Next revalidate usage and correction, verify immediately.
+
+Both approved migrations applied. Do not reapply. The original guard used service_name and service_code instead of their snapshot column names. Exact byte comparison confirmed 20261230120100_procedure_snapshot_guard only replaces guard_procedure with corrected identifiers. Usage 11% pre/post. Inventory targets, rolling evidence, 12 checksums and unchanged data revalidated at 07:48:44.666 UTC. Finished 07:48:46.818 UTC. Both connections at 07:48:47 UTC confirmed 13 matching checksums, original preserved, current status, no drift, 31 prior digests unchanged and four procedure tables empty. Corrected function matched tested SQL. All 14 triggers and prior guards verified, 29 appointment constraints, 11 procedure checks and seven FKs, no invalid indexes or constraints. Reused identical isolated authenticated create, snapshot, immutability and signing race passes. Widget retry failed because setState(load) returned a Future. Next fix retry callback and rerun test/procedures_test.dart first.
+
+Both approved migrations applied. Do not reapply. The original guard used service_name and service_code instead of their snapshot column names. Corrective migration verified, 13 matching checksums. Fixed catalog retry callback. Two focused procedure Flutter tests now pass. Added corrective SQL to populated rehearsal runner. HANDOFF_PREPARATION. Next record documentation and remaining gates without starting a large run.
+
+Both approved migrations applied. Do not reapply. The original guard used service_name and service_code instead of their snapshot column names. Separately approved 20261230120100_procedure_snapshot_guard fixed the function. Both inventory targets verified at 13 migrations. No further database writes needed. Docs and version metadata updated. Main a794c13, release paths modified/untracked, nothing staged. Last observed emulator-5554 online and v0.11 API PID 65228 on port 8080. No v0.12 device result or commit. HANDOFF_PREPARATION at 9% five-hour remaining. Next when usage permits, verify Firebase applicationId and ignored config, run python3 -B scripts/test_check_codex_usage.py and ./scripts/test-all.sh on final code. Check PI_BOOKING_OK including service search, linked tooth, diagnosis, completion, cancellation, signing guard and signed review. Fix any failures, retest affected cases then obtain full green gate. Rebuild current backend locally and replace only verified task-owned old process, check health and ready, run normal debug on emulator-5554 with development config, verify Vietnamese connected state and logs. Finish T1–T3 evidence, changelog and roadmap, review diff, secrets and staging, commit locally only after PASS.
+
+Resume on main a794c13, release edits unstaged. Both development connections matched inventory and all 13 completed checksums including both approved migrations and recorded finish times. No writes. Recovery not independently verified. Firebase package matched ignored config. Emulator-5554 online, port 8080 initially free. Usage NORMAL after initial fallback. Checker 15 passed, full suite running with 36 backend tests passed. Local API rebuild started. Next Check health, finish suite including Android booking, verify normal debug app and review release diff before local commit.
+
+Main a794c13, v0.12 edits unstaged. Development API rebuilt and running as PID 76296 on 8080, health 200 ok and readiness 200 ready. Emulator-5554 booted. Docker build, isolated replay, Auth Emulator, RBAC, clinic isolation, scheduling races and rollback checks passed. Next Continue active suite through Flutter, procedure races and Android, then verify normal debug connectivity and finish release review.
+
+Main a794c13, release changes unstaged. Local API PID 76296 healthy on 8080. Flutter formatting, analysis and 88 tests passed. Isolated emulator-5554 reached both API probes and authenticated. Next Finish active Android suite, check PI_BOOKING_OK, logs and cleanup, then launch development debug and complete release review.
+
+Main a794c13, v0.12 edits unstaged. Development API PID 76296 on 8080. Emulator-5554 passed auth, switching, patients, family, catalog and scheduling. Isolated procedure authorization, duplicate requests, links, snapshots, immutable events, signing races, walk-in and appointment protections, rollback and populated upgrades passed. Next Check active booking device phase, logs and cleanup. Verify normal development debug app before release review and local commit.
+
+First gate exited 1 at Android booking line 475. Search field and service row matched the same text. Scoped the finder to ListTile and verified the identical search in the focused widget regression, 2 passed. Main a794c13, unstaged edits. API PID 76296 on 8080, emulator-5554 online. Next Run the mandatory full suite on corrected tests, then verify development Android, finalize evidence and review before commit.
+
+Corrected full rerun in progress on main a794c13, release edits unstaged. Backend 36, Docker, isolated security and rollback, Flutter 88, Android probes, authentication, switching, patients and family passed. Development API PID 76296 on 8080, emulator-5554 active. Next Monitor remaining Android and procedure gates, verify normal debug connectivity and review release changes before commit.
+
+Final ./scripts/test-all.sh exited 0. Android catalog, schedule and PI_BOOKING_OK passed including service search, linked tooth, surface and diagnosis, signing denial, start, completion, cancellation and signed review. Procedure races, protections and populated upgrade passed. Runtime logs clean, test stack removed, development install unchanged. API PID 76296 on 8080, emulator-5554 online, main a794c13 release edits unstaged. Next Run normal debug with development config, check Vietnamese connectivity and logs then finalize release documentation and commit.
+
+**Release verification · 2026-12-30.** T1–T3 passed. The final unattended run passed 36 backend and 88 Flutter tests, formatting, lint, analysis, schema and OpenAPI checks, Docker and Android builds, isolated security, concurrency, upgrade and device checks above. All 15 checker tests passed. Normal debug PID 21702 on emulator-5554 showed “Đã kết nối máy chủ và cơ sở dữ liệu.” Both app requests returned 200 with no app-scoped Flutter or fatal errors. Development API PID 76296 remains on 8080. Both approved migrations verified without writes. Current recovery not independently verified. See [inventory](docs/INFRASTRUCTURE.md). Only v0.12 changes selected for local commit. Stop after local release.
 
 ## [v0.13 Treatment Plans](docs/releases/v0.13.md)
 

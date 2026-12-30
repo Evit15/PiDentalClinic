@@ -1,3 +1,4 @@
+import '../features/services/data/service_repository.dart';
 import '../features/clinical/screen.dart';
 import '../features/appointments/data/repository.dart';
 import '../features/appointments/domain/daily.dart';
@@ -89,6 +90,7 @@ final _routerProvider = Provider((ref) {
             builder: (_, ref, _) => ClinicalScreen(
               ref.watch(appointmentsProvider(access!.clinic!.id)),
               state.extra as DailyVisit,
+              catalog: ref.watch(serviceRepositoryProvider(access.clinic!.id)),
               key: ValueKey(access.clinic!.id),
             ),
           );

@@ -4914,6 +4914,57 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{id}/procedures": {
+      "post": {
+        "operationId": "ClinicalController_procedure_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinical"
+        ]
+      }
+    },
     "/api/v1/clinics/{clinicId}/appointments/clinical/{id}/draft": {
       "post": {
         "operationId": "ClinicalController_save_api/v1",
@@ -6564,7 +6615,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "contact": {}
   },
   "tags": [],
@@ -8803,6 +8854,9 @@
       "DiagnosisRow": {
         "type": "object",
         "properties": {
+          "position": {
+            "type": "number"
+          },
           "description": {
             "type": "string",
             "maxLength": 300
@@ -8825,6 +8879,180 @@
         "required": [
           "description",
           "uncertain"
+        ]
+      },
+      "ProcedureTooth": {
+        "type": "object",
+        "properties": {
+          "tooth": {
+            "type": "number"
+          },
+          "surfaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MESIAL",
+                "DISTAL",
+                "OCCLUSAL",
+                "INCISAL",
+                "BUCCAL",
+                "LINGUAL"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tooth",
+          "surfaces"
+        ]
+      },
+      "ProcedureHistory": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "additionId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "status",
+          "version",
+          "createdAt",
+          "serviceCode",
+          "serviceName",
+          "changes",
+          "additionId"
+        ]
+      },
+      "ProcedureView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "clinicalNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcomeNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancellationReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "explanation": {
+            "type": "string",
+            "nullable": true
+          },
+          "teeth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureTooth"
+            }
+          },
+          "diagnosisIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureHistory"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "serviceId",
+          "serviceCode",
+          "serviceName",
+          "authorId",
+          "createdAt",
+          "updatedAt",
+          "startedAt",
+          "completedAt",
+          "cancelledAt",
+          "clinicalNotes",
+          "outcomeNotes",
+          "cancellationReason",
+          "explanation",
+          "teeth",
+          "diagnosisIds",
+          "events"
         ]
       },
       "AdditionView": {
@@ -8955,6 +9183,15 @@
               "$ref": "#/components/schemas/DiagnosisRow"
             }
           },
+          "procedures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureView"
+            }
+          },
+          "performingDoctor": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -8991,6 +9228,8 @@
           "allergies",
           "findings",
           "diagnoses",
+          "procedures",
+          "performingDoctor",
           "id",
           "authorId",
           "createdAt",
@@ -8998,6 +9237,81 @@
           "signedAt",
           "status",
           "addenda"
+        ]
+      },
+      "ProcedureChange": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "RECORD",
+              "EDIT",
+              "START",
+              "COMPLETE",
+              "CANCEL"
+            ]
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "encounterVersion": {
+            "type": "number"
+          },
+          "procedureId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "teeth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureTooth"
+            }
+          },
+          "diagnosisIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "clinicalNotes": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "outcomeNotes": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "cancellationReason": {
+            "type": "string",
+            "enum": [
+              "PATIENT_DECLINED",
+              "CLINICAL_DECISION",
+              "DOCUMENTATION_ERROR",
+              "OTHER"
+            ]
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "submissionId",
+          "encounterVersion"
         ]
       },
       "Examination": {
@@ -9129,6 +9443,9 @@
           },
           "confirm": {
             "type": "boolean"
+          },
+          "procedureId": {
+            "type": "string"
           },
           "sequence": {
             "type": "number"

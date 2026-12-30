@@ -174,7 +174,11 @@ def verify_booking_upgrade():
     run_upgrade(clinical.read_text())
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Clinical upgrade changed visits')
     check(run_upgrade('SELECT count(*) FROM encounters').splitlines()[-1]=='0','Fabricated encounters')
-    print('PASS populated clinical upgrade')
+    procedure = next(p for p in migrations if p.parent.name == '20261230120000_dental_procedures')
+    run_upgrade(procedure.read_text())
+    run_upgrade(next(p for p in migrations if p.parent.name == '20261230120100_procedure_snapshot_guard').read_text())
+    check(run_upgrade(evidence).splitlines()[-2:]==original,'Procedure upgrade changed visits')
+    print('PASS populated clinical and procedure upgrade')
     print('PASS populated v0.9 appointment and walk-in upgrade')
 
 
@@ -479,7 +483,7 @@ def verify():
     android()
     check(all(p.poll() is None for p in services), 'Test service exited early')
     log = (work/'api').read_text()
-    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
+    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic procedure|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
           'Backend runtime error')
     print('PASS runtime logs')
 

@@ -467,10 +467,53 @@ void main() {
       await tap(button);
       await wait(find.text('Synthetic complaint'));
       await wait(find.text('Synthetic diagnosis'));
+      if (source == 'APPOINTMENT') {
+        Future<void> add(bool linked) async {
+          await press('Thêm thủ thuật');
+          await enter('Tìm dịch vụ', service);
+          await press('Tìm kiếm dịch vụ');
+          await tap(find.widgetWithText(ListTile, service));
+          if (linked) {
+            await press('18\n–');
+            await press('Nhai');
+            await press('Liên kết · Synthetic diagnosis');
+            await enter('Ghi chú thủ thuật', 'Synthetic procedure');
+          }
+          await press('Lưu thủ thuật');
+          await wait(find.text('Đã cập nhật thủ thuật'));
+        }
+
+        await add(true);
+        await wait(find.text('Ghi nhận · Synthetic procedure'));
+        await press('Ký xác nhận');
+        await wait(find.textContaining('Hoàn tất hoặc hủy'));
+        await press('Bắt đầu thủ thuật');
+        await press('Xác nhận thao tác');
+        await wait(find.text('Đang thực hiện'));
+        await press('Hoàn tất thủ thuật');
+        await press('Xác nhận thao tác');
+        await wait(find.text('Đã thực hiện'));
+        await add(false);
+        await press('Hủy thủ thuật');
+        await tap(find.byType(DropdownButtonFormField<String>).first);
+        await tap(find.text('Bệnh nhân từ chối').last);
+        await press('Xác nhận thao tác');
+        await wait(find.text('Đã hủy'));
+        final procedures = (await open())['procedures'] as List;
+        expect(procedures.first['teeth'].first['surfaces'], ['OCCLUSAL']);
+        expect(procedures.first['diagnosisIds'].length, 1);
+        expect(procedures.last['status'], 'CANCELLED');
+      }
       await press('Ký xác nhận');
       await press('Xác nhận');
       await wait(find.text('Hồ sơ khám · Đã ký'));
       expect(find.text('Lưu bản nháp'), findsNothing);
+      expect(find.text('Thêm thủ thuật'), findsNothing);
+      expect(find.text('Sửa thủ thuật'), findsNothing);
+      if (source == 'APPOINTMENT') {
+        expect(find.text('Đã thực hiện'), findsOneWidget);
+        expect(find.text('Đã hủy'), findsOneWidget);
+      }
       final signed = await open();
       expect(signed['id'], draft['id']);
       expect(signed['findings'].first['tooth'], 18);

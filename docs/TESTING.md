@@ -110,3 +110,7 @@ For the observed Codex CLI 0.180.0 format, primary and secondary used_percent ar
 Context is a separate snapshot. Validate latest input plus output against the latest total and the delta between distinct cumulative totals. For a single snapshot the cumulative total must equal that request. Repeated identical accounting snapshots can carry updated limits. Cached input and reasoning are subsets. Divide unused context by model_context_window and multiply by 100. Neither cumulative billing nor last_token_usage alone establishes context. Missing or inconsistent accounting yields null. This reports the last recorded request, not an exact live count of unsent material.
 
 Use the minimum of all valid percentages. The [session policy](../AGENTS.md#session-start-and-usage-checkpoints) defines thresholds and fallback. A successful process exit means the JSON was produced. Always inspect checkpoint_mode.
+
+## Procedure checks
+
+Run `flutter test --reporter failures-only test/procedures_test.dart` and, after backend test compilation, `node --test dist/tests/test/procedures.spec.js` in backend. The unattended runner invokes scripts/procedure_checks.py inside isolated clinical encounters. Duplicate creation exercises the physical snapshot columns, then edits, archived catalog history, signing races and SQL mutation attempts exercise the guards. The Android booking phase includes linked procedure entry, unresolved signing denial, completion, cancellation and signed review. Check PROGRESS.md for actual execution status.

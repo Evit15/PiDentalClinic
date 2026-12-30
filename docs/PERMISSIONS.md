@@ -155,3 +155,7 @@ The v0.9 appointment rules still apply. Only Admin has clinic audit authority. E
 | Assistant, Patient, self or family grant | No examination access |
 
 An assignment alone is insufficient. Creation requires an ongoing consultation and active doctor role. Later access requires the same membership, active role and original user. There is no replacement signer, reassignment or exception for an unavailable doctor. Multiple roles do not grant proxy rights.
+
+## Dental procedures · v0.12.0
+
+The examination matrix also governs every procedure, link, history entry and signed correction. The current responsible Doctor is the only performer and editor. No delegation. Service catalog access, appointment permissions, other staff roles and patient or family grants confer no procedure rights. Queue and catalog projections exclude procedure content.

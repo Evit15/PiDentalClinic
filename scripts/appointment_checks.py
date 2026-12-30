@@ -1,4 +1,5 @@
 """Authenticated races in the isolated runner, after schedule workflows."""
+from procedure_checks import verify_procedures
 from clinical_checks import examine
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -374,6 +375,8 @@ def verify_appointments(api, request, tokens, check, sql, clock):
         change(item,'complete',body(4),'doctor')
     change(other_visit,'check-in',body(2))
     change(other_visit,'start',body(3),'doctor')
+    procedure_service=service(name="Synthetic Procedure")
+    procedure_actor=call(admin,"/auth/me")["id"]
     def snapshot(source, source_id, status, history):
         base=staff+'/clinical/'
         opened=call('doctor', base+'open', dict(source=source,sourceId=source_id),201)
@@ -384,7 +387,7 @@ def verify_appointments(api, request, tokens, check, sql, clock):
         call('doctor',url+'/draft',dict(version=1,dentition='PRIMARY',history=history,
              allergyStatus=status,allergyConfirmed=True,allergies=[],findings=[],
              diagnoses=[dict(description='Deferred',uncertain=True)],complaint='Test',assessment='Test'),201)
-        return url,call('doctor',url+'/sign',dict(version=2,confirm=True),201)
+        return url,verify_procedures(call,race,check,sql,url,source,procedure_service if source=='APPOINTMENT' else sid,foreign_svc['id'],procedure_actor)
     prior,original=snapshot('APPOINTMENT',other_visit['id'],'NONE','First')
     change(other_visit,'complete',body(4),'doctor')
     w5=register(twin)

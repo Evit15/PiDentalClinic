@@ -247,3 +247,13 @@ Example draft with explicit uncertainty
 ```
 
 A 400 indicates invalid content, 403 missing authority, 404 unavailable resource and 409 a stale version, sequence or invalid state. Reload after a conflict with explicit consent to discard local changes. No independent child writes or delete routes exist. Resolve the patient from the source, never from the payload.
+
+## Dental procedure API · v0.12.0
+
+The authenticated clinical GET returns procedures ordered by creation time and UUID, with service snapshots, performing doctor attribution, teeth, encounter-local diagnosis references and ordered events. Select a detail by procedure UUID within that authorized result. The embedded list and history are unpaginated. The service picker uses the existing paginated active catalog.
+
+POST `/api/v1/clinics/{clinicId}/appointments/clinical/{id}/procedures` returns the refreshed ClinicalView (201). Supply a new v4 submissionId per logical operation and current encounterVersion. Retry the identical request with the same key. A changed payload under that key, stale version or invalid transition returns 409. For an existing procedure also supply procedureId and version. No DELETE.
+
+- CREATE saves a draft. RECORD directly records completed work. EDIT replaces documentation and links. These actions require serviceId, teeth and diagnosisIds, including empty arrays. An example tooth is `{"tooth":55,"surfaces":["MESIAL","OCCLUSAL"]}`. A diagnosis ID concatenates the encounter UUID, a colon and the returned diagnosis position. Preserve linked positions on examination saves.
+- START and COMPLETE advance the state. Optional actual UTC startedAt and completedAt must be ordered, valid for the resulting state and no later than server time. The Android actions use server defaults.
+- CANCEL requires cancellationReason and accepts explanation. See [OpenAPI](../backend/openapi.json) for the vocabulary. On signed records use the existing addendum route with optional procedureId. Events associate the addition with the original without changing its signed content.

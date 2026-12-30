@@ -1,3 +1,6 @@
+import '../services/data/service_repository.dart';
+import 'procedures.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../appointments/data/repository.dart';
@@ -8,7 +11,8 @@ import 'chart.dart';
 import 'record.dart';
 
 class ClinicalScreen extends StatefulWidget {
-  const ClinicalScreen(this.api, this.visit, {super.key});
+  const ClinicalScreen(this.api, this.visit, {super.key, this.catalog});
+  final ServiceRepository? catalog;
   final AppointmentRepository api;
   final DailyVisit visit;
   @override
@@ -20,6 +24,23 @@ class _ClinicalState extends State<ClinicalScreen> {
   bool busy = false, dirty = false, denied = false;
   String? message;
   Json addition = {};
+  String? operation;
+  Json? selected;
+  void procedure(String op, Json? row) => edit(() {
+    operation = op;
+    selected = row;
+  });
+  Future<void> closeProcedure() async {
+    if (await confirm('Bỏ thay đổi?', 'Nội dung chưa lưu sẽ bị mất.') &&
+        mounted) {
+      setState(() {
+        operation = null;
+        dirty = false;
+        message = null;
+      });
+    }
+  }
+
   bool get signed => record?.signed == true;
   @override
   void initState() {
@@ -47,10 +68,17 @@ class _ClinicalState extends State<ClinicalScreen> {
       ) ??
       false;
 
-  Future<void> run(String op) async {
+  Future<void> run(String op, [Json? body]) async {
     if (busy) return;
     if (record != null) FocusScope.of(context).unfocus();
     final r = record;
+    if (op == 'sign' && r!.unresolved) {
+      setState(
+        () => message =
+            'Hoàn tất hoặc hủy các thủ thuật chưa xử lý trước khi ký.',
+      );
+      return;
+    }
     if (op == 'draft' || op == 'sign') {
       final problem = r!.validate(signing: op == 'sign');
       if (problem != null) {
@@ -89,6 +117,7 @@ class _ClinicalState extends State<ClinicalScreen> {
             'sourceId': widget.visit.id,
           },
           'draft' => r!.draft,
+          'procedures' => body!,
           _ => {
             'version': r!.draft['version'],
             'confirm': true,
@@ -101,10 +130,12 @@ class _ClinicalState extends State<ClinicalScreen> {
       );
       if (!mounted) return;
       record = RecordData(result);
+      operation = null;
       addition = {};
       dirty = false;
       message = switch (op) {
         'draft' => 'Đã lưu bản nháp',
+        'procedures' => 'Đã cập nhật thủ thuật',
         'addenda' => 'Đã ký bổ sung',
         _ => null,
       };
@@ -116,6 +147,8 @@ class _ClinicalState extends State<ClinicalScreen> {
       ].contains(e);
       if (denied) {
         record = null;
+        operation = null;
+        selected = null;
         dirty = false;
         addition = {};
       }
@@ -306,12 +339,36 @@ class _ClinicalState extends State<ClinicalScreen> {
                 child: const Text('Thêm chẩn đoán'),
               ),
             for (final k in fields.keys.skip(12)) field(d, k, fields[k]!),
+            ProcedureList(
+              r,
+              dirty || widget.catalog == null ? null : procedure,
+            ),
             if (!signed)
               const Text(
                 'Kiểm tra toàn bộ hồ sơ và lưu bản nháp trước khi ký.',
               ),
             if (signed) ...[
               title('Bổ sung hồ sơ'),
+              if (r.procedures.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Thủ thuật liên quan',
+                  ),
+                  items: [
+                    const DropdownMenuItem(
+                      value: '',
+                      child: Text('Toàn hồ sơ'),
+                    ),
+                    for (final p in r.procedures)
+                      DropdownMenuItem(
+                        value: p['id'],
+                        child: Text("${p['serviceName']} · ${p['id']}"),
+                      ),
+                  ],
+                  onChanged: (v) =>
+                      edit(() => addition['procedureId'] = v == '' ? null : v),
+                ),
               for (final a in r.addenda)
                 Card(
                   child: ListTile(
@@ -374,8 +431,20 @@ class _ClinicalState extends State<ClinicalScreen> {
                 onPressed: () => run('open'),
                 child: const Text('Thử lại'),
               ),
-            if (record != null) Expanded(child: form(record!)),
-            if (record != null && !signed)
+            if (operation != null)
+              Expanded(
+                child: ProcedureEditor(
+                  record!,
+                  operation!,
+                  selected,
+                  widget.catalog!,
+                  (body) => run('procedures', body),
+                  closeProcedure,
+                ),
+              )
+            else if (record != null)
+              Expanded(child: form(record!)),
+            if (operation == null && record != null && !signed)
               SafeArea(
                 top: false,
                 child: Wrap(

@@ -370,21 +370,22 @@ model ServiceCategory {
 }
 
 model Service {
+  procedures   DentalProcedure[]
   appointments Appointment[]
-  id           String        @id @default(uuid()) @db.Uuid
-  clinicId     String        @map("clinic_id") @db.Uuid
-  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  id           String            @id @default(uuid()) @db.Uuid
+  clinicId     String            @map("clinic_id") @db.Uuid
+  clinic       Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
   name         String
-  searchName   String        @map("search_name")
+  searchName   String            @map("search_name")
   description  String?
-  status       CatalogStatus @default(ACTIVE)
-  version      Int           @default(1)
-  createdBy    String        @map("created_by") @db.Uuid
-  updatedBy    String        @map("updated_by") @db.Uuid
-  archivedBy   String?       @map("archived_by") @db.Uuid
-  archivedAt   DateTime?     @map("archived_at") @db.Timestamptz(3)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  status       CatalogStatus     @default(ACTIVE)
+  version      Int               @default(1)
+  createdBy    String            @map("created_by") @db.Uuid
+  updatedBy    String            @map("updated_by") @db.Uuid
+  archivedBy   String?           @map("archived_by") @db.Uuid
+  archivedAt   DateTime?         @map("archived_at") @db.Timestamptz(3)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   categoryId               String                @map("category_id") @db.Uuid
   category                 ServiceCategory       @relation(fields: [clinicId, categoryId], references: [clinicId, id], onDelete: Restrict)
@@ -691,24 +692,25 @@ enum ClinicalStatus {
 }
 
 model Encounter {
-  id               String          @id @default(uuid()) @db.Uuid
-  clinicId         String          @map("clinic_id") @db.Uuid
-  patientId        String          @map("patient_id") @db.Uuid
-  doctorId         String          @map("doctor_id") @db.Uuid
-  appointmentId    String?         @unique @map("appointment_id") @db.Uuid
-  arrivalId        String?         @unique @map("arrival_id") @db.Uuid
-  appointment      Appointment?    @relation(fields: [clinicId, appointmentId, patientId, doctorId], references: [clinicId, id, patientId, doctorId], onDelete: Restrict, onUpdate: Restrict)
-  arrival          WalkInArrival?  @relation(fields: [clinicId, arrivalId, patientId, doctorId], references: [clinicId, id, patientId, doctorId], onDelete: Restrict, onUpdate: Restrict)
-  authorId         String          @map("author_id") @db.Uuid
-  author           User            @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  signedAt         DateTime?       @map("signed_at") @db.Timestamptz(3)
-  version          Int             @default(1)
-  status           ClinicalStatus  @default(DRAFT)
-  allergyStatus    String?         @map("allergy_status")
-  allergyConfirmed Boolean         @default(false) @map("allergy_confirmed")
-  dentition        String          @default("PERMANENT")
+  procedures       DentalProcedure[]
+  id               String            @id @default(uuid()) @db.Uuid
+  clinicId         String            @map("clinic_id") @db.Uuid
+  patientId        String            @map("patient_id") @db.Uuid
+  doctorId         String            @map("doctor_id") @db.Uuid
+  appointmentId    String?           @unique @map("appointment_id") @db.Uuid
+  arrivalId        String?           @unique @map("arrival_id") @db.Uuid
+  appointment      Appointment?      @relation(fields: [clinicId, appointmentId, patientId, doctorId], references: [clinicId, id, patientId, doctorId], onDelete: Restrict, onUpdate: Restrict)
+  arrival          WalkInArrival?    @relation(fields: [clinicId, arrivalId, patientId, doctorId], references: [clinicId, id, patientId, doctorId], onDelete: Restrict, onUpdate: Restrict)
+  authorId         String            @map("author_id") @db.Uuid
+  author           User              @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  signedAt         DateTime?         @map("signed_at") @db.Timestamptz(3)
+  version          Int               @default(1)
+  status           ClinicalStatus    @default(DRAFT)
+  allergyStatus    String?           @map("allergy_status")
+  allergyConfirmed Boolean           @default(false) @map("allergy_confirmed")
+  dentition        String            @default("PERMANENT")
   conditions       String?
   history          String?
   medication       String?
@@ -761,8 +763,9 @@ model Finding {
 }
 
 model Diagnosis {
-  encounterId String    @map("encounter_id") @db.Uuid
-  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  links       ProcedureDiagnosis[]
+  encounterId String               @map("encounter_id") @db.Uuid
+  encounter   Encounter            @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   position    Int
   description String
   tooth       Int?
@@ -775,17 +778,19 @@ model Diagnosis {
 }
 
 model Addendum {
-  id          String    @id @default(uuid()) @db.Uuid
-  clinicId    String    @map("clinic_id") @db.Uuid
-  encounterId String    @map("encounter_id") @db.Uuid
-  authorId    String    @map("author_id") @db.Uuid
-  author      User      @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  encounter   Encounter @relation(fields: [clinicId, encounterId, authorId], references: [clinicId, id, authorId], onDelete: Restrict, onUpdate: Restrict)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  reason      String
-  content     String
-  sequence    Int
+  procedureEvents ProcedureEvent[]
+  id              String           @id @default(uuid()) @db.Uuid
+  clinicId        String           @map("clinic_id") @db.Uuid
+  encounterId     String           @map("encounter_id") @db.Uuid
+  authorId        String           @map("author_id") @db.Uuid
+  author          User             @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  encounter       Encounter        @relation(fields: [clinicId, encounterId, authorId], references: [clinicId, id, authorId], onDelete: Restrict, onUpdate: Restrict)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  reason          String
+  content         String
+  sequence        Int
 
+  @@unique([encounterId, id])
   @@unique([encounterId, sequence])
   @@index([clinicId, encounterId, createdAt])
   @@map("addenda")
@@ -805,4 +810,85 @@ model ClinicalEvent {
 
   @@index([clinicId, encounterId, createdAt])
   @@map("clinical_events")
+}
+
+enum ProcedureStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model DentalProcedure {
+  id                 String               @id @default(uuid()) @db.Uuid
+  clinicId           String               @map("clinic_id") @db.Uuid
+  encounterId        String               @map("encounter_id") @db.Uuid
+  authorId           String               @map("author_id") @db.Uuid
+  encounter          Encounter            @relation(fields: [clinicId, encounterId, authorId], references: [clinicId, id, authorId], onDelete: Restrict, onUpdate: Restrict)
+  serviceId          String               @map("service_id") @db.Uuid
+  service            Service              @relation(fields: [clinicId, serviceId], references: [clinicId, id], onDelete: Restrict, onUpdate: Restrict)
+  serviceCode        String               @map("service_code_snapshot")
+  serviceName        String               @map("service_name_snapshot")
+  status             ProcedureStatus      @default(DRAFT)
+  clinicalNotes      String?              @map("clinical_notes")
+  outcomeNotes       String?              @map("outcome_notes")
+  cancellationReason String?              @map("cancellation_reason")
+  explanation        String?
+  version            Int                  @default(1)
+  startedAt          DateTime?            @map("started_at") @db.Timestamptz(3)
+  completedAt        DateTime?            @map("completed_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  teeth              ProcedureTooth[]
+  diagnoses          ProcedureDiagnosis[]
+  events             ProcedureEvent[]
+
+  @@unique([encounterId, id])
+  @@index([clinicId, serviceId])
+  @@map("dental_procedures")
+}
+
+model ProcedureTooth {
+  procedureId String          @map("procedure_id") @db.Uuid
+  procedure   DentalProcedure @relation(fields: [procedureId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tooth       Int
+  surfaces    String[]        @default([])
+
+  @@id([procedureId, tooth])
+  @@map("procedure_teeth")
+}
+
+model ProcedureDiagnosis {
+  encounterId String          @map("encounter_id") @db.Uuid
+  procedureId String          @map("procedure_id") @db.Uuid
+  position    Int
+  procedure   DentalProcedure @relation(fields: [encounterId, procedureId], references: [encounterId, id], onDelete: Restrict, onUpdate: Restrict)
+  diagnosis   Diagnosis       @relation(fields: [encounterId, position], references: [encounterId, position], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([procedureId, position])
+  @@index([encounterId, position])
+  @@map("procedure_diagnoses")
+}
+
+model ProcedureEvent {
+  id           String          @id @default(uuid()) @db.Uuid
+  encounterId  String          @map("encounter_id") @db.Uuid
+  procedureId  String          @map("procedure_id") @db.Uuid
+  procedure    DentalProcedure @relation(fields: [encounterId, procedureId], references: [encounterId, id], onDelete: Restrict, onUpdate: Restrict)
+  additionId   String?         @unique @map("addition_id") @db.Uuid
+  addition     Addendum?       @relation(fields: [encounterId, additionId], references: [encounterId, id], onDelete: Restrict, onUpdate: Restrict)
+  submissionId String?         @map("submission_id") @db.Uuid
+  fingerprint  String?
+  action       String
+  version      Int
+  status       ProcedureStatus
+  changes      String[]
+  serviceCode  String          @map("service_code")
+  serviceName  String          @map("service_name")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([encounterId, submissionId])
+  @@index([procedureId, version])
+  @@map("procedure_events")
 }

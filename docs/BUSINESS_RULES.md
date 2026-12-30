@@ -178,3 +178,9 @@ After authorized filters, each source total counts all matching rows including t
 Order waiting by check-in event or arrival time, then source and ID. No triage. Elapsed seconds run from actual arrival to server time or actual start, clamped to zero. Changes of doctor never reset the clock. WAITING can be assigned or voided. ASSIGNED can be reassigned, unassigned to WAITING, voided or started. IN_PROGRESS can only complete. COMPLETED and VOIDED are final. Only void requires a reason. Assignment outside working hours or to a busy doctor is allowed with warning.
 
 Walk-ins remain separate from scheduled appointments. Assignment never reserves time. Multiple people can wait for one doctor. A busy doctor may have a concurrent scheduled reservation. Show the conflict without extending, cancelling or moving reservations. Completion creates no clinical record or invoice. A future encounter will need independent authorization and explicit creation.
+
+## Dental procedures · v0.12.0
+
+DRAFT can start, complete directly or cancel. IN_PROGRESS can complete or cancel. COMPLETED documents performance only. The doctor may correct documentation while the encounter remains editable. Service changes require a procedure draft and an active replacement service. Preserve historical code and name through catalog changes. CANCELLED retains the reason and optional explanation. Neither terminal state can be reversed.
+
+Resolve all procedures before signing. After signing only append signed additions. Neither recording work nor linking teeth changes the odontogram or generates diagnoses. Linked diagnoses must retain their encounter-local position. No plans, financial amounts, inventory or patient publication.

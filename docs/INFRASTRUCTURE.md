@@ -40,3 +40,7 @@ The owner transcribed Backup & Restore for **pi-dental-clinic**. Its only branch
 Restore from history was available. The Console stated “Instantly restore this branch to any point in the past 6 hour history window.” The displayed selection was 2026-12-30 13:55 GMT+07:00 (Asia/Saigon), equivalent to 06:55 UTC. This was a displayed point only. Neither exact recovery boundary was displayed or independently verified. No snapshots or snapshot schedule were present. No restore or settings change was performed.
 
 Use this as dated owner evidence of the rolling interval and feature availability. For each migration check the age and coverage of the specific database UTC point and revalidate before applying. Never treat this observation as permanent proof or infer exact restore limits. Continue routine checks without asking for unchanged settings.
+
+## v0.12.0 owner observation · 2026-12-30
+
+At approximately 14:39 GMT+07:00 (Asia/Saigon) the owner rechecked Backup & Restore for pi-dental-clinic. The default branch and selected source were production, the development branch identified above. Restore from history was available for recent points, advertised as “Instantly restore this branch to any point in the past 6 hour history window.” The selection displayed 14:39 local (07:39 UTC). Exact earliest and latest recoverable times were not displayed or independently verified. No settings change, snapshot or restore authorized.
