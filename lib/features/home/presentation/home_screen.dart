@@ -1,3 +1,5 @@
+import '../../services/domain/catalog.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../roles/roles.dart';
@@ -56,6 +58,12 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     Text(user.email),
                     const RoleHome(),
+                    if (ref.watch(accessProvider).value?.catalog == true)
+                      TextButton.icon(
+                        onPressed: () => context.go('/services'),
+                        icon: const Icon(Icons.medical_services_outlined),
+                        label: const Text('Dịch vụ'),
+                      ),
                     TextButton.icon(
                       onPressed: () => context.go('/personal'),
                       icon: const Icon(Icons.family_restroom),

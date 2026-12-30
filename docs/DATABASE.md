@@ -170,7 +170,7 @@ NestJS derives the actor and authorized clinic. Scope every Prisma read and muta
 
 - Treat participants as historical facts. Under D-03 identify the independent source of clinical authorization, who assigns it and when it ends before adding a duty predicate. Verify that source for encounter creation as well as subsequent access.
 - The nullable appointment reference supports care without a booking. It cannot represent someone waiting before treatment. Resolve arrival storage under D-05. A plan date has no appointment FK unless the clinic confirms that requirement under D-06.
-- Preserve performed service names and prices when catalog entries change. Keep referenced services intact. Resolve retirement policy before removing catalog entries.
+- Preserve performed service names and prices when catalog entries change. Keep referenced services intact. Archive catalog entries without removing them.
 - Scope financial request IDs by clinic and command type. Check current caller authority before returning an existing result. Compare the original actor and payload, reject mismatches and serialize concurrent retries using the unique key. A new request ID must not bypass procedure billing limits. If split billing is excluded, enforce uniqueness for billed procedure references. Otherwise define and enforce the allowed total under lock before enabling splits.
 - For v0.19 only, associate device registrations with the current account and clinic. Model job states as pending, sent, failed or cancelled. Identify a job by source event/version, recipient, destination and reminder offset. Claim it atomically and recheck eligibility before sending. Provider acceptance does not establish delivery to a device.
 
@@ -194,3 +194,16 @@ PATCH and archive transitions update only a matching clinic, UUID and version, t
 Migration `202612300002_patient_access` is additive. PatientLinkRequest (link_requests) stores the submitted relationship, open evidence, outcome codes, verification JSON, reviewer and timestamps. Approval resolves the clinic-scoped patient UUID. PatientAccess (patient_grants) stores the verified relationship, READ_PROFILE capability, grantor, grant time and paired revocation fields. A composite foreign key binds clinic, source request, recipient and patient. A unique request ID prevents reuse. Partial indexes prevent duplicate open requests by account, clinic, folded name and birth date and duplicate active grants by account and patient.
 
 LinkEvent (link_events) is append-only through the API. It records the actor, time, action and optional code, with matching clinic/request and grant references. Join to the retained source request for requester and resolved patient. The request UUID correlates the workflow. Each mutation locks the clinic in the same order as patient and role writes, rechecks state and commits its audit atomically. UTC instants use timestamptz. Birth dates use DATE. No change to users, memberships, role assignments, patient codes or existing audits.
+
+## Service catalog · v0.6.0
+
+Migration `202612300003_service_catalog` adds a PostgreSQL enum, four tables and a zero-default counter on clinics. Existing clinic, identity, role, patient, grant and audit data remain intact. No seed rows are required.
+
+| Prisma model | Table | Invariants |
+| --- | --- | --- |
+| ServiceCategory | service_categories | UUID, clinic, display and folded names, optional description and sort order. Unique clinic and folded name across both statuses |
+| Service | services | UUID and immutable clinic-local code. Composite clinic/category foreign key. Exact current_price, VND, optional minutes. A submitted retry UUID is unique per clinic and creator |
+| ServicePriceHistory | service_price_history | Composite clinic/service foreign key. One initial or changed price per service revision, previous and new bigint amounts, currency, actor and UTC instant |
+| CatalogEvent | catalog_events | Clinic, entity UUID, version, actor, request UUID, UTC instant, action, changed field names and applicable price values. Append-only API, indexed per clinic and entity |
+
+Both editable tables track version, actor UUIDs, creation and update instants and paired archive timestamp/actor. PostgreSQL checks bound prices, minutes and ordering. Catalog writes lock the clinic before rechecking authorization and revision. The transaction increments clinics.service_sequence for a new service and formats DV plus at least six decimal digits. Archive never recycles codes. Edits, histories and audit writes share one transaction. Version orders price history even for simultaneous requests. Catalog names use application folding and ordinary PostgreSQL indexes. Substring search may scan clinic rows.

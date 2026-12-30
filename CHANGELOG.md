@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.6.0 — Dental Service Management
+
+- Added a Vietnamese clinic catalog with ordered categories, generated DV codes, VND prices, optional durations, search, filters and reversible archive.
+- Added versioned writes, immutable API price history and Admin audit trails. Doctors and Admins maintain entries. Receptionists and Assistants read active services.
+- Added PostgreSQL migration `202612300003_service_catalog`, isolated concurrency and rollback checks, Flutter tests and Android catalog workflows.
+
 ### Developer tooling
 
 - Documented focused Flutter and Node checks for development and one complete unattended run for release verification.

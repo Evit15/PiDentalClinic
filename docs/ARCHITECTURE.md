@@ -147,3 +147,19 @@ The authenticated REST paths below are relative to /api/v1. Lists use page and p
 | Same staff scope | GET patients/{id}/access and POST patient-access/{id}/revoke | Active grants and individual withdrawal |
 
 Flutter uses the authenticated REST client and Riverpod repository. GoRouter protects /personal and /reviews. The in-memory panel is keyed by session, clinic, role and patient. Profile selection fetches current data. A single returned grant is selected automatically. Resume, refresh and periodic 30-second checks on the open personal list clear unavailable profiles. Requests and review forms are transient. PostgreSQL holds locks, counters and audit history across server instances. The design works with Cloud Run and Cloud SQL using a shared server key and portable migrations. No services are provisioned.
+
+## Service catalog · v0.6.0
+
+CatalogModule in the existing NestJS monolith imports the configured authentication module. Under `/api/v1/clinics/{clinicId}` the resources `service-categories` and `services` support the same operations.
+
+| Method | Path relative to resource | Behavior |
+| --- | --- | --- |
+| GET, POST | collection | Page or create. Search by name or service code, filter by status and optionally categoryId for services |
+| GET, PATCH | /{id} | Detail or partial edit with version |
+| POST | /{id}/archive, /{id}/restore | Change status with version |
+| GET | /{id}/audit-logs | Admin event history |
+| GET | /{id}/price-history | Service price history for editors |
+
+Lists return items, page and hasMore. Page size defaults to 20 and caps at 50. Default status is ACTIVE. Send canonical decimal strings such as `"120000"` for VND. PostgreSQL bigint converts to text before JSON serialization. The Android app parses integers and formats Vietnamese currency. See [OpenAPI](../backend/openapi.json).
+
+Flutter keeps search, pages, forms and history under a session, clinic and role key. The authenticated repository supplies paged categories to the selector and sends a stable UUID for form retries. Stale responses are discarded. A large catalog may need a searchable category picker later. There is no offline price cache. Database locks coordinate multiple future Cloud Run instances on Cloud SQL PostgreSQL without a provider-specific extension or local sequence. No deployment is required.

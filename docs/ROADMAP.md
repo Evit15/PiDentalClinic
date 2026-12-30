@@ -1,6 +1,6 @@
 # Android roadmap
 
-**Complete through v0.5.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**Complete through v0.6.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
 
 ## Estimates and order
 
@@ -15,7 +15,7 @@ The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 2
 | [v0.3.0 Role Management](releases/v0.3.md) | 10 | ROLE-01 ROLE-02 SEC-01 SEC-03 |
 | [v0.4.0 Patient Management](releases/v0.4.md) | 10 | PAT-01 PAT-02 |
 | [v0.5.0 Patient Linking and Family Access](releases/v0.5.md) | 20 | LINK-01 LINK-02 LINK-03 LINK-04 LINK-05 SEC-02 |
-| [v0.6 Service Management](releases/v0.6.md) | 5 | SVC-01 SVC-02 |
+| [v0.6.0 Dental Service Management](releases/v0.6.md) | 5 | SVC-01 SVC-02 |
 | [v0.7 Doctor Schedule](releases/v0.7.md) | 10 | APT-02 |
 | [v0.8 Appointment Booking](releases/v0.8.md) | 15 | APT-01 APT-02 SEC-02 |
 | [v0.9 Appointment Management](releases/v0.9.md) | 10 | APT-01 APT-03 TRT-01 |

@@ -1,3 +1,5 @@
+import '../features/services/domain/catalog.dart';
+import '../features/services/presentation/catalog_screen.dart';
 import '../features/patient_access/screens.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +36,10 @@ final _routerProvider = Provider((ref) {
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
+      if (path == '/services' &&
+          ref.read(accessProvider).value?.catalog != true) {
+        return '/denied';
+      }
       if (path == '/reviews' &&
           ref.read(accessProvider).value?.writePatients != true) {
         return '/denied';
@@ -50,6 +56,7 @@ final _routerProvider = Provider((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/services', builder: (_, _) => const CatalogScreen()),
       GoRoute(path: '/personal', builder: (_, _) => const AccessScreen()),
       GoRoute(
         path: '/reviews',

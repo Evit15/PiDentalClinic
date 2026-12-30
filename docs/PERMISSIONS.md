@@ -33,11 +33,11 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Confirm treatment | Doctor within clinical scope | An Assistant role alone cannot confirm |
 | Amend confirmed records or manage plans | OPEN D-06 | Preserve revisions and restrict to patient scope |
 | View personal treatment history | Doctor or Assistant in scope, matching own participant row | Filter by service and date. No other staff member's history |
-| Create service | Doctor or Admin in clinic | Catalog editing and price-change authority OPEN D-07 |
+| Create and edit services, categories and prices | Doctor or Admin in clinic | See catalog matrix below |
 | Issue invoices, discount, receive or allocate payments | OPEN D-03/D-07 | Report access does not confer billing rights |
 | Generate and share daily report | Receptionist or Admin in clinic | Aggregate data only |
 | Assign or end clinical duties | OPEN D-03 | Require independent authority, a patient or encounter scope and a validity rule |
-| View catalog | Authorized clinic users for permitted service workflows | Exact reader roles OPEN D-07. No public catalog implied |
+| View catalog | Admin, Doctor, Receptionist or Assistant | Active only for Receptionist and Assistant |
 | Read booking availability | Eligible self-booker or Receptionist in clinic | Available times only |
 | Read appointment details | Staff within approved schedule scope, patient access OPEN D-05 | No family access by inference |
 | Read invoices and payment history | Approved billing readers only, OPEN D-03 | Limit to permitted patients. Reporting alone grants no detail access |
@@ -87,3 +87,14 @@ Basic detail contains the ID, code, name, birth date, phone, gender and status. 
 An active account may submit, read, respond to or cancel its own request. An authorized Admin or Receptionist at that clinic may inspect another account’s request, ask a question, approve, reject, expire or revoke. Require original documents and the [in-person evidence matrix](BUSINESS_RULES.md) before approval. Deny self-review through every role. Doctors, Assistants, PATIENT and unassigned accounts have no review authority through those roles.
 
 Personal profile access requires the narrow active grant even for staff. Disabled accounts, archived targets, ended grants and any non-active memberships fail closed. A missing membership is allowed. Review never changes clinic membership or role assignments. Receptionists cannot assign PATIENT or any staff role. Only administrators retain assignment authority.
+
+## Dental service catalog · v0.6.0
+
+| Active role in the clinic | Active categories and services | Archived reads, creation, edits, prices and price history | Archive, restore and audit history |
+| --- | --- | --- | --- |
+| Admin | Yes | Yes | Yes |
+| Doctor | Yes | Yes | No |
+| Receptionist or Assistant | Yes | No | No |
+| Patient or unassigned | No | No | No |
+
+Any active permitted role can authorize its action. A personal PatientAccess grant confers no staff permission. The app uses the selected role for display. No public or patient-facing catalog exists.

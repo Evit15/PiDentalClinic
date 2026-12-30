@@ -115,3 +115,9 @@ Apply `202612300002_patient_access` using the verified development migration wor
 4. Refresh the personal screen and switch profiles. To remove just one connection, use **Từ bỏ quyền truy cập** or have staff open **Bệnh nhân** → **Tài khoản được liên kết**, choose a reason and confirm. Check again from the original session.
 
 Run `./scripts/test-all.sh` for the isolated demonstration without Google account selection. See [test coverage](docs/TESTING.md).
+
+## Dental service management (v0.6.0)
+
+Apply `202612300003_service_catalog` with the verified development migration workflow. No prices or services are seeded. Select a clinic and a staff role, then **Dịch vụ**. The category icon opens **Nhóm dịch vụ**. Admins and Doctors can create an active category, choose **Thêm dịch vụ**, enter a whole VND price and optionally enter minutes and a description. **Chỉnh sửa** confirms price changes. Admins can also archive, restore and inspect the audit trail.
+
+Use `./scripts/test-all.sh` for synthetic examples. See [permissions](docs/PERMISSIONS.md), [price rules](docs/BUSINESS_RULES.md), [API](docs/ARCHITECTURE.md) and [release checks](docs/releases/v0.6.md). Patient browsing, scheduling, treatment and billing remain outside this catalog.

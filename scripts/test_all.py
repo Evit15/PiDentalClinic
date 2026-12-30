@@ -3,6 +3,7 @@ import json
 from role_checks import exercise
 from patient_checks import verify_patients
 from access_checks import verify_links
+from catalog_checks import verify_catalog
 import os
 from pathlib import Path
 import re
@@ -150,6 +151,7 @@ def accounts():
     users_before = sql('SELECT COUNT(*) FROM users')
     verify_patients(API, request, tokens, check)
     verify_links(API, request, tokens, users, check, sql)
+    verify_catalog(API, request, tokens, check)
     check(sql('SELECT COUNT(*) FROM users') == users_before, 'Patient created an account')
     check(sql("""SELECT EXISTS (
         SELECT 1 FROM patient_events WHERE action = 'SEARCH'
@@ -198,6 +200,8 @@ def stack():
     accounts()
     run('node','--test','dist/tests/test/access.integration.js',cwd=BACKEND)
     print('PASS forced grant rollback')
+    run('node','--test','dist/tests/test/catalog.integration.js',cwd=BACKEND)
+    print('PASS catalog price and audit rollback')
     for key in ['DATABASE_URL','MIGRATION_DATABASE_URL','TEST_DATABASE_URL']:
         del env[key]
 
@@ -311,19 +315,20 @@ def android_tests(adb, app):
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
             check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
                   'Android runtime error: '+marker)
-            if marker == 'PI_ACCESS_OK' and 'PI_FAMILY_SCREEN' in lines and not captured:
+            capture = {'PI_ACCESS_OK':'family', 'PI_SERVICES_OK':'catalog'}.get(marker)
+            if capture and 'PI_'+capture.upper()+'_SCREEN' in lines and not captured:
                 check(PACKAGE in adb('shell','dumpsys','activity','activities').split('mResumedActivity:')[-1].splitlines()[0] or
                       any(PACKAGE in line and 'mCurrentFocus' in line for line in adb('shell','dumpsys','window').splitlines()), 'Unexpected foreground')
                 serial = adb('get-serialno')
                 image = sp.check_output(['adb','-s',serial,'exec-out','screencap','-p'],timeout=10)
                 check(image.startswith(b'\x89PNG'),'Invalid capture')
-                with tempfile.NamedTemporaryFile(prefix='pi-family-',suffix='.png',delete=False) as out:
+                with tempfile.NamedTemporaryFile(prefix='pi-'+capture+'-',suffix='.png',delete=False) as out:
                     out.write(image)
-                    print('Synthetic family screenshot',out.name)
+                    print('Synthetic',capture,'screenshot',out.name)
                 captured = True
             return marker in lines and 'All tests passed!' in lines
 
-        wait('Android '+marker, finished, 150)
+        wait('Android '+marker, finished, 240 if marker == 'PI_SERVICES_OK' else 150)
         print('PASS Android', marker)
 
     install('backend_test.dart')
@@ -335,6 +340,8 @@ def android_tests(adb, app):
     phase('PI_PATIENTS_OK')
     install('access_test.dart')
     phase('PI_ACCESS_OK')
+    install('services_test.dart')
+    phase('PI_SERVICES_OK')
 
 
 def verify():

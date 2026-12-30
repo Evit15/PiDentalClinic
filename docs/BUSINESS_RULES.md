@@ -69,7 +69,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | D-04 | Personal access resolved below. Guardian booking remains deferred |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Participation, draft visibility, amendments, plan ownership, completion criteria and reporting timestamp. Confirm the proposed clinical cardinalities in DATABASE.md |
-| D-07 | Price lock point, catalog edits, discount rules, deposit allocation and split billing |
+| D-07 | Catalog permissions resolved below. Open billing lock point, discount rules, deposit allocation and split billing |
 | D-08 | Reminder configuration, recipients and offsets already past when booked |
 | D-09 | Counted appointment statuses, gross or discounted service value and balance population at cutoff |
 | D-10 | Auditable actions, log readers, retention, backup frequency, acceptable loss and recovery time |
@@ -107,3 +107,11 @@ A different active Admin or Receptionist confirms the signed-in request, checks 
 | SPOUSE or OTHER_AUTHORIZED_PERSON | CONSENT | VERIFIED | NOT_APPLICABLE |
 
 A parent must prove current authority. Marriage or kinship alone grants nothing. A reviewer may request additional evidence (NEEDS_INFO), receive a coded reply (PENDING), or reject with a predefined reason and NOT_VERIFIED outcome. The requester can cancel either open state. Reviewers can expire open requests after 30 days. Only PENDING can become APPROVED. Terminal decisions are final. Each active grant can be relinquished by its recipient or revoked by authorized clinic staff. Any subsequent grant requires a fresh review. There is no automatic restoration.
+
+### D-07 · approved catalog scope in v0.6.0
+
+Admin and Doctor maintain the catalog under the [role matrix](PERMISSIONS.md). Trim names and collapse whitespace. Preserve display accents. Fold case, combining marks and Đ for search and category uniqueness, including archived categories. Names require 1–150 characters, descriptions allow 1000 and category order is 0–999999. Ties sort by folded name then UUID. Service names may repeat. Identify services by UUID, with DV codes for staff.
+
+Require an active category and a whole price between 0 and 999,999,999,999 VND. Optional estimates of 1–1440 minutes are informational. They do not reserve or guarantee a slot. A new list price takes effect at commit. Retain the initial price and every actual change. A change from 100 to 120 leaves an existing copy at 100. Future procedures and invoice lines must store their own service and price snapshots. Exact billing lock points and discounts remain open.
+
+Archive preserves history and blocks edits. Move or archive active services before archiving their category. Restore the category first, then restore individual services. Repeating the current status makes no change. Stale conflicting writes require a reload.

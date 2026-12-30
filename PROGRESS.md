@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.5.0. 24 tasks verified, 58 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.6.0. 27 tasks verified, 55 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -101,11 +101,17 @@ Flutter analysis, formatting, 21 tests, debug APKs and device integration passed
 
 **Release checkpoint.** The v0.5.0 development APK opened at Vietnamese sign-in with no app-scoped exceptions. No live sign-in attempted. Local API PID 18238 and emulator-5554 were left running. No outstanding v0.5.0 failures. The release spans 42 files including the migration, backend, Flutter features, tests and documentation. Review and commit only this release. Stop before v0.6.0.
 
-## [v0.6 Service Management](docs/releases/v0.6.md)
+## [v0.6.0 Dental Service Management](docs/releases/v0.6.md)
 
-- [ ] v0.6-T1 · A · 1.5h — Add scoped service creation
-- [ ] v0.6-T2 · A · 2h — Build catalog list and price form
-- [ ] v0.6-T3 · A · 1.5h — Verify current-price changes against a synthetic snapshot
+- [x] v0.6-T1 · A · 1.5h — Add scoped service creation. Doctor and Admin created services. Patient, inactive, revoked, unassigned and outside identities were denied.
+- [x] v0.6-T2 · A · 2h — Build catalog list and price form. Isolated HTTP tests created Trám răng, Cạo vôi, Nhổ răng and Tư vấn. Negative and fractional prices failed. Android created a group and service, searched, filtered, edited and reviewed history.
+- [x] v0.6-T3 · A · 1.5h — Verify price changes against a synthetic snapshot. The original 100 VND copy stayed at 100 after the change to 120. Concurrent edits yielded one success and one conflict. Forced history and audit failures each rolled back the entire price change.
+
+**Database and API checkpoint (2026-12-30).** Confirmed v0.5.0 and a clean tree before work. Applied additive migration `202612300003_service_catalog` to verified Neon development after isolated PostgreSQL checks. Status and database connectivity passed. No development fixtures. CatalogModule and OpenAPI add clinic-scoped category and service operations, transactional DV codes, bigint VND as decimal strings and versioned audit. Only Admin archives, restores and reads audit. Doctor and Admin can edit prices. Two-clinic authorization and isolation passed.
+
+**Flutter checkpoint.** Added service models, repository, keyed screens, forms and protected routing. Corrected a loading indicator during price confirmation and snackbar overlap on cancellation. Both affected tests passed after fixes.
+
+**Final verification.** `./scripts/test-all.sh` exited 0 with 23 backend and 45 Flutter tests, format, lint, type checks, builds, schema, contract, migration, Docker, Firebase Auth Emulator and disposable PostgreSQL checks. Android 15 emulator-5554 passed all previous workflows plus catalog A–E (`PI_SERVICES_OK`), including archive, restore, read-only actions, route denial and outside-clinic denial. Runtime logs and cleanup passed. Normal v0.6.0 debug APK opened at Vietnamese login without app exceptions. APK scan passed. Local API PID 23619 on port 8080 returned 200 ok, 200 ready and 401 for unauthenticated services. No live account interaction. No open release blockers. Review and commit only the release changes and stop before v0.7.0.
 
 ## [v0.7 Doctor Schedule](docs/releases/v0.7.md)
 
