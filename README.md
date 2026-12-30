@@ -50,7 +50,7 @@ Debug checks liveness first (4 seconds), then readiness (12 seconds). Missing co
 scripts/test-all.sh
 ```
 
-Start Docker and provide an existing Android emulator. The [testing guide](docs/TESTING.md) lists prerequisites, ports and isolation guarantees. No real Google account or Neon connection is needed. Use this command for all routine verification.
+Start Docker and provide an existing Android emulator. The [testing guide](docs/TESTING.md) lists prerequisites, ports and isolation guarantees. No real Google account or Neon connection is needed. Use focused tests during development and run the complete command once for final release verification.
 
 ## Development APK
 
@@ -59,7 +59,7 @@ With both backend checks passing, run
 ```sh
 dart format lib test integration_test
 flutter analyze
-flutter test
+flutter test --reporter failures-only
 flutter build apk --debug --dart-define-from-file=config/development.example.json
 ```
 

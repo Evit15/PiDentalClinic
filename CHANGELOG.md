@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Developer tooling
+
+- Documented focused Flutter and Node checks for development and one complete unattended run for release verification.
+- Reduced duplicate Prisma generation, Flutter dependency resolution and console output. Preserved test counts, failure status and isolated device checks.
+
 ### v0.5.0 — Patient Linking and Family Access
 
 - Added Vietnamese self and family requests, coded clarification and replies, status tracking, review history and profile switching.

@@ -39,9 +39,12 @@ backend/node_modules/
 backend/dist/
 backend/coverage/
 backend/src/generated/
-backend/*.log
 
 android/app/google-services.json
 firebase-admin.json
 *-firebase-adminsdk*.json
 scripts/node_modules/
+
+# Local test diagnostics
+*.log
+/.test-logs/

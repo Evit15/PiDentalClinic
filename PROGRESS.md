@@ -2,6 +2,8 @@
 
 **Complete through v0.5.0. 24 tasks verified, 58 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
+**Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
+
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
 ## [v0.1 Project Foundation](docs/releases/v0.1.md)

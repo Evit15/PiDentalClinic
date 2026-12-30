@@ -58,11 +58,18 @@ After committing, report the commit hash and message, verification results and r
 - Never create Git tags without explicit approval.
 - Never merge branches without explicit approval.
 
+## Test selection and output
+
+- During development, select changed test files or cases and affected dependencies. Start with the failing case after a fix. Expand to its module and any affected callers. Reuse passing results while their inputs and environment remain unchanged.
+- Prefer `flutter test --reporter failures-only test/<file>_test.dart` and the focused Node commands in [testing](docs/TESTING.md). Never use filtered results as release evidence. Keep device tests in the isolated runner.
+- Summarize counts, failures and blockers. Keep exit codes intact. Capture detailed diagnostics only when needed in ignored `.test-logs/`, inspect relevant lines and never retain credentials, real patient data or raw service logs.
+- Once implementation is complete, run the full unattended suite once on final code. Its formatting, analysis, lint, build and test checks satisfy the equivalent commands below. Do not duplicate them. Also run any required checks outside the suite, including applicable development runtime, migration and provider checks. After a failure, fix and verify the failing case first. Rerun affected checks and obtain a complete green release run.
+
 ## Backend and Android runtime workflow
 
 1. For backend or Android integration changes, check existing listeners and devices first. Keep backend/.env local and ignored. Never print connection strings, pass that file to Flutter, or include credentials in screenshots, logs or build arguments.
 2. In backend/ use npm ci --ignore-scripts when dependencies need installation. Run npm run build, npm run lint and npm test. Start the API with PORT=8080 npm start. Verify GET /api/v1/health and GET /api/v1/health/ready on 127.0.0.1 with bounded requests. Expect 200 ok and 200 ready. A readiness 503 is a database failure, even if liveness passes. Use only read-only checks for runtime verification.
-3. From the root use flutter pub get, dart format lib test integration_test, flutter analyze and flutter test. Use flutter emulators and flutter devices to select or boot an Android device. Wait for sys.boot_completed with a deadline. Use an explicit device ID.
+3. From the root use flutter pub get, dart format lib test integration_test, flutter analyze and flutter test --reporter failures-only. Use flutter emulators and flutter devices to select or boot an Android device. Wait for sys.boot_completed with a deadline. Use an explicit device ID.
 4. For a standard Android emulator pass --dart-define-from-file=config/development.example.json to flutter run for development only. The only client setting is the public API_BASE_URL origin. Use http://10.0.2.2:8080 in debug only. Keep profile and release HTTPS-only and keep connectivity diagnostics out of those builds.
 5. Verify the Vietnamese connected state against backend request statuses and app-scoped Android logs. For changes to networking or packaging, repeat against the local Docker image using runtime credentials only, check offline behavior with the test API stopped, then verify retry after restart. Inspect artifacts for unintended settings without printing secret values.
 6. Track the PIDs, containers and emulators started for the task. Bound startup, builds and integration checks and use --no-resident for unattended Flutter runs. Leave the emulator and app running for manual verification when possible. Stop only processes you started that are no longer needed. Record actual results and blockers in PROGRESS.md and update CHANGELOG.md. Stop at the approved milestone.

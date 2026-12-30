@@ -38,24 +38,41 @@ def check(condition, message):
         raise RuntimeError(message)
 
 
-def run(*args, cwd=ROOT, timeout=120, show=False):
-    if show:
-        print('>', ' '.join(args))
+class CommandFailure(RuntimeError):
+    def __init__(self, args, code):
+        # Do not display dynamic arguments such as account IDs or SQL.
+        label = ' '.join(map(str, args[:2]))
+        if args[:2] in (('npm', 'run'), ('node', '--test')):
+            label += ' ' + args[2]
+        elif args[:2] == ('flutter', 'build') and '-t' in args:
+            label += ' ' + args[args.index('-t') + 1]
+        super().__init__(f'{label} failed ({code})')
+        self.code = code if code > 0 else 128 - code
+
+
+def run(*args, cwd=ROOT, timeout=120):
     child = sp.Popen(args, cwd=cwd, env=env, stdout=sp.PIPE, stderr=sp.STDOUT,
                      start_new_session=True)
     try:
         output = child.communicate(timeout=timeout)[0].decode(errors='replace')
-    except BaseException:
+    except BaseException as error:
         os.killpg(child.pid, signal.SIGKILL)
         child.wait()
+        if isinstance(error, sp.TimeoutExpired):
+            raise CommandFailure(args, 124) from None
         raise
     if child.returncode:
-        if args[0]=='flutter':
+        if args[0] == 'flutter':
             print('\n'.join(line[:180] for line in output.splitlines() if
-                  re.search('Error:|FAILURE:|^> |^  error |^   info |^Exception:|^Expected:|^Failed', line)
-                  and not re.search('token|password|credential|key=',line,re.I))[-1200:])
+                  re.search(r'Error:|FAILURE:|^> |^  error |^   info |^Exception:|^Expected:|^Failed|\[E\]|_test.dart:', line)
+                  and not re.search(r'token|password|credential|key=|://|Bearer |\d{12}',line,re.I))[-1200:])
         # Never relay raw SDK errors, tokens or connection strings.
-        raise RuntimeError(f'{args[0]} {args[1]} failed ({child.returncode})')
+        if args[:2] in (('npm', 'run'), ('node', '--test')):
+            # Show source locations only, never assertion payloads or SDK output.
+            locations = re.findall(r'(?:src|test)/[\w./-]+\.(?:ts|js)(?:[:(]\d+)?', output)
+            if locations:
+                print('Check:', ', '.join(dict.fromkeys(locations))[:400])
+        raise CommandFailure(args, child.returncode)
     return output.strip()
 
 
@@ -168,11 +185,9 @@ def stack():
     env.update(DATABASE_URL=url, MIGRATION_DATABASE_URL=url, TEST_DATABASE_URL=url)
     wait('PostgreSQL', lambda: 'healthy' == run('docker', 'exec', cid, 'sh', '-c',
          'pg_isready -h 127.0.0.1 -U postgres >/dev/null && echo healthy || echo waiting'))
-    print('Applying test migrations')
     run('npm', 'run', 'db:deploy', cwd=BACKEND)
     run('node_modules/.bin/prisma', 'migrate', 'status', cwd=BACKEND)
     run('npm', 'run', 'db:deploy', cwd=BACKEND)
-    print('Testing concurrent provisioning')
     run('node', '--test', 'dist/tests/test/provisioning.integration.js', cwd=BACKEND)
     service('api', 'node', 'dist/tests/test/server.js', cwd=BACKEND,
             settings=dict(env, LINK_HMAC_KEY=secrets.token_hex(32), PORT='18080', FIREBASE_PROJECT_ID=PROJECT,
@@ -270,16 +285,14 @@ def android():
 
 def android_tests(adb, app):
     run('flutter', 'pub', 'get', cwd=app)
-    print('Building isolated debug APK')
-    run('flutter', 'build', 'apk', '--debug', DEFINE, cwd=app, timeout=480)
+    run('flutter', 'build', 'apk', '--debug', '--no-pub', DEFINE, cwd=app, timeout=480)
     tools = sorted((Path(env['ANDROID_HOME'])/'build-tools').glob('*/aapt'))
     check(tools, 'Missing Android SDK build tools')
 
     # Use explicit APK installation for both integration suites. Flutter's
     # device test command can uninstall by namespace instead of applicationId.
     def install(target):
-        print('Building', target)
-        run('flutter', 'build', 'apk', '--debug', '-t', 'integration_test/'+target,
+        run('flutter', 'build', 'apk', '--debug', '--no-pub', '-t', 'integration_test/'+target,
             DEFINE, cwd=app, timeout=480)
         apk = app/'build/app/outputs/flutter-apk/app-debug.apk'
         manifest = run(str(tools[-1]), 'dump', 'badging', apk)
@@ -342,23 +355,29 @@ def verify():
         '*firebase*.json', '*.pem', '*.key'))
     for project in (cli, BACKEND):
         run('npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', cwd=project, timeout=300)
-    for task in ('lint', 'build', 'db:validate', 'openapi', 'test'):
-        result = run('npm', 'run', task, cwd=BACKEND, show=True, timeout=240)
-    check('skipped 0' in result and 'fail 0' in result, 'Incomplete backend tests')
+    # One fresh client for the unchanged schema in this private copy.
+    for task in ('generate', 'lint:generated', 'build:generated', 'db:validate',
+                 'openapi', 'test:generated'):
+        result = run('npm', 'run', task, cwd=BACKEND, timeout=240)
+    counts = dict(re.findall(r'\b(pass|fail|skipped|cancelled|todo) (\d+)\s*$', result, re.M))
+    check(int(counts.get('pass', 0)) > 0 and
+          all(counts.get(k) == '0' for k in ('fail', 'skipped', 'cancelled', 'todo')),
+          'Incomplete backend tests')
     check((BACKEND/'openapi.json').read_bytes() == (ROOT/'backend/openapi.json').read_bytes(),
           'OpenAPI drift')
     run('node_modules/.bin/prettier', '--check', 'src', 'test', 'prisma.config.ts', cwd=BACKEND)
-    print('PASS backend tests:', re.search(r'pass (\d+)', result).group(1))
-    run('docker', 'build', '.', cwd=BACKEND, timeout=480, show=True)
+    print('PASS backend lint, build, schema, OpenAPI, format and tests:', counts['pass'])
+    run('docker', 'build', '.', cwd=BACKEND, timeout=480)
     print('PASS Docker build')
     stack()
-    run('flutter', 'pub', 'get', timeout=180, show=True)
+    run('flutter', 'pub', 'get', timeout=180)
     run('dart', 'format', '--output=none', '--set-exit-if-changed', 'lib', 'test',
-        'integration_test', show=True)
-    run('flutter', 'analyze', timeout=240, show=True)
-    tests = run('flutter', 'test', '-r', 'expanded', timeout=300, show=True)
-    check('All tests passed!' in tests and '~' not in tests.splitlines()[-1], 'Incomplete Flutter tests')
-    print('PASS', tests.splitlines()[-1])
+        'integration_test')
+    run('flutter', 'analyze', '--no-pub', timeout=240)
+    tests = run('flutter', 'test', '--no-pub', '--reporter', 'failures-only', timeout=300)
+    check(tests and re.fullmatch(r'\+[1-9]\d*: All tests passed!', tests.splitlines()[-1]),
+          'Incomplete Flutter tests (missing success summary or skipped tests)')
+    print('PASS Flutter format, analysis and tests', tests.splitlines()[-1])
     android()
     check(all(p.poll() is None for p in services), 'Test service exited early')
     log = (work/'api').read_text()
@@ -380,5 +399,5 @@ if __name__ == '__main__':
                 cleanup()
     except (Exception, KeyboardInterrupt) as error:
         print('FAIL', str(error) if isinstance(error, RuntimeError) else type(error).__name__)
-        sys.exit(1)
+        sys.exit(error.code if isinstance(error, CommandFailure) else 1)
     print('PASS unattended checks completed and test stack removed')

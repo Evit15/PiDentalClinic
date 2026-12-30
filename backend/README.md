@@ -34,6 +34,8 @@ Use Neon PostgreSQL for development when available and Cloud SQL for PostgreSQL 
 
 ## Verification and migrations
 
+Use [focused tests](../docs/TESTING.md#focused-development-checks) while editing. The full release runner covers the following standalone checks in an isolated copy. The internal `:generated` scripts expect a current Prisma client.
+
 ```sh
 npm run db:validate
 npm run build

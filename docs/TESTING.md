@@ -1,12 +1,36 @@
 # Unattended Android verification
 
-Run from the repository root on a trusted workstation.
+## Focused development checks
+
+Run the smallest relevant set first. Include affected callers when changing shared code. After a failure, rerun that case before expanding scope. Reuse passing results until code, dependencies or configuration affecting them change.
+
+From the repository root, pass one or more test files. Add `--plain-name 'substring'` for a single case. Use `--no-pub` only with resolved, unchanged dependencies.
+
+```sh
+flutter test --reporter failures-only test/access_test.dart
+```
+
+In `backend/`, install missing dependencies with `npm ci --ignore-scripts`. Generate Prisma once after installation or schema changes. Compile after TypeScript changes. Select compiled spec files explicitly, adding `--test-name-pattern='pattern'` before the file for one case. Check the filter matches a real test.
+
+```sh
+npm run --silent generate
+npm run --silent test:compile
+node --test --test-reporter=dot dist/tests/test/access.spec.js
+```
+
+Use the spec reporter for targeted failure details. Keep database integration and Android tests in the isolated runner. For detailed diagnostics of a safe local command, create `.test-logs/` at the repository root and redirect both streams to a file. Preserve the command status before inspecting a short excerpt. Avoid logging credentials, service output or patient data. Delete local diagnostics when done.
+
+## Full release checks
+
+Run once against final code from the repository root on a trusted workstation. Do not repeat its successful checks separately. Complete any additional release-specific checks in [AGENTS.md](../AGENTS.md).
 
 ```sh
 scripts/test-all.sh
 ```
 
 Install Python 3.9+, a supported Node.js version (24.11+ LTS or 26), npm, Flutter, JDK 17, Android SDK with adb and emulator, and start Docker. Set ANDROID_HOME or ANDROID_SDK_ROOT outside the default macOS SDK location. Provide at least one existing Android virtual device. The script prefers a running emulator, otherwise launches PiDentalGoogle or another existing AVD with its window visible. It never creates or shuts down an AVD. Close conflicting test stacks yourself. The runner does not use a physical device.
+
+The runner generates Prisma once in the isolated backend and shares it across lint, build and tests. Standalone npm commands still generate their own client. Node's full counters remain captured to reject skipped or incomplete runs. Flutter resolves dependencies once per workspace and uses failures-only reporting with a checked success count. Each Android entry point still gets its own build. The second migration deploy checks repeatability.
 
 The runner installs the locked Firebase CLI and backend packages in a private temporary directory. No firebase login, global CLI, Android Google account, development .env or service account is required. Dependency downloads and Docker may require internet access. Do not run concurrent suites on the same host.
 
@@ -43,6 +67,6 @@ integration_test/patient_test.dart runs as the isolated debug package after role
 
 ## v0.5.0 patient linking
 
-Run `./scripts/test-all.sh`. The runner supplies a random server-only HMAC key to the isolated API. scripts/access_checks.py exercises restrictions, identity handling, duplicate suppression, concurrency, multi-profile grants, cross-clinic denials, suspension, withdrawal and audit against real HTTP and PostgreSQL. backend/test/access.integration.ts injects a grant constraint for one synthetic request in disposable auth_test and verifies rollback. Run `flutter test test/access_test.dart` separately for form, repository, routing, review and selection tests.
+Run `./scripts/test-all.sh`. The runner supplies a random server-only HMAC key to the isolated API. scripts/access_checks.py exercises restrictions, identity handling, duplicate suppression, concurrency, multi-profile grants, cross-clinic denials, suspension, withdrawal and audit against real HTTP and PostgreSQL. backend/test/access.integration.ts injects a grant constraint for one synthetic request in disposable auth_test and verifies rollback. The full Flutter suite includes `test/access_test.dart` for form, repository, routing, review and selection tests.
 
 integration_test/access_test.dart uses a fresh synthetic family account, staff and an outside administrator. The isolated Android process drives submission, approval, rejection and revocation through the authenticated repository, opens and switches profiles through the Vietnamese UI, then checks denied reads and review attempts. The runner captures a temporary synthetic family PNG while the automated package is in front. Never use live patient data in tests or screenshots.
