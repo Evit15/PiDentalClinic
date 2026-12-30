@@ -1,6 +1,6 @@
 {
   "name": "pi-dental-api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "engines": {
     "node": "^24.11.0 || >=26.0.0"
@@ -15,7 +15,8 @@
     "openapi": "node dist/openapi.js",
     "db:check": "node dist/database/check.js",
     "db:validate": "prisma validate",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "bootstrap:admin": "node dist/bootstrap-admin.js"
   },
   "dependencies": {
     "@nestjs/common": "12.7.6",

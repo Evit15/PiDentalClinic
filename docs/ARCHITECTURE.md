@@ -60,7 +60,7 @@ Use versioned paths under `/api/v1`. Generate the OpenAPI document from NestJS c
 | --- | --- |
 | GET /api/v1/health | Minimal public liveness status only. No user, environment, connectivity or database details |
 | GET /api/v1/health/ready | Read-only PostgreSQL check through the runtime pool. Return 200 ready or a sanitized 503 without connection details |
-| GET /api/v1/auth/me | Verify the caller, provision once and return the internal profile. Safe to retry. No client-selected account or privileges. Add authorized clinic context and roles in v0.3 |
+| GET /api/v1/auth/me | Verify the caller, provision once and return the internal profile. Safe to retry. No client-selected account or privileges. Includes active clinic memberships and roles from v0.3.0 |
 | Feature operations | Later releases define validated inputs, permitted output fields, bearer requirements and applicable error cases before shipping |
 
 Use UUID strings, ISO 8601 UTC timestamps and date-only values for birthdays. Represent bigint VND as integer decimal strings on the wire to avoid JavaScript precision loss. Map stable error codes to Vietnamese text. Use 400 for invalid input, 401 for invalid identity, 403 for forbidden actions, 404 for inaccessible individual records where existence is sensitive, and 409 for business conflicts. Never forward database or token errors verbatim.
@@ -91,3 +91,20 @@ Apply the same migration history to each environment. No production data exists 
 | Before business features | Resolve [D-03 through D-09](BUSINESS_RULES.md#decision-register) as applicable. Include negative authorization tests with every protected endpoint |
 | Before production | Approve region, data residency, connectivity, service identities, scaling limits, budget, migration operator, rollback and D-10 recovery targets. Cloud SQL and other usage may incur charges. No paid infrastructure is authorized |
 | Scheduling and telemetry | Decide service identity, retries, device privacy, redaction and retention before enabling integrations |
+
+## v0.3.0 REST contract
+
+All paths below use /api/v1 and require a verified Firebase bearer token. Only GET /auth/me provisions the internal identity. GET /clinics returns the same active membership array as the memberships field of /auth/me. Each entry contains membership ID, status, clinic ID and name, and active roles. An inactive membership is omitted. No role metadata comes from Firebase.
+
+| Path below /clinics/{clinicId} | Operation |
+| --- | --- |
+| /members | GET with page and optional search. POST an existing userId to enroll without roles |
+| /members/{memberId} | GET one scoped member |
+| /members/{memberId}/roles | POST a role |
+| /members/{memberId}/roles/{role} | DELETE a grant, retaining history |
+| /members/{memberId}/status | PATCH status with ACTIVE, SUSPENDED or REVOKED |
+| /role-audit-logs | GET changes by descending UTC timestamp and event ID |
+
+All six paths require ADMIN. Lists return items, page (from 1) and hasMore, with 20 items per page. Member responses expose the membership ID, status, current grants and basic account identity. See [OpenAPI](../backend/openapi.json).
+
+Riverpod loads authorized memberships through RoleRepository. It selects the first available clinic and role, preserves valid selections on refresh, and clears context on logout. GoRouter gates administration. Refresh after a mutation or authorization failure. Use manual refresh after external changes. REST permission checks always read PostgreSQL. The clinic lock works across Cloud Run instances with a common Cloud SQL database. No process-local lock or Redis is required.

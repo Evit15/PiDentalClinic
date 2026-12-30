@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/auth_repository.dart';
 import '../../auth/session.dart';
+import '../../roles/screens.dart';
 import 'connectivity.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -49,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
                       style: theme.textTheme.titleLarge,
                     ),
                     Text(user.email),
+                    const RoleHome(),
                     const SizedBox(height: 24),
                     OutlinedButton.icon(
                       onPressed: actions.signOut,

@@ -4,6 +4,8 @@ These rules interpret [the requirements](REQUIREMENTS.md) for the [database desi
 
 ## Identity and linking · AUTH, ROLE, PAT, LINK
 
+v0.3.0 requires explicit [first administrator setup](../README.md#clinic-roles-and-first-administrator). New users remain unassigned. Only a clinic administrator may enroll an account and grant any of the five roles, including PATIENT. No self-grants. Suspension pauses all grants and reactivation restores outstanding ones. Permanent membership revocation ends every grant. Rejoining after permanent revocation remains OPEN. Revoking one role leaves all others intact. A Patient role grants no patient record access.
+
 Firebase provider linking adds a verified sign-in method to an existing account. NestJS maps the verified Firebase identity to a stable internal UUID. A provider change grants no role, clinic membership or patient permission. Never merge accounts or attach a patient by matching a phone number, name or birth date. If an identity belongs to another account, stop without transferring permissions. Staff can register two patients sharing a phone without creating either login. Use the clinic's patient code to distinguish them.
 
 | Current state | Action | Result |
@@ -63,7 +65,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | ID | Decision needed before affected implementation |
 | --- | --- |
 | D-02 | Session lifetime, Firebase phone OTP configuration, shared phones and conflicting identities |
-| D-03 | First Admin, role assignment scope, profile and billing roles, clinical duty evidence and Patient role provisioning |
+| D-03 | Profile and billing roles, clinical duty evidence and future patient onboarding |
 | D-04 | Notes requirement, verification evidence, independent review procedure, revocation authority and guardian booking |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Participation, draft visibility, amendments, plan ownership, completion criteria and reporting timestamp. Confirm the proposed clinical cardinalities in DATABASE.md |
@@ -76,7 +78,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 
 These are questions for the clinic, not additional release features. Leave undecided actions disabled.
 
-- **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. Decide how to prevent loss of the last Admin and resolve outstanding work on departure. Confirm accent handling for Nguyễn versus Nguyen, phone normalization and any duplicate warning. Shared numbers remain valid.
+- **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. The last active Admin is protected by a transactional check. Resolve outstanding work on departure before clinical workflows. Confirm accent handling for Nguyễn versus Nguyen, phone normalization and any duplicate warning. Shared numbers remain valid.
 - **D-05** Decide who may confirm, move, cancel and check in at each stage, including late arrival and missed visits. Define duration, past booking rules and patient overlaps. A reserved walk-in can use a doctor slot. If arrival must precede assignment, decide how to persist arrival independently of appointments and encounters before v0.9.
 - **D-06** Decide whether a visit can have multiple encounters, whether a follow-up needs an explicit appointment link and what completes a multi-procedure plan item. A planned date alone never reserves time.
 - **D-07** Decide if standalone lines and split billing are permitted. Until resolved, do not bill a procedure twice. Define the authorized correction process for incorrect invoices, payments and applications before use. Preserve original entries and agree how corrections affect reports. Void, reversal and refund features require separate approval.

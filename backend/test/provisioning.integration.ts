@@ -46,6 +46,7 @@ test('concurrent authenticated requests create exactly one user and one mapping'
   assert.deepEqual(first, {
     id: first.id,
     email: 'test@example.invalid',
+    memberships: [],
     displayName: 'Test',
     avatarUrl: null,
   });

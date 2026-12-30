@@ -10,7 +10,10 @@ import type { Identity } from './firebase.js';
 export class Accounts {
   constructor(private readonly db: Database) {}
 
-  async resolve({ uid, projectId, email, displayName, avatarUrl }: Identity) {
+  async resolve(
+    { uid, projectId, email, displayName, avatarUrl }: Identity,
+    provision = false,
+  ) {
     const client = this.db.client;
     if (!client) throw new ServiceUnavailableException();
     const where = { projectId_uid: { projectId, uid } };
@@ -28,6 +31,7 @@ export class Accounts {
     const lookup = () => client.firebaseIdentity.findUnique({ where, select });
     try {
       let row = await lookup();
+      if (!row && !provision) throw new ForbiddenException();
       if (!row) {
         // Nested creation is atomic. A concurrent loser rolls back its user too.
         try {

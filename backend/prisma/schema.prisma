@@ -1,7 +1,7 @@
 generator client {
-  provider = "prisma-client"
-  output = "../src/generated/prisma"
-  moduleFormat = "esm"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
   importFileExtension = "js"
 }
 
@@ -15,14 +15,18 @@ enum AccountStatus {
 }
 
 model User {
-  id          String        @id @default(uuid()) @db.Uuid
+  id          String            @id @default(uuid()) @db.Uuid
   email       String
-  displayName String?       @map("display_name")
-  avatarUrl   String?       @map("avatar_url")
-  status      AccountStatus @default(ACTIVE)
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  displayName String?           @map("display_name")
+  avatarUrl   String?           @map("avatar_url")
+  status      AccountStatus     @default(ACTIVE)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   identity    FirebaseIdentity?
+  memberships Membership[]
+  granted     Assignment[]      @relation("grant")
+  revoked     Assignment[]      @relation("revoke")
+  events      RoleEvent[]
 
   @@map("users")
 }
@@ -35,4 +39,86 @@ model FirebaseIdentity {
 
   @@unique([projectId, uid])
   @@map("firebase_identities")
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  RECEPTIONIST
+  ASSISTANT
+  PATIENT
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  REVOKED
+}
+
+model Clinic {
+  id        String       @id @default(uuid()) @db.Uuid
+  code      String       @unique
+  name      String
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  members   Membership[]
+  events    RoleEvent[]
+
+  @@map("clinics")
+}
+
+model Membership {
+  id          String           @id @default(uuid()) @db.Uuid
+  clinicId    String           @map("clinic_id") @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  clinic      Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status      MembershipStatus @default(ACTIVE)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignments Assignment[]
+  events      RoleEvent[]
+
+  @@unique([clinicId, userId])
+  @@unique([clinicId, id])
+  @@index([userId, status])
+  @@map("clinic_memberships")
+}
+
+model Assignment {
+  id        String           @id @default(uuid()) @db.Uuid
+  clinicId  String           @map("clinic_id") @db.Uuid
+  memberId  String           @map("member_id") @db.Uuid
+  member    Membership       @relation(fields: [clinicId, memberId], references: [clinicId, id], onDelete: Restrict)
+  role      Role
+  status    AssignmentStatus @default(ACTIVE)
+  grantedBy String           @map("granted_by") @db.Uuid
+  grantor   User             @relation("grant", fields: [grantedBy], references: [id], onDelete: Restrict)
+  grantedAt DateTime         @default(now()) @map("granted_at") @db.Timestamptz(3)
+  revokedBy String?          @map("revoked_by") @db.Uuid
+  revoker   User?            @relation("revoke", fields: [revokedBy], references: [id], onDelete: Restrict)
+  revokedAt DateTime?        @map("revoked_at") @db.Timestamptz(3)
+
+  @@index([clinicId, memberId, status])
+  @@map("clinic_roles")
+}
+
+model RoleEvent {
+  id         String      @id @default(uuid()) @db.Uuid
+  clinicId   String      @map("clinic_id") @db.Uuid
+  clinic     Clinic      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  actorId    String      @map("actor_id") @db.Uuid
+  actor      User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  memberId   String?     @map("member_id") @db.Uuid
+  member     Membership? @relation(fields: [clinicId, memberId], references: [clinicId, id], onDelete: Restrict)
+  action     String
+  role       Role?
+  occurredAt DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([clinicId, occurredAt, id])
+  @@map("role_events")
 }

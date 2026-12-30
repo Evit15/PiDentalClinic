@@ -1,12 +1,12 @@
 # PostgreSQL design
 
-Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. Names below describe future migrations.
+Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. The identity and role tables are implemented through v0.3.0. Later workflow tables remain designs.
 
 ## Keys and tenant boundaries
 
 - Global `users` and `firebase_identities` are the only account tables. Use internal UUIDs for all business references. Firebase manages sign-in methods outside PostgreSQL.
-- `clinics` has UUID primary key `id` and a name. Every clinic-owned table has a required `clinic_id` FK to `clinics.id`. This includes child rows, revisions and logs.
-- Unless marked otherwise, each tenant table has a UUID `id` primary key and unique `(clinic_id, id)` for composite references. In the tables below, `→` denotes an FK. Every tenant FK includes `clinic_id` on both sides. References to **user** point to `users.id`. A user FK establishes identity only. Check staff eligibility in the same clinic at the time of action.
+- `clinics` has UUID primary key `id` and a name. Every clinic-owned table has a required `clinic_id`, referencing clinics directly or via a composite membership FK. This includes child rows, revisions and logs.
+- Tenant tables have UUID primary keys. Add a unique `(clinic_id, id)` for parents of composite references. In the tables below, `→` denotes an FK. Every tenant FK includes `clinic_id` on both sides. References to **user** point to `users.id`. A user FK establishes identity only. Check staff eligibility in the same clinic at the time of action.
 - `?` means nullable. Unique keys on clinic-owned tables are clinic-scoped. Use restrictive deletion for referenced history. End roles or revoke grants without deleting prior events. Use UTC instants in `timestamptz` for all event times, `date` for birth and planned calendar dates, and `bigint` for whole VND. Give mutable rows creation and update times.
 
 ## Entity relationship diagram
@@ -16,8 +16,14 @@ Clinic ownership is implicit for tenant entities only. The diagram shows workflo
 ```mermaid
 erDiagram
     USERS ||--|| FIREBASE_IDENTITIES : maps
-    USERS ||--o{ CLINIC_ROLES : holds
-    CLINICS ||--o{ CLINIC_ROLES : scopes
+    USERS ||--o{ CLINIC_MEMBERSHIPS : joins
+    CLINICS ||--o{ CLINIC_MEMBERSHIPS : scopes
+    CLINIC_MEMBERSHIPS ||--o{ CLINIC_ROLES : holds
+    USERS ||--o{ CLINIC_ROLES : grants
+    USERS |o--o{ CLINIC_ROLES : revokes
+    CLINICS ||--o{ ROLE_EVENTS : scopes
+    CLINIC_MEMBERSHIPS |o--o{ ROLE_EVENTS : targets
+    USERS ||--o{ ROLE_EVENTS : acts
     CLINICS ||--o{ PATIENTS : registers
     USERS ||--o{ LINK_REQUESTS : submits
     LINK_REQUESTS ||--|{ LINK_EVENTS : records
@@ -57,7 +63,10 @@ erDiagram
 | --- | --- | --- |
 | users | id UUID PK, email, nullable display_name and avatar_url, status ACTIVE or DISABLED, created_at and updated_at timestamptz | Global internal application user, independent of provider and patient |
 | firebase_identities | user_id UUID PK → users, firebase_project_id, firebase_uid | Global unique (firebase_project_id, firebase_uid). One mapping per account initially |
-| clinic_roles | user_id → user, role, assigned_by → user, assigned_at, ended_at? | Unique active (user_id, role). Bootstrap procedure OPEN D-03 |
+| clinics | id, code, name, created_at | Unique code. Setup uses primary |
+| clinic_memberships | clinic_id → clinic, user_id → user, status, created_at, updated_at | Unique (clinic_id, user_id) and (clinic_id, id). Index (user_id, status) |
+| clinic_roles | (clinic_id, member_id) → membership, role, status, granted_by → user, granted_at, revoked_by? → user, revoked_at? | One ACTIVE assignment per (member_id, role). Revocation requires both fields. Index (clinic_id, member_id, status) |
+| role_events | clinic_id → clinic, actor_id → user, member_id? scoped to clinic, action, role?, occurred_at | Append-only history of changes and sensitive reads. Index (clinic_id, occurred_at, id) |
 | patients | patient_code, name, phone, birth_date | Unique patient_code. Phone is searchable and nonunique. No account FK |
 | link_requests | requester_id → user, name, phone, birth_date, identity_number?, relationship, notes?, status | No patient selection exposed to requester. Notes policy OPEN D-04 |
 | link_events | request_id → link_requests, actor_id → user, kind, occurred_at, message?, verification_basis?, patient_id? → patients | Append-only. Approval identifies patient and verification basis |
@@ -101,7 +110,9 @@ Use text with named check constraints for these logical enums. No additional lif
 
 | Field | Values |
 | --- | --- |
-| clinic_roles.role | admin, doctor, receptionist, assistant, patient |
+| clinic_memberships.status | ACTIVE, SUSPENDED, REVOKED |
+| clinic_roles.status | ACTIVE, REVOKED |
+| clinic_roles.role | ADMIN, DOCTOR, RECEPTIONIST, ASSISTANT, PATIENT |
 | link_requests.status | pending, needs_info, approved, rejected |
 | link_events.kind | submitted, info_requested, responded, approved, rejected, revoked |
 | doctor_windows.kind | working, day_off |

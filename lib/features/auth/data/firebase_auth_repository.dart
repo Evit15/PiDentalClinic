@@ -11,6 +11,23 @@ class FirebaseAuthRepository implements AuthRepository {
   final _google = GoogleSignIn.instance;
   Future<void>? _initialized;
 
+  @override
+  Future<Object?> request(
+    String method,
+    String path, [
+    Map<String, String>? data,
+  ]) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw AuthFailure.session;
+    try {
+      return await api.request(user.getIdToken, method, path, data);
+    } on FirebaseAuthException catch (e) {
+      throw e.code == 'network-request-failed'
+          ? AuthFailure.network
+          : AuthFailure.session;
+    }
+  }
+
   Future<void> _init() async {
     if (Firebase.apps.isEmpty) await Firebase.initializeApp();
     await (_initialized ??= _google.initialize());

@@ -55,6 +55,7 @@ export function configureHttp(app: INestApplication) {
   app.useGlobalFilters(new ApiErrorFilter());
   app.use((req: Request, res: Response, next: NextFunction) => {
     const started = Date.now();
+    res.setHeader('Cache-Control', 'private, no-store');
     res.once('finish', () => {
       // Never include raw paths, URLs, headers, payloads or exception messages.
       console.log(

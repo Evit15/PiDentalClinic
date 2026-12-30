@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.3.0 — Role Management and Authorization
+
+- Added clinic memberships, scoped grants, role history and a server-only initial administrator command. Protected the last active Admin against concurrent changes.
+- Added guarded REST endpoints, Vietnamese clinic and role selection, member management, access denial and audit history.
+- Extended unattended coverage to ten identities, two synthetic clinics and Android role workflows.
+
 ### v0.2.1 — Automated Testing Foundation
 
 - Added scripts/test-all.sh with a pinned Firebase Auth Emulator, disposable PostgreSQL, isolated NestJS and Android debug packages, and automatic cleanup.

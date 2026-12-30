@@ -11,14 +11,31 @@ class ProfileApi {
   final Uri? origin;
 
   Future<Profile> me(Future<String?> Function(bool refresh) token) async {
-    final url = origin?.resolve('/api/v1/auth/me');
+    final body = await request(token, 'GET', 'auth/me');
+    if (body case {'email': String email, 'displayName': String? name}) {
+      return (email: email, displayName: name);
+    }
+    throw AuthFailure.server;
+  }
+
+  Future<Object?> request(
+    Future<String?> Function(bool) token,
+    String method,
+    String path, [
+    Map<String, String>? data,
+  ]) async {
+    final url = origin?.resolve('/api/v1/$path');
     if (url == null) throw AuthFailure.server;
     for (final refresh in [false, true]) {
       final value = await token(refresh);
       if (value == null || value.isEmpty) throw AuthFailure.session;
-      final request = http.Request('GET', url)
+      final request = http.Request(method, url)
         ..followRedirects = false
         ..headers['Authorization'] = 'Bearer $value';
+      if (data != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = jsonEncode(data);
+      }
       try {
         final response = await client
             .send(request)
@@ -26,12 +43,12 @@ class ProfileApi {
             .timeout(const Duration(seconds: 12));
         if (response.statusCode == 401) continue;
         if (response.statusCode == 403) throw AuthFailure.forbidden;
-        if (response.statusCode != 200) throw AuthFailure.server;
-        final body = jsonDecode(utf8.decode(response.bodyBytes));
-        if (body case {'email': String email, 'displayName': String? name}) {
-          return (email: email, displayName: name);
+        if (response.statusCode == 409) throw AuthFailure.conflict;
+        if (response.statusCode == 404) throw AuthFailure.missing;
+        if (response.statusCode != 200 && response.statusCode != 201) {
+          throw AuthFailure.server;
         }
-        throw AuthFailure.server;
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } on http.ClientException {
         throw AuthFailure.network;
       } on TimeoutException {

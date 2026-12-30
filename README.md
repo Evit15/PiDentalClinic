@@ -78,3 +78,21 @@ For a separate real-provider smoke check, launch the normal development app on a
 GET /api/v1/auth/me requires a Firebase ID token. The server checks revocation and returns 401 for invalid sessions, 403 for denied accounts and 503 for unavailable dependencies. The app retries 401 once with a forced refresh. Local logout clears this device's session. There are no staff grants, patient permissions or additional providers in this release.
 
 Run `npm run lint && npm test` in backend. For the concurrency integration test, apply the migration to an empty disposable loopback PostgreSQL database named auth_test. Set TEST_DATABASE_URL for that database only and run `node --test dist/tests/test/provisioning.integration.js` after npm test. This test writes synthetic accounts. Never point it at Neon.
+
+## Clinic roles and first administrator
+
+v0.3.0 keeps new accounts unassigned. Sign in to the normal Android build and use **Xem mã tài khoản** to obtain the internal application UUID. Confirm the intended administrator independently before setup. Do not use an email, a Firebase UID or a membership ID in the command.
+
+Only a trusted operator with explicit authorization for that account should run the following from the repository root. Check the server environment, database and branch before applying reviewed migrations. Keep the direct migration connection separate from the runtime role.
+
+```sh
+cd backend
+npm run build
+npm run db:deploy
+npx prisma migrate status
+npm run bootstrap:admin -- '<approved-application-user-uuid>' '<clinic-name>' --confirm-initial-admin
+```
+
+The command creates the single primary clinic and first grant atomically. An identical retry leaves existing rights unchanged, even if the original grant has since ended. Changing the UUID or clinic name is refused. There is no HTTP bootstrap. Do not use this command for recovery or regular administration.
+
+Refresh with **Cập nhật quyền**. Under **Quản lý thành viên**, add an authenticated account by its UUID, search existing members by name or email, then open **Quản lý vai trò** and confirm changes. The administration screen can suspend and reactivate membership. Review changes under **Lịch sử phân quyền**. Clinic and role selection only control navigation. See [permissions](docs/PERMISSIONS.md), [REST endpoints](docs/ARCHITECTURE.md) and [unattended tests](docs/TESTING.md).

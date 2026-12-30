@@ -1,5 +1,6 @@
 """Own a local test stack. Never borrow credentials or reset shared services."""
 import json
+from role_checks import exercise
 import os
 from pathlib import Path
 import re
@@ -22,7 +23,7 @@ API = 'http://127.0.0.1:18080/api/v1'
 AUTH = 'http://127.0.0.1:9099'
 PACKAGE = 'vn.pidental.pi_dental_clinic.automated'
 DEFINE = '--dart-define=API_BASE_URL=http://10.0.2.2:18080'
-FIXTURES = ('admin', 'doctor', 'receptionist', 'assistant', 'patient', 'unassigned')
+FIXTURES = ('admin', 'doctor', 'receptionist', 'assistant', 'patient', 'unassigned','multi','both','inactive','outside')
 env = {k: v for k, v in os.environ.items() if not k.startswith(
     ('GOOGLE_', 'FIREBASE_', 'GCLOUD_', 'DATABASE_', 'MIGRATION_', 'PG', 'TEST_DATABASE_'))}
 env.update(CI='true', NODE_ENV='test', NO_UPDATE_NOTIFIER='1')
@@ -75,22 +76,25 @@ def wait(label, probe, seconds=60):
     raise RuntimeError('Timeout: ' + label)
 
 
-def request(url, body=None, token=None, expected=200):
+def request(url, body=None, token=None, expected=200, method=None):
     headers = {'Content-Type': 'application/json'}
     if token:
         headers['Authorization'] = 'Bearer ' + token
-    req = urllib.request.Request(url, json.dumps(body).encode() if body else None, headers)
+    req = urllib.request.Request(url, json.dumps(body).encode() if body else None, headers, method=method)
     try:
         with http.open(req, timeout=5) as response:
             status, data = response.status, response.read()
     except urllib.error.HTTPError as error:
         status, data = error.code, b'{}'
-    check(status == expected, f'Expected HTTP {expected}, got {status}')
+    if isinstance(expected, tuple):
+        check(status in expected, 'Unexpected concurrent response')
+        return status, json.loads(data)
+    check(status == expected, f'Expected HTTP {expected}, got {status} at {url.split("/api/v1/")[-1].split("/")[0]}')
     return json.loads(data)
 
 
 def authenticate(name):
-    claims = dict(sub=name, name=name, email=name+'@example.invalid', email_verified=True)
+    claims = dict(sub=name, name=name, email=name+'@example.test', email_verified=True)
     body = urllib.parse.urlencode(dict(providerId='google.com', id_token=json.dumps(claims)))
     result = request(AUTH+'/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo',
                      dict(postBody=body, requestUri='http://localhost', returnSecureToken=True))
@@ -101,17 +105,25 @@ def accounts():
     endpoint = API+'/auth/me'
     request(endpoint, expected=401)
     request(endpoint, token='invalid', expected=401)
+    users, tokens = {}, {}
     ids = set()
     for name in FIXTURES:
         token = authenticate(name)
         profile = request(endpoint, token=token)
-        check(profile['email'] == name+'@example.invalid' and 'roles' not in profile,
+        check(profile['email'] == name+'@example.test' and 'roles' not in profile,
               'Unexpected identity or privilege')
         request(endpoint+'?role=Admin', token=token, expected=403)
         check(request(endpoint, token=authenticate(name)) == profile, 'Duplicate user')
         ids.add(profile['id'])
+        users[name], tokens[name] = profile['id'], token
     check(len(ids) == len(FIXTURES), 'Identities collided')
-    print('PASS six Google fixtures, repeat provisioning, 401 and 403')
+    env.update(FIREBASE_PROJECT_ID=PROJECT,FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099')
+    for _ in range(2):
+        run('npm','run','bootstrap:admin','--',users['admin'],'Clinic A','--confirm-initial-admin',cwd=BACKEND)
+    run('node','dist/tests/test/second-clinic.js',users['outside'],cwd=BACKEND)
+    print('PASS ten fixtures, idempotent bootstrap, 401 and 403')
+    exercise(API, request, tokens, users, check)
+    del env['FIREBASE_AUTH_EMULATOR_HOST'], env['FIREBASE_PROJECT_ID']
 
 
 def stack():
@@ -261,7 +273,7 @@ def android_tests(adb, app):
                   'Android runtime error: '+marker)
             return marker in lines and 'All tests passed!' in lines
 
-        wait('Android '+marker, finished, 70)
+        wait('Android '+marker, finished, 150)
         print('PASS Android', marker)
 
     install('backend_test.dart')

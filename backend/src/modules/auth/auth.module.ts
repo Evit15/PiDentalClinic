@@ -1,14 +1,9 @@
 import {
-  CanActivate,
   Controller,
-  ExecutionContext,
-  ForbiddenException,
   Get,
   Header,
-  Injectable,
   Module,
   Req,
-  UnauthorizedException,
   UseGuards,
   type DynamicModule,
 } from '@nestjs/common';
@@ -21,45 +16,45 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import { SetMetadata } from '@nestjs/common';
+import { AuthGuard, type AuthRequest } from './guard.js';
+import { MembersController, ClinicGuard } from '../roles/controller.js';
+import { RolesService } from '../roles/service.js';
 import { Accounts } from './accounts.js';
 import { FirebaseVerifier, type AuthConfig } from './firebase.js';
 
+class MembershipDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'ACTIVE' }) status!: string;
+  @ApiProperty({
+    type: 'object',
+    properties: { id: { type: 'string' }, name: { type: 'string' } },
+  })
+  clinic!: object;
+  @ApiProperty({ type: [String] }) roles!: string[];
+}
 class Profile {
+  @ApiProperty({ type: [MembershipDto] }) memberships!: MembershipDto[];
   @ApiProperty() id!: string;
   @ApiProperty() email!: string;
   @ApiProperty({ type: String, nullable: true }) displayName!: string | null;
   @ApiProperty({ type: String, nullable: true }) avatarUrl!: string | null;
 }
-type AuthRequest = Request & { user: Profile };
-
-@Injectable()
-export class AuthGuard implements CanActivate {
-  constructor(
-    private readonly verifier: FirebaseVerifier,
-    private readonly accounts: Accounts,
-  ) {}
-  async canActivate(context: ExecutionContext) {
-    const req = context.switchToHttp().getRequest<AuthRequest>();
-    const match = /^Bearer ([^\s,]+)$/i.exec(req.headers.authorization ?? '');
-    if (!match) throw new UnauthorizedException();
-    const identity = await this.verifier.verify(match[1]);
-    if (
-      Object.keys(req.query).length ||
-      (req.body != null && Object.keys(req.body).length)
-    )
-      throw new ForbiddenException();
-    req.user = await this.accounts.resolve(identity);
-    return true;
-  }
-}
-
 @ApiTags('auth')
 @ApiBearerAuth()
-@Controller({ path: 'auth', version: '1' })
+@Controller({ path: '', version: '1' })
 @UseGuards(AuthGuard)
 class AuthController {
-  @Get('me')
+  constructor(private readonly roles: RolesService) {}
+  @Get('clinics')
+  @SetMetadata('noInput', true)
+  @ApiOkResponse({ type: [MembershipDto] })
+  clinics(@Req() req: AuthRequest) {
+    return this.roles.own(req.user.id);
+  }
+  @Get('auth/me')
+  @SetMetadata('provision', true)
+  @SetMetadata('noInput', true)
   @Header('Cache-Control', 'private, no-store')
   @ApiOkResponse({ type: Profile })
   @ApiUnauthorizedResponse({
@@ -69,12 +64,16 @@ class AuthController {
   @ApiServiceUnavailableResponse({
     description: 'Verification or persistence unavailable',
   })
-  me(@Req() req: AuthRequest): Profile {
-    return req.user;
+  async me(@Req() req: AuthRequest): Promise<Profile> {
+    return { ...req.user, memberships: await this.roles.own(req.user.id) };
   }
 }
 
-@Module({ controllers: [AuthController], providers: [Accounts, AuthGuard] })
+@Module({
+  exports: [AuthGuard, ClinicGuard, RolesService],
+  controllers: [AuthController, MembersController],
+  providers: [Accounts, AuthGuard, ClinicGuard, RolesService],
+})
 export class AuthModule {
   static configure(settings?: AuthConfig): DynamicModule {
     return {

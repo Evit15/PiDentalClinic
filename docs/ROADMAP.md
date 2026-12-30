@@ -1,6 +1,6 @@
 # Android roadmap
 
-**Complete through v0.2.1.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**Complete through v0.3.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
 
 ## Estimates and order
 
@@ -12,7 +12,7 @@ The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 2
 | [v0.1.1 Google Cloud Ready Architecture](releases/v0.1.1.md) | 20 | SCP-01 SCP-02 SEC-01 SEC-02 SEC-05 (foundation) |
 | [v0.2.0 Authentication](releases/v0.2.md) | 15 | AUTH-01 AUTH-02 AUTH-03 (partial) |
 | [v0.2.1 Automated Testing Foundation](releases/v0.2.1.md) | 5 | AUTH-01 AUTH-02 SEC-05 |
-| [v0.3 Role Management](releases/v0.3.md) | 10 | ROLE-01 ROLE-02 SEC-01 SEC-03 |
+| [v0.3.0 Role Management](releases/v0.3.md) | 10 | ROLE-01 ROLE-02 SEC-01 SEC-03 |
 | [v0.4 Patient Management](releases/v0.4.md) | 10 | PAT-01 PAT-02 |
 | [v0.5 Patient Linking](releases/v0.5.md) | 20 | LINK-01 LINK-02 LINK-03 LINK-04 LINK-05 SEC-02 |
 | [v0.6 Service Management](releases/v0.6.md) | 5 | SVC-01 SVC-02 |

@@ -6,7 +6,7 @@ Apply this matrix on the server for each operation. It maps [requirements](REQUI
 
 1. A NestJS guard verifies the Firebase ID token with Firebase Admin SDK and resolves the unique internal user UUID. Anonymous callers have no access to clinic data.
 2. Use the server-configured clinic initially. Derive permitted scopes from current roles, clinical duties or grants. Ignore client role claims. Reject inconsistent clinic selectors, including headers, body and route values. Never authorize from a supplied clinic ID. For initial onboarding, allow only the configured clinic and the caller's own request. Never expose patient search during onboarding.
-3. Evaluate one complete authorization path for the action. An active staff role is a clinic_roles row with no ended_at. Clinical duties require an additional approved scope check. A patient read requires an active patient_grants row matching clinic, account and patient, including for self. A Patient role alone conveys no record access.
+3. Evaluate one complete authorization path for the action. Require an ACTIVE user, ACTIVE clinic_memberships row and ACTIVE clinic_roles grant in the requested clinic. Clinical duties require an additional approved scope check. A patient read requires an active patient_grants row matching clinic, account and patient, including for self. A Patient role alone conveys no record access.
 4. Apply the same check through the parent for procedures, lines and other child rows. Return only fields required for the action. Recheck on every request, regardless of the selected UI role.
 
 The guard authenticates. NestJS services enforce the complete policy, including for internal calls. Qualify Prisma queries before reading, aggregating or updating records. Recheck mutation authority in the transaction. The only public production routes in v0.1.1 are minimal liveness and database readiness. Neither exposes clinic data. A later Scheduler handler requires a separate verified machine identity limited to dispatch. It has no staff role.
@@ -18,7 +18,7 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Sign in, link provider, sign out | Account owner through Firebase Authentication | Provider conflict handling D-02 |
 | Bootstrap account | Verified Firebase identity through GET /api/v1/auth/me | Only this operation can initialize an unmapped caller. No patient or role grants |
 | Read own account context | Verified caller through /api/v1/auth/me | Resolve internal UUID from token. No arbitrary account lookup or role assignment |
-| Assign or end staff roles | Authorized Admin in that clinic | Bootstrap, delegation, last Admin protection and offboarding D-03. Ended roles confer no authority even in an existing session |
+| Assign or end staff roles | Authorized Admin in that clinic | Server-only first setup. No self-grants or loss of the last active Admin. Ended roles confer no authority even in an existing session |
 | Create or search patient profiles | Staff within clinic | Exact staff subset D-03. Search excludes clinical details |
 | Submit, view or supplement a link request | Authenticated requester for own request | No reviewer-only notes, candidate profiles or other requests |
 | Review, request information, approve or reject | Admin or Receptionist in request clinic | Verification required. Reviewer access to matching demographics only. Block own review, including through another role. Independent review procedure OPEN D-04 |
@@ -53,3 +53,18 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 See [security verification](SECURITY.md) for direct API checks.
 
 No demographic edits, financial corrections, refunds or other unlisted operations are authorized by this matrix. Decide the operational response to errors before enabling affected workflows. A recorded participant, assigned appointment or past duty alone is insufficient proof of current clinical authority.
+
+## v0.3.0 clinic authorization
+
+| Context within selected clinic | Own profile and active clinics | Role home | Member search, details, enrollment and status | Grant, revoke and read history |
+| --- | --- | --- | --- | --- |
+| ADMIN | Yes | Quản trị phòng khám | Yes | Yes, no self-grants |
+| DOCTOR | Yes | Bác sĩ | No | No |
+| RECEPTIONIST | Yes | Lễ tân | No | No |
+| ASSISTANT | Yes | Trợ thủ | No | No |
+| PATIENT | Yes | Bệnh nhân | No | No |
+| No active role | Yes | Account only | No | No |
+
+Each row presumes no additional grants. An active ADMIN grant authorizes administration in that clinic regardless of UI selection. Other homes are placeholders. No role gives patient record access. Accounts can join multiple clinics. An administrator needs the exact internal UUID to enroll an authenticated user. There is no global directory or email lookup. Enrollment alone grants no permissions.
+
+Use `@UseGuards(AuthGuard, ClinicGuard)` with `@RequireRoles('ADMIN')` on scoped routes. ClinicGuard denies missing policy and checks any listed role against active membership and active account. Use the authenticated actor and validated clinic from the request context, then scope every resource lookup and recheck permissions inside the transaction. Never take an actor or permission set from a DTO.

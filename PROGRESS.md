@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.2.1. 12 tasks verified, 70 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.3.0. 16 tasks verified, 66 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Follow session order A through D where applicable. Task IDs stay stable when work moves between sessions. Each session budgets five hours including verification. Unchecked means pending unless marked **In progress** or **Blocked** with a reason. Check only after the matching test passes and record evidence beside the task.
 
@@ -56,12 +56,18 @@ Both APKs built and were checked for database credentials and retired client set
 
 **Final run.** scripts/test-all.sh exited 0 unattended on emulator-5554. Backend formatting, lint, types, build, OpenAPI, Prisma validation, Docker build, 16 tests and the separate PostgreSQL concurrency check passed. Six synthetic identities were reused without granting roles. Verified 401, 403 and production rejection of unsigned tokens. Flutter formatting, analysis, 16 tests, debug build, both probe checks, token refresh, process restart, logout and account switch passed. No detected runtime errors. Confirmed the development installation was unchanged in the corrected run. Test APK, PostgreSQL and test listeners were removed. The development API stayed up on 8080. Real Google sign-in was not repeated.
 
-## [v0.3 Role Management](docs/releases/v0.3.md)
+## [v0.3.0 Role Management](docs/releases/v0.3.md)
 
-- [ ] v0.3-T1 · A · 2h — Define clinic membership and approved first Admin setup
-- [ ] v0.3-T2 · A · 3h — Implement atomic role assignment and audit
-- [ ] v0.3-T3 · B · 2h — Expose role selection and assignment in Vietnamese
-- [ ] v0.3-T4 · B · 3h — End roles with audited Admin controls
+- [x] v0.3-T1 · A · 2h — Define clinic membership and approved first Admin setup
+- [x] v0.3-T2 · A · 3h — Implement atomic role assignment and audit
+- [x] v0.3-T3 · B · 2h — Expose role selection and assignment in Vietnamese
+- [x] v0.3-T4 · B · 3h — End roles with audited Admin controls
+
+**T1 and T2.** Applied 202612290002_clinic_roles only to the verified Neon development target and disposable test databases. Development migration status is current and SELECT 1 passed. No development administrator or role granted. The test command set up two synthetic clinics and ten identities. Repeated setup was idempotent. Confirmed 401 and 403 handling, rejection of duplicate grants and self-promotion, scoped member operations, audit entries and cross-clinic denial.
+
+**T3 and T4.** The final ./scripts/test-all.sh run exited 0 without interaction. Backend dependency install, formatting, lint, type check, build, OpenAPI, Docker build, Prisma checks and 17 backend tests passed. Separate PostgreSQL concurrency and live API checks passed. Concurrent administrator self-removals produced one success and one conflict. Suspension and revocation blocked the next request. Other grants remained intact.
+
+Flutter analysis, formatting, 21 tests, debug APKs and device integration passed on emulator-5554. Verified all five homes, unassigned and inactive access, clinic and role switching, denied navigation, member search, confirmed grant and revoke, restart and logout. The earlier Android semantics assertion did not recur on the complete run. The runner checked logs and preserved the development package. Test services and the test APK were removed. The v0.3.0 development app opened at login with both probes ready on port 8080. The real Google chooser was not exercised.
 
 ## [v0.4 Patient Management](docs/releases/v0.4.md)
 

@@ -3,29 +3,51 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/session.dart';
+import '../features/roles/roles.dart';
+import '../features/roles/screens.dart';
 import '../features/home/presentation/home_screen.dart';
 
 final _routerProvider = Provider((ref) {
-  final authenticated = ValueNotifier(false);
-  ref.listen(
-    sessionProvider,
-    (_, next) => authenticated.value = next.value != null,
-    fireImmediately: true,
-  );
+  final refresh = ValueNotifier(0);
+  ref.listen(sessionProvider, (_, _) => refresh.value++);
+  ref.listen(accessProvider, (_, _) => refresh.value++);
+  Widget admin(GoRouterState state) {
+    final access = ref.read(accessProvider).value;
+    if (access == null || !access.admin) return const Denied();
+    final id = access.clinic!.id;
+    return MembersPage(
+      id,
+      key: ValueKey((id, state.uri.path)),
+      member: state.pathParameters['id'],
+      audit: state.uri.path == '/audit',
+    );
+  }
+
   final router = GoRouter(
-    refreshListenable: authenticated,
+    refreshListenable: refresh,
     redirect: (_, state) {
-      final target = authenticated.value ? '/' : '/login';
-      return state.matchedLocation == target ? null : target;
+      final path = state.uri.path;
+      if (ref.read(sessionProvider).value == null) {
+        return path == '/login' ? null : '/login';
+      }
+      if (path == '/login') return '/';
+      if ((path.startsWith('/members') || path == '/audit') &&
+          ref.read(accessProvider).value?.admin != true) {
+        return '/denied';
+      }
+      return null;
     },
     routes: [
+      GoRoute(path: '/denied', builder: (_, _) => const Denied()),
+      for (final path in ['/members', '/members/:id', '/audit'])
+        GoRoute(path: path, builder: (_, state) => admin(state)),
       GoRoute(path: "/login", builder: (_, _) => const HomeScreen()),
       GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
     ],
   );
   ref.onDispose(() {
     router.dispose();
-    authenticated.dispose();
+    refresh.dispose();
   });
   return router;
 });

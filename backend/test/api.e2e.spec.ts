@@ -26,6 +26,13 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
   );
   assert.deepEqual(Object.keys(document.paths).sort(), [
     '/api/v1/auth/me',
+    '/api/v1/clinics',
+    '/api/v1/clinics/{clinicId}/members',
+    '/api/v1/clinics/{clinicId}/members/{memberId}',
+    '/api/v1/clinics/{clinicId}/members/{memberId}/roles',
+    '/api/v1/clinics/{clinicId}/members/{memberId}/roles/{role}',
+    '/api/v1/clinics/{clinicId}/members/{memberId}/status',
+    '/api/v1/clinics/{clinicId}/role-audit-logs',
     '/api/v1/health',
     '/api/v1/health/ready',
   ]);

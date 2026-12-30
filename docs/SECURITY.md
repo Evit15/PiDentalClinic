@@ -36,3 +36,11 @@ Exclude authorization headers, tokens, OTPs, request bodies, patient identifiers
 | Failed grant creation, concurrent bookings or competing allocations | Atomic rollback, no overlap or excess allocation |
 | Sensitive read and edit | Separate audit entries and preserved clinical history |
 | Recovery, shared report and artifact inspection | Restored relationships, no exposed patient details or secrets |
+
+## Role administration
+
+Only the offline [setup command](../README.md#clinic-roles-and-first-administrator) creates the first administrator. Restrict shell and database access to trusted operators. The bootstrap event identifies the approved initial account. Retain operator execution evidence separately. Never supply identity through an HTTP bootstrap route.
+
+There is no role cache. Changes use PostgreSQL READ COMMITTED, lock the scoped clinic row before the final authorization check and verify that at least one active ADMIN remains before commit. Failure rolls back the grant or status change and its event. This invariant covers application membership and grant changes. Do not disable the last administrator directly in Firebase or PostgreSQL. Recovery from external account loss requires a separately reviewed operator procedure.
+
+Member list, detail and audit reads create scoped audit events in the same transaction. Change history returns mutation events only, keeping pagination independent of audit reads. The application never updates or deletes history. Restrict the runtime database role to SELECT and INSERT on role_events when provisioning production privileges. Retention and recovery ownership remain open under D-10.
