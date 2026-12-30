@@ -20,6 +20,7 @@ test('appointment audit failure rolls back code, replay and reservation', async 
     await tx.appointment.findFirstOrThrow({
       where: {
         source: 'STAFF_ASSISTED',
+        start: { gt: new Date(Date.now() + 15 * 86400000) },
         doctor: { user: { displayName: 'doctor' } },
       },
       orderBy: { start: 'asc' },
@@ -48,8 +49,35 @@ test('appointment audit failure rolls back code, replay and reservation', async 
       .appointmentSequence,
   ];
   const before = await state();
+  const pending = await tx.appointment.findFirstOrThrow({
+    where: { clinicId, status: 'PENDING', start: { gt: new Date() } },
+  });
+  const cancel = () =>
+    api.change({ actorId, clinicId }, pending.id, 'CANCEL', {
+      version: pending.version,
+      submissionId: randomUUID(),
+      reason: 'OTHER',
+    });
+  const receipts = await tx.appointmentReceipt.count();
+  await assert.rejects(
+    tx.appointmentEvent.updateMany({
+      where: { appointmentId: pending.id },
+      data: { action: 'INVALID' },
+    }),
+    /Immutable operational history/,
+  );
+  await assert.rejects(
+    tx.appointmentEvent.deleteMany({ where: { appointmentId: pending.id } }),
+    /Immutable operational history/,
+  );
   await tx.$executeRaw`ALTER TABLE appointment_events ADD CONSTRAINT synthetic_failure CHECK(false) NOT VALID`;
   try {
+    await assert.rejects(cancel(), /synthetic_failure/);
+    assert.equal(await tx.appointmentReceipt.count(), receipts);
+    assert.deepEqual(
+      await tx.appointment.findUnique({ where: { id: pending.id } }),
+      pending,
+    );
     await assert.rejects(submit(), /synthetic_failure/);
     assert.deepEqual(await state(), before);
   } finally {

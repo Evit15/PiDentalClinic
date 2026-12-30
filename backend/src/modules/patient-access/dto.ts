@@ -59,6 +59,7 @@ export const bases: Record<Relationship, string> = {
 };
 export class Approval {
   @Optional() @IsOptional() @IsBoolean() appointments?: boolean;
+  @Optional() @IsOptional() @IsBoolean() manageAppointments?: boolean;
   @Field() @IsUUID() patientId!: string;
   @Field() @Equals('IN_PERSON') method!: string;
   @Field() @Equals('VERIFIED') identity!: string;

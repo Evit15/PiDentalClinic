@@ -128,6 +128,36 @@ def sql(statement):
                'psql', '-U', 'postgres', '-d', 'auth_test', '-Atc', statement)
 
 
+def verify_booking_upgrade():
+    """Replay the legacy schema beside synthetic fixtures in the disposable container."""
+    migrations = sorted((BACKEND/'prisma/migrations').glob('*/migration.sql'))
+    lifecycle = next(p for p in migrations if p.parent.name == '20261230090000_lifecycle')
+    sql('CREATE SCHEMA booking_upgrade')
+    def run_upgrade(statement):
+        return sql('SET search_path TO booking_upgrade; '+statement)
+    for migration in migrations[:migrations.index(lifecycle)]:
+        run_upgrade(migration.read_text())
+    # PostgreSQL maps matching legacy columns, including each schema's own enums.
+    for table in ('users','clinics','clinic_memberships','patients','service_categories','services'):
+        run_upgrade(f'INSERT INTO {table} SELECT (jsonb_populate_record(NULL::{table},to_jsonb(r))).* FROM public.{table} r')
+    run_upgrade("""INSERT INTO appointments SELECT (jsonb_populate_record(NULL::appointments,to_jsonb(r))).*
+                   FROM public.appointments r WHERE version=1 AND status='PENDING';
+                   INSERT INTO appointment_events SELECT (jsonb_populate_record(NULL::appointment_events,to_jsonb(e))).*
+                   FROM public.appointment_events e JOIN appointments a ON a.id=e.appointment_id
+                   WHERE e.action='APPOINTMENT_CREATED'""")
+    before = run_upgrade('SELECT count(*) FROM appointments').splitlines()[-1]
+    check(int(before)>0,'Missing legacy bookings')
+    run_upgrade(lifecycle.read_text())
+    after = run_upgrade("""SELECT count(*) FROM appointments a
+      JOIN public.appointments original ON to_jsonb(original)=to_jsonb(a)
+      JOIN appointment_events e ON e.clinic_id=a.clinic_id AND e.appointment_id=a.id
+      JOIN public.appointment_events prior ON e.id=prior.id AND e.occurred_at=prior.occurred_at
+      WHERE e.actor_id=a.actor_id AND e.context=a.source AND e.status=a.status
+      AND e.new_start=a.start AND e.new_end=a."end" AND e.new_doctor_id=a.doctor_id""").splitlines()[-1]
+    check(before==after, 'Legacy data or backfill mismatch')
+    print('PASS populated v0.8 upgrade and event backfill', before)
+
+
 def accounts():
     endpoint = API+'/auth/me'
     request(endpoint, expected=401)
@@ -194,8 +224,11 @@ def stack():
     run('node_modules/.bin/prisma', 'migrate', 'status', cwd=BACKEND)
     run('npm', 'run', 'db:deploy', cwd=BACKEND)
     run('node', '--test', 'dist/tests/test/provisioning.integration.js', cwd=BACKEND)
+    from datetime import datetime, timezone, timedelta
+    today = datetime.now(timezone(timedelta(hours=7))).date()
+    (work/'clock').write_text(str(today)+'T06:00:00+07:00')
     service('api', 'node', 'dist/tests/test/server.js', cwd=BACKEND,
-            settings=dict(env, LINK_HMAC_KEY=secrets.token_hex(32), PORT='18080', FIREBASE_PROJECT_ID=PROJECT,
+            settings=dict(env, TEST_BOOKING_CLOCK=str(work/'clock'), LINK_HMAC_KEY=secrets.token_hex(32), PORT='18080', FIREBASE_PROJECT_ID=PROJECT,
                           FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'))
     wait('NestJS', lambda: request(API+'/health')['status'] == 'ok')
     wait('database readiness', lambda: request(API+'/health/ready')['status'] == 'ready')
@@ -335,7 +368,7 @@ def android_tests(adb, app):
                 captured = True
             return marker in lines and 'All tests passed!' in lines
 
-        wait('Android '+marker, finished, 240 if marker == 'PI_SERVICES_OK' else 150)
+        wait('Android '+marker, finished, 240 if marker in ('PI_SERVICES_OK','PI_BOOKING_OK') else 150)
         print('PASS Android', marker)
 
     install('backend_test.dart')
@@ -366,17 +399,18 @@ def android_tests(adb, app):
 
     # The access suite exhausts the unassigned account's link request quota.
     booking_tokens = {w:authenticate(w) for w in (*FIXTURES, 'booking-owner')}
-    verify_appointments(API, request, booking_tokens, check, sql)
+    verify_appointments(API, request, booking_tokens, check, sql, work/"clock")
     env['TEST_DATABASE_URL'] = isolated_booking_url
     try:
         run('node','--test','dist/tests/test/appointment.integration.js',cwd=BACKEND)
     finally:
         del env['TEST_DATABASE_URL']
     print('PASS appointment rollback')
+    verify_booking_upgrade()
     install('booking_test.dart')
     phase('PI_BOOKING_OK')
     check(sql("""SELECT count(*) FROM appointments a JOIN services s ON a.service_id=s.id
-        WHERE s.name='Mobile Booking' AND a.start < now()+interval '3 days'""")=='4','Duplicate mobile booking')
+        WHERE s.name='Mobile Booking' AND a.start < now()+interval '3 days'""")=='6','Duplicate mobile booking')
     check(sql("""SELECT count(*) FROM patient_grants g JOIN patients p ON g.patient_id=p.id
         WHERE p.full_name='Booking Guest'""")=='0','Unexpected booking grant')
 

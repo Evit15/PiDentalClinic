@@ -122,3 +122,15 @@ The server evaluates active assignments. The app limits actions to the selected 
 | Active PatientAccess | APPOINTMENT_CREATE for the selected patient | APPOINTMENT_READ for each patient | No |
 
 The personal row applies independently to all accounts, including unassigned users. Apply the D-04 active account, patient, grant and membership checks. In-person approval can explicitly add both actions with `appointments: true`. They default to false. A verified relationship or READ_PROFILE alone conveys no appointment authority. Staff creation grants no patient access. Clinic roles combine on the server, and the selected Flutter role controls navigation only.
+
+## Appointment management · v0.9.0
+
+| Authority | Actions | Read boundary |
+| --- | --- | --- |
+| Admin | Confirm, reject, cancel, move including doctor change, check in, mark no-show, register and void walk-ins | Clinic list, operational history, arrivals and appointment audit |
+| Receptionist | Same operational actions | Clinic list, operational history and arrivals |
+| Doctor | Start and complete assigned bookings | Assigned bookings and limited operational history |
+| Assistant or Patient role alone | None | None |
+| Active personal grant | Cancel and move with appointmentManage | appointmentRead for the exact patient including family bookings, redacted timeline |
+
+Combine active staff roles independently. Admin alone cannot start or complete. Personal access requires an active account, active patient, approved request and active grant. Membership is optional but any existing non-active membership denies that clinic. Personal endpoints never inherit staff authority. The in-person reviewer must verify the authority to cancel and move and explicitly submit both appointments and manageAppointments. Existing grants keep their old permissions. Withdraw and review again to change authority. No unrelated access follows from this approval.

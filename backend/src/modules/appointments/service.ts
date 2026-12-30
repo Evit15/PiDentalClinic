@@ -1,3 +1,20 @@
+import type { Context } from '../roles/service.js';
+import type {
+  Change,
+  Reason,
+  Move,
+  StaffMove,
+  MoveSlots,
+  Arrival,
+  VoidArrival,
+} from './dto.js';
+import {
+  actions,
+  transitions,
+  violation,
+  cutoffMinutes,
+  type Action,
+} from './lifecycle.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -32,6 +49,8 @@ const bookable = {
   estimatedDurationMinutes: { gte: 1, lte: 1440 },
 } as const;
 const projection = {
+  version: true,
+  doctorId: true,
   id: true,
   appointmentCode: true,
   start: true,
@@ -141,25 +160,8 @@ export class Appointments {
   choices(c: Caller, q: Choices, doctors: boolean) {
     return this.run(async (tx) => {
       const clinicId = await this.authorize(tx, c, q.patientId);
-      const today = localDay(this.clock.now());
-      if (doctors) {
-        const rows = await tx.membership.findMany({
-          where: { clinicId, ...eligible },
-          orderBy: { id: 'asc' },
-          select: { id: true, user: { select: { displayName: true } } },
-          ...bounds(q),
-        });
-        return {
-          today,
-          ...page(
-            rows.map((r) => ({
-              id: r.id,
-              name: r.user.displayName || 'Bác sĩ',
-            })),
-            q,
-          ),
-        };
-      }
+      if (doctors) return this.doctors(tx, clinicId, q);
+
       const rows = await tx.service.findMany({
         where: {
           clinicId,
@@ -240,48 +242,25 @@ export class Appointments {
         throw new BookingError('SERVICE_NOT_BOOKABLE', 400);
       if (booking && booking.serviceVersion !== service.version)
         throw new BookingError('BOOKING_DETAILS_CHANGED');
-      const doctor = await tx.membership.findFirst({
-        where: { clinicId, id: doctorId, ...eligible },
-        select: { clinic: { select: { slotIntervalMinutes: true } } },
-      });
-      if (!doctor) throw new BookingError('DOCTOR_NOT_AVAILABLE');
-      const base = midnight(date);
-      if (!horizon(date, this.clock.now()))
-        throw new BookingError('BOOKING_HORIZON_EXCEEDED', 400);
-      const {
-        days: [day],
-      } = await loadDays(tx, { clinicId, doctorId }, calendar(date), 1);
-      const reservations = await tx.appointment.findMany({
-        where: {
-          clinicId,
-          status: { in: blocking },
-          OR: [{ doctorId }, { patientId }],
-          start: { lt: new Date(base + 86400000) },
-          end: { gt: new Date(base) },
-        },
-        select: { start: true, end: true, patientId: true },
-      });
-      const slots = candidates(
-        base,
-        day.working,
+      const { slots, reservations } = await this.windows(
+        tx,
+        clinicId,
+        patientId,
+        doctorId,
+        date,
         service.estimatedDurationMinutes,
-        doctor.clinic.slotIntervalMinutes,
-        +this.clock.now() + 1,
       );
       if (!booking)
         return {
           slots: slots.filter((s) => !reservations.some((r) => overlaps(r, s))),
           serviceVersion: service.version,
         };
-      const slot = slots.find((s) => +s.start === +new Date(booking.start));
-      if (!slot) throw new BookingError('APPOINTMENT_SLOT_UNAVAILABLE');
-      const conflict = reservations.find((r) => overlaps(r, slot));
-      if (conflict)
-        throw new BookingError(
-          conflict.patientId === patientId
-            ? 'PATIENT_APPOINTMENT_CONFLICT'
-            : 'APPOINTMENT_SLOT_UNAVAILABLE',
-        );
+      const slot = this.pick(
+        slots,
+        reservations,
+        new Date(booking.start),
+        patientId,
+      );
       const clinic = await tx.clinic.update({
         where: { id: clinicId },
         data: { appointmentSequence: { increment: 1 } },
@@ -314,6 +293,11 @@ export class Appointments {
           clinicId,
           appointmentId: row.id,
           action: 'APPOINTMENT_CREATED',
+          actorId,
+          context: source,
+          newStart: row.start,
+          newEnd: row.end,
+          newDoctorId: doctorId,
         },
       });
       return view(row, staff, source);
@@ -326,6 +310,9 @@ export class Appointments {
         id,
         clinicId,
         status: q.status,
+        appointmentCode: q.code
+          ? { contains: q.code.toUpperCase() }
+          : undefined,
         patientId: q.patientId,
         doctorId: q.doctorId,
       };
@@ -396,10 +383,487 @@ export class Appointments {
       );
       if (id) {
         if (!result.length) throw new NotFoundException();
-        return result[0];
+        const { a, rights, problem } = await this.authority(tx, c, id);
+        const actual = await tx.appointmentEvent.findMany({
+          where: {
+            clinicId: a.clinicId,
+            appointmentId: id,
+            action: {
+              in: [
+                'APPOINTMENT_CHECKED_IN',
+                'APPOINTMENT_STARTED',
+                'APPOINTMENT_COMPLETED',
+              ],
+            },
+          },
+          select: { action: true, occurredAt: true },
+          orderBy: { version: 'asc' },
+        });
+        return {
+          ...result[0],
+          allowedActions: rights.filter((k) => !problem(k)),
+          actual,
+          ...(!clinicId ? { cutoffMinutes } : {}),
+        };
       }
       return page(result, q);
     });
+  }
+  filterDoctors(c: Context, p: Page) {
+    return this.run(async (tx) => {
+      await allowed(tx, c, ['ADMIN', 'RECEPTIONIST']);
+      return this.doctors(tx, c.clinicId, p);
+    });
+  }
+  private async doctors(tx: Tx, clinicId: string, q: Page) {
+    const today = localDay(this.clock.now());
+    const rows = await tx.membership.findMany({
+      where: { clinicId, ...eligible },
+      orderBy: { id: 'asc' },
+      select: { id: true, user: { select: { displayName: true } } },
+      ...bounds(q),
+    });
+    return {
+      today,
+      ...page(
+        rows.map((r) => ({
+          id: r.id,
+          name: r.user.displayName || 'Bác sĩ',
+        })),
+        q,
+      ),
+    };
+  }
+  private async authority(
+    tx: Tx,
+    c: Caller,
+    id: string,
+    write = false,
+    target?: string,
+  ) {
+    const { actorId } = c;
+    const ref = await tx.appointment.findFirst({
+      where: { id, clinicId: c.clinicId },
+      select: { clinicId: true, patientId: true },
+    });
+    if (!ref) throw new NotFoundException();
+    const { clinicId } = ref;
+    if (write) {
+      // Avoid taking a clinic write lock for a personal caller outside the grant.
+      if (!c.clinicId) {
+        const [grant] = await this.access.appointmentGrants(
+          tx,
+          actorId,
+          'APPOINTMENT_READ',
+          clinicId,
+          ref.patientId,
+        );
+        if (!grant) throw new NotFoundException();
+        if (!grant.appointmentManage) throw new ForbiddenException();
+      }
+      await tx.$queryRaw`SELECT id FROM clinics WHERE id=${clinicId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM clinic_roles WHERE clinic_id=${clinicId}::uuid AND role='DOCTOR' AND member_id IN (SELECT doctor_id FROM appointments WHERE id=${id}::uuid UNION SELECT ${target ?? null}::uuid) ORDER BY member_id FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${actorId}::uuid OR id IN (SELECT user_id FROM clinic_memberships WHERE clinic_id=${clinicId}::uuid AND id IN (SELECT doctor_id FROM appointments WHERE id=${id}::uuid UNION SELECT ${target ?? null}::uuid)) ORDER BY id FOR SHARE`;
+      await tx.$queryRaw`SELECT id FROM appointments WHERE id=${id}::uuid FOR UPDATE`;
+    }
+    const a = await tx.appointment.findUniqueOrThrow({
+      where: { id },
+      include: {
+        patient: { select: { status: true } },
+        service: {
+          select: { status: true, category: { select: { status: true } } },
+        },
+      },
+    });
+    let desk = false,
+      assigned = false,
+      manage = false;
+    if (c.clinicId) {
+      const member = await allowed(tx, { actorId, clinicId }, [
+        'ADMIN',
+        'RECEPTIONIST',
+        'DOCTOR',
+      ]);
+      const roles = await tx.assignment.findMany({
+        where: { memberId: member, clinicId, status: 'ACTIVE' },
+      });
+      desk = roles.some((r) => r.role === 'ADMIN' || r.role === 'RECEPTIONIST');
+      assigned =
+        member === a.doctorId && roles.some((r) => r.role === 'DOCTOR');
+      if (!desk && !assigned) throw new NotFoundException();
+    } else {
+      const [grant] = await this.access.appointmentGrants(
+        tx,
+        actorId,
+        'APPOINTMENT_READ',
+        clinicId,
+        a.patientId,
+      );
+      if (!grant) throw new NotFoundException();
+      manage = grant.appointmentManage;
+    }
+    const rights = actions.filter((k) =>
+      k === 'START' || k === 'COMPLETE'
+        ? assigned
+        : desk || (manage && (k === 'CANCEL' || k === 'RESCHEDULE')),
+    );
+    const eligibleDoctor =
+      assigned ||
+      (await tx.membership.findFirst({
+        where: { id: a.doctorId, clinicId, ...eligible },
+        select: { id: true },
+      }));
+    const problem = (k: Action) =>
+      violation(a, k, this.clock.now(), !c.clinicId) ??
+      (k === 'CONFIRM' && !eligibleDoctor
+        ? 'DOCTOR_NOT_AVAILABLE'
+        : (k === 'CONFIRM' || k === 'RESCHEDULE') &&
+            a.patient.status !== 'ACTIVE'
+          ? 'PATIENT_INACTIVE'
+          : k === 'RESCHEDULE' &&
+              !c.clinicId &&
+              (a.service.status !== 'ACTIVE' ||
+                a.service.category.status !== 'ACTIVE')
+            ? 'SERVICE_NOT_BOOKABLE'
+            : null);
+    return { a, rights, problem, desk };
+  }
+  history(c: Caller, id: string, p: Page) {
+    return this.run(async (tx) => {
+      const { a, desk } = await this.authority(tx, c, id);
+      const doctor = { select: { user: { select: { displayName: true } } } };
+      const events = await tx.appointmentEvent.findMany({
+        where: { clinicId: a.clinicId, appointmentId: id },
+        orderBy: { version: 'asc' },
+        ...bounds(p),
+        select: {
+          action: true,
+          occurredAt: true,
+          previous: true,
+          status: true,
+          version: true,
+          oldStart: true,
+          oldEnd: true,
+          newStart: true,
+          newEnd: true,
+          oldDoctor: doctor,
+          newDoctor: doctor,
+          ...(desk ? { reason: true, actorId: true, context: true } : {}),
+        },
+      });
+      return page(
+        events.map(({ oldDoctor, newDoctor, ...e }) => ({
+          ...e,
+          oldDoctor: oldDoctor?.user.displayName,
+          newDoctor: newDoctor?.user.displayName,
+        })),
+        p,
+      );
+    });
+  }
+  private async windows(
+    tx: Tx,
+    clinicId: string,
+    patientId: string,
+    doctorId: string,
+    date: string,
+    duration: number,
+    exclude?: string,
+  ) {
+    const doctor = await tx.membership.findFirst({
+      where: { clinicId, id: doctorId, ...eligible },
+      select: { clinic: { select: { slotIntervalMinutes: true } } },
+    });
+    if (!doctor) throw new BookingError('DOCTOR_NOT_AVAILABLE');
+    const base = midnight(date);
+    if (!horizon(date, this.clock.now()))
+      throw new BookingError('BOOKING_HORIZON_EXCEEDED', 400);
+    const {
+      days: [day],
+    } = await loadDays(tx, { clinicId, doctorId }, calendar(date), 1);
+    const reservations = await tx.appointment.findMany({
+      where: {
+        clinicId,
+        id: exclude ? { not: exclude } : undefined,
+        status: { in: blocking },
+        OR: [{ doctorId }, { patientId }],
+        start: { lt: new Date(base + 86400000) },
+        end: { gt: new Date(base) },
+      },
+      select: { start: true, end: true, patientId: true },
+    });
+    const slots = candidates(
+      base,
+      day.working,
+      duration,
+      doctor.clinic.slotIntervalMinutes,
+      +this.clock.now() + 1,
+    );
+    return { slots, reservations };
+  }
+  moveOptions(c: Caller, id: string, q: MoveSlots | Page) {
+    return this.run(async (tx) => {
+      const { a, rights, problem } = await this.authority(tx, c, id);
+      if (!rights.includes('RESCHEDULE')) throw new ForbiddenException();
+      const error = problem('RESCHEDULE');
+      if (error) throw new BookingError(error);
+      if ('date' in q) {
+        const { slots, reservations } = await this.windows(
+          tx,
+          a.clinicId,
+          a.patientId,
+          q.doctorId,
+          q.date,
+          a.durationMinutes,
+          id,
+        );
+        return {
+          slots: slots.filter((s) => !reservations.some((r) => overlaps(r, s))),
+        };
+      }
+      return this.doctors(tx, a.clinicId, q);
+    });
+  }
+  change(
+    c: Caller,
+    id: string,
+    action: Action,
+    b: Change | Reason | Move | StaffMove,
+  ) {
+    return this.run(async (tx) => {
+      const move = 'doctorId' in b ? b : null;
+      if ((action === 'RESCHEDULE') !== !!move) throw new BadRequestException();
+      if (
+        c.clinicId &&
+        ['CANCEL', 'RESCHEDULE', 'REJECT'].includes(action) &&
+        !('reason' in b)
+      )
+        throw new BadRequestException();
+      const { a, rights, problem } = await this.authority(
+        tx,
+        c,
+        id,
+        true,
+        move?.doctorId,
+      );
+      if (!rights.includes(action)) throw new ForbiddenException();
+      const { clinicId } = a;
+      const reason = 'reason' in b ? b.reason : null;
+      const key = {
+        actorId: c.actorId,
+        clinicId,
+        appointmentId: a.id,
+        action,
+        submissionId: b.submissionId,
+      };
+      const context = c.clinicId ? 'STAFF_ASSISTED' : 'PATIENT_SELF_SERVICE';
+      const fingerprint = createHash('sha256')
+        .update(
+          JSON.stringify([
+            context,
+            b.version,
+            reason,
+            move?.doctorId.toLowerCase(),
+            move && +new Date(move.start),
+          ]),
+        )
+        .digest('hex');
+      const saved = await tx.appointmentReceipt.findFirst({ where: key });
+      if (saved) {
+        if (saved.fingerprint !== fingerprint)
+          throw new BookingError('IDEMPOTENCY_KEY_CONFLICT');
+        return { id: a.id };
+      }
+      if (b.version !== a.version)
+        throw new BookingError('APPOINTMENT_VERSION_CONFLICT');
+      const error = problem(action);
+      if (error) throw new BookingError(error);
+      await tx.appointmentReceipt.create({ data: { ...key, fingerprint } });
+      let start = a.start,
+        end = a.end,
+        doctorId = a.doctorId;
+      if (move) {
+        doctorId = move.doctorId.toLowerCase();
+        start = new Date(move.start);
+        if (doctorId === a.doctorId && +start === +a.start) return { id: a.id };
+        const { slots, reservations } = await this.windows(
+          tx,
+          clinicId,
+          a.patientId,
+          doctorId,
+          localDay(start),
+          a.durationMinutes,
+          a.id,
+        );
+        const slot = this.pick(slots, reservations, start, a.patientId);
+        end = slot.end;
+        const cutoffError = problem(action);
+        if (cutoffError) throw new BookingError(cutoffError);
+        if (start <= this.clock.now())
+          throw new BookingError('APPOINTMENT_SLOT_UNAVAILABLE');
+      }
+      const status = transitions[action][0],
+        version = a.version + 1;
+      await tx.appointment.update({
+        where: { id: a.id },
+        data: { status, version, start, end, doctorId },
+      });
+      await tx.appointmentEvent.create({
+        data: {
+          clinicId,
+          appointmentId: a.id,
+          version,
+          actorId: c.actorId,
+          context,
+          reason,
+          previous: a.status,
+          status,
+          action:
+            'APPOINTMENT_' +
+            (move ? 'RESCHEDULED' : action === 'START' ? 'STARTED' : status),
+          occurredAt: this.clock.now(),
+          ...(move
+            ? {
+                oldStart: a.start,
+                oldEnd: a.end,
+                newStart: start,
+                newEnd: end,
+                oldDoctorId: a.doctorId,
+                newDoctorId: doctorId,
+              }
+            : {}),
+        },
+      });
+      return { id: a.id };
+    }, true);
+  }
+  private pick(
+    slots: { start: Date; end: Date }[],
+    reservations: { start: Date; end: Date; patientId: string }[],
+    start: Date,
+    patientId: string,
+  ) {
+    const slot = slots.find((s) => +s.start === +start);
+    if (!slot) throw new BookingError('APPOINTMENT_SLOT_UNAVAILABLE');
+    const conflict = reservations.find((r) => overlaps(r, slot));
+    if (conflict)
+      throw new BookingError(
+        conflict.patientId === patientId
+          ? 'PATIENT_APPOINTMENT_CONFLICT'
+          : 'APPOINTMENT_SLOT_UNAVAILABLE',
+      );
+    return slot;
+  }
+  arrivals(c: Context, p: Page) {
+    return this.run(async (tx) => {
+      await allowed(tx, c, ['ADMIN', 'RECEPTIONIST']);
+      return page(
+        await tx.walkInArrival.findMany({
+          where: { clinicId: c.clinicId },
+          orderBy: [{ arrivedAt: 'desc' }, { arrivalCode: 'desc' }],
+          ...bounds(p),
+          select: {
+            id: true,
+            patient: { select: { fullName: true, patientCode: true } },
+            arrivalCode: true,
+            arrivedAt: true,
+            status: true,
+            cancellation: { select: { reason: true, occurredAt: true } },
+          },
+        }),
+        p,
+      );
+    });
+  }
+  arrival(c: Context, b: Arrival | VoidArrival, id?: string) {
+    return this.run(async (tx) => {
+      const { actorId, clinicId } = c;
+      await tx.$queryRaw`SELECT id FROM clinics WHERE id=${clinicId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${actorId}::uuid FOR SHARE`;
+      await allowed(tx, c, ['ADMIN', 'RECEPTIONIST']);
+      const key = { actorId, clinicId, submissionId: b.submissionId };
+      if ('reason' in b) {
+        if (!id) throw new BadRequestException();
+        const a = await tx.walkInArrival.findFirst({
+          where: { id, clinicId },
+          include: { cancellation: true },
+        });
+        if (!a) throw new NotFoundException();
+        if (a.cancellation) {
+          const prior = a.cancellation;
+          if (
+            prior.actorId !== actorId ||
+            prior.submissionId !== b.submissionId ||
+            prior.reason !== b.reason
+          )
+            throw new BookingError('ARRIVAL_ALREADY_VOIDED');
+        } else {
+          await tx.walkInArrival.update({
+            where: { id },
+            data: { status: 'VOIDED' },
+          });
+          await tx.walkInVoid.create({
+            data: {
+              ...key,
+              arrivalId: id,
+              reason: b.reason,
+              occurredAt: this.clock.now(),
+            },
+          });
+        }
+        return { id };
+      }
+      const patientId = b.patientId.toLowerCase();
+      if (
+        !(await tx.patient.findFirst({
+          where: { clinicId, id: patientId, status: 'ACTIVE' },
+          select: { id: true },
+        }))
+      )
+        throw new ForbiddenException();
+      const old = await tx.walkInArrival.findFirst({ where: key });
+      if (old) {
+        if (old.patientId !== patientId)
+          throw new BookingError('IDEMPOTENCY_KEY_CONFLICT');
+        return { id: old.id, arrivalCode: old.arrivalCode };
+      }
+      const arrivedAt = this.clock.now(),
+        base = midnight(localDay(arrivedAt));
+      const range = { gte: new Date(base), lt: new Date(base + 86400000) };
+      const scheduled = await tx.appointment.findFirst({
+        where: {
+          clinicId,
+          patientId,
+          start: range,
+          OR: [
+            { status: { in: ['CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS'] } },
+            { status: 'PENDING', end: { gt: arrivedAt } },
+          ],
+        },
+        orderBy: [{ start: 'asc' }, { id: 'asc' }],
+        select: { id: true },
+      });
+      if (scheduled) return { appointmentId: scheduled.id };
+      if (
+        await tx.walkInArrival.findFirst({
+          where: { clinicId, patientId, status: 'WAITING', arrivedAt: range },
+        })
+      )
+        throw new BookingError('ARRIVAL_ALREADY_WAITING');
+      const clinic = await tx.clinic.update({
+        where: { id: clinicId },
+        data: { arrivalSequence: { increment: 1 } },
+      });
+      return tx.walkInArrival.create({
+        data: {
+          ...key,
+          patientId,
+          arrivedAt,
+          arrivalCode: 'TN' + String(clinic.arrivalSequence).padStart(6, '0'),
+        },
+        select: { id: true, arrivalCode: true },
+      });
+    }, true);
   }
   audit(actorId: string, clinicId: string, p: Page) {
     return this.run(async (tx) => {
@@ -409,6 +873,17 @@ export class Appointments {
           where: { clinicId },
           select: {
             appointmentId: true,
+            actorId: true,
+            context: true,
+            previous: true,
+            status: true,
+            reason: true,
+            oldStart: true,
+            oldEnd: true,
+            newStart: true,
+            newEnd: true,
+            oldDoctorId: true,
+            newDoctorId: true,
             clinicId: true,
             occurredAt: true,
             action: true,

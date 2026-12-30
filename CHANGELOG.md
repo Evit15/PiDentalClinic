@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### v0.9.0 — Appointment Management
+
+- Verified 30 backend tests, 68 Flutter tests, two-clinic PostgreSQL and Auth Emulator scenarios, populated upgrade and Android workflows.
+- Added staff confirmation, rejection, check-in, cancellation, no-show and doctor reassignment. Assigned doctors start and complete appointments without creating clinical or financial records.
+- Added explicit personal and family management authority, a 120-minute cutoff, appointment filters, Vietnamese action dialogs and a chronological timeline.
+- Preserved snapshots and reservation safety during atomic moves. Added versioned status and schedule history, idempotent receipts and scoped audit projections.
+- Added independent TN walk-in registrations, scheduled check-in routing, duplicate protection and audited voids.
+- Extended the isolated suite with lifecycle races, populated upgrade, forced audit rollback and authenticated Android workflows.
+
 ### v0.8.0 — Appointment Booking
 
 - Verified on Android with 28 backend tests, 57 Flutter tests, real PostgreSQL races, audit rollback and isolated booking workflows.

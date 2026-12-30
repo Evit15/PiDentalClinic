@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.8.0. 34 tasks verified, 48 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.9.0. 37 tasks verified, 45 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -145,9 +145,31 @@ Flutter analysis, formatting, 21 tests, debug APKs and device integration passed
 
 ## [v0.9 Appointment Management](docs/releases/v0.9.md)
 
-- [ ] v0.9-T1 · A · 5h — Add confirmation, check-in and cancellation
-- [ ] v0.9-T2 · B · 2.5h — Implement atomic moves
-- [ ] v0.9-T3 · B · 2.5h — Register a walk-in independently of treatment
+### v0.9.0 checkpoint 1 · preflight
+Clean baseline 88ce91b, v0.8 complete. Eight Neon migrations current. Firebase Android package matches emulator-5554 app configuration. Docker available. Auth Emulator and disposable PostgreSQL start in scripts/test-all.sh, currently idle. Reviewed clinic-first locking, blocking predicate, snapshot and submission digest, explicit grants, assigned reads and AppointmentEvent. No exclusion constraint. Scope recorded in docs/releases/v0.9.md. Walk-in storage clarification pending. Next extend events, grant approval and lifecycle policy. Only release spec and progress edited, no tests yet.
+
+### v0.9.0 checkpoints 1–4 · backend implemented, verification pending
+T3 approved separately, WAITING uniqueness per local day. Migration 20261230090000_lifecycle generated, not deployed. Extended grants with explicit appointmentManage, reused appointment events for versioned history and added transactional receipts including no-ops. Shared slot validation and clinic → sorted doctor roles → users → appointment locks. Added action, history, availability and walk-in controllers. TypeScript build passed. Working tree includes backend schema, migration, modules, version and docs only. Next run isolated races, add Android UI, tests, deployment checks and release gate.
+
+### v0.9.0 checkpoints 5–6 · focused evidence
+Vietnamese detail actions, timeline, filters, appointment moves, walk-in registration, list and void, explicit grant approval implemented. Baseline 7 booking widget tests passed, two Dart lint findings corrected. Backend lint/build and both transition tests passed. Isolated Auth Emulator plus PostgreSQL migrations, two-clinic fixtures, booking, doctor/patient move races, check-in vs cancellation, cancellation vs move, replay, failure rollback, personal redaction and walk-in races passed after fixing a fixed-clock tied test selection. Android workflow extended, not yet verified.
+Neon read-only checks found matching runtime and migration targets, development mode, eight migrations and no v0.8 Prisma drift, zero bookings or creation events and zero invalid or overlapping bookings. Reviewed entire SQL. Initial write rejected by automatic approval review. Conditional user authorization received. Recovery verification still pending, no development schema change. Working tree unstaged, next run widget and Android scenarios and final regression.
+
+### v0.9.0 checkpoint 7 · development migration and focused Android
+User confirmed six-hour Neon history across all branches. Both connections verified development project gentle-band-38891252, branch br-quiet-recipe-br6bc6e1, neondb. All eight legacy checksums matched, no pre-migration drift, no competing active sessions. Recovery point 2026-12-30T04:39:30.313Z (database UTC). Only reviewed 20261230090000_lifecycle applied. All 21 legacy table counts and ordered row digests matched pre/post. Zero appointments and events before and after, zero invalid or overlapping intervals, six interval, estimate and ownership constraints verified. Event immutability, grant defaults, waiting index, runtime SELECT, Prisma status and diff passed within 6.2 seconds. No restore. Verify non-empty backfill separately in disposable PostgreSQL.
+11 new Flutter tests and focused Android PI_BOOKING_OK passed on emulator-5554 with personal, family, staff, doctor, authorization, conflict and walk-in paths. Development installation unchanged. No staged changes. Next finish integrity regression, normal runtime, docs, final suite, Git review.
+
+### v0.9.0 checkpoint 7 · regression running
+
+Populated isolated v0.8 upgrade matched all 14 original synthetic bookings and creation events. Forced mutation audit failure rolled back version, status and receipt. Append-only protection rejected history edits. Same-day early and late policy checks, stale versions, concurrent state transitions, archived catalog restrictions and original estimate after service edits passed. Development db:check, liveness and readiness returned success. Restarted only the session-owned server after a final authorization and ordering review. OpenAPI route allowlist extended. Focused contract and management tests passed. Full unattended verification running. Release changes unstaged.
+
+### v0.9.0 checkpoint 8 · verified 2026-12-30
+
+- [x] v0.9-T1 · A · 5h — Confirm, check in, start, complete, reject, no-show and cancellation passed. Exact cutoff, reason validation, assigned ownership, revoked replay, personal redaction, slot release and terminal state checks passed.
+- [x] v0.9-T2 · B · 2.5h — Database races admitted one conflicting writer. Android competing client took the target, original booking stayed reserved, second move succeeded and released the old slot. Snapshot, reassignment, history and rollback passed.
+- [x] v0.9-T3 · B · 2.5h — Independent clinic arrivals, simultaneous registration, retry, duplicate prevention, scheduled redirection, void audit and Android registration and void passed.
+
+Final ./scripts/test-all.sh exited 0 on the release code. 30 backend and 68 Flutter tests passed, plus lint, type checks, formatting, analysis, OpenAPI, builds, Docker, migration replay, 14 synthetic v0.8 backfills, two-clinic authenticated scenarios, rollback, real database races, isolated Android workflows, runtime logs and cleanup. Normal development debug app left connected on emulator-5554 (Asia/Ho_Chi_Minh). API PID 48744 at http://127.0.0.1:8080 returned 200 ok, 200 ready, anonymous walk-in 401, then two 200 app probes. App-scoped logs clean. No manual Google sign-in. Reviewed the ephemeral password expression in the existing runner and adjacent Google Sign-In SDK identifiers in the compiled string table. No credentials or test settings found in the release changes or normal APK. No unresolved release blockers. Only release changes on main at precommit review. Local commit authorized after review. Stop at v0.9.0.
 
 ## [v0.10 Daily Schedule](docs/releases/v0.10.md)
 

@@ -133,3 +133,13 @@ Open **Lịch làm việc** as clinic staff. Select a doctor and week, tap a dat
 Apply the [additive migration](docs/DATABASE.md#appointment-storage--v080) to the verified development database. Under **Yêu cầu liên kết**, the reviewer can explicitly approve viewing and booking after verifying the applicable authority. Existing profile-only grants stay unchanged. Changing authority requires withdrawal and a new review. A service needs a duration and active category. Set up active doctors and working hours first.
 
 Open **Đặt lịch khám** for an authorized patient or **Lịch hẹn → Tạo lịch hẹn** for a staff booking. **Lịch hẹn của tôi** includes staff bookings for authorized patients. Availability results are not reservations. A successful submission creates one pending reservation. Appointment prices are estimates. No treatment, billing or notification occurs. See [rules](docs/BUSINESS_RULES.md#booking-rules--v080), [API](docs/ARCHITECTURE.md#appointment-api--v080) and [verification](docs/TESTING.md#appointment-checks--v080).
+
+## Appointment management (v0.9.0)
+
+Open **Lịch hẹn** to filter by appointment code, date or status. Admin and Receptionist can also filter by doctor and patient, confirm arrivals, handle cancellations and missed visits, and move bookings. Assigned doctors use **Bắt đầu khám** and **Hoàn thành buổi khám**. Completion records operational timing only. It creates no medical record or invoice.
+
+Under **Yêu cầu liên kết**, verify authority to cancel and move separately from viewing and booking. Existing grants require a new review to change permissions. Authorized patients and family members use **Lịch hẹn của tôi** up to and including 120 minutes before the appointment. Contact the clinic after that cutoff. Revoking access leaves appointments intact.
+
+Use **Lịch hẹn → Tiếp nhận bệnh nhân** for walk-ins. Register missing patients in Patient Management first. Select a patient and confirm. If the patient has an eligible scheduled visit, the app opens that booking. A waiting arrival has a TN code and reserves no time. Use **Hủy tiếp nhận** with a reason to correct mistakes.
+
+See [workflow](docs/BUSINESS_RULES.md#appointment-management--v090), [REST API](docs/ARCHITECTURE.md#appointment-management--v090), [migration](docs/DATABASE.md#appointment-management--v090) and [tests](docs/TESTING.md#appointment-management--v090).

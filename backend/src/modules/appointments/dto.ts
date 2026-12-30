@@ -42,6 +42,7 @@ export class Booking extends Selection {
   @Field() @IsInt() @Min(1) serviceVersion!: number;
 }
 export class Filters extends Page {
+  @Optional() @IsOptional() @Matches(/^[a-zA-Z0-9]{1,24}$/) code?: string;
   @Optional() @IsOptional() @IsUUID() patientId?: string;
   @Optional() @IsOptional() @IsUUID() doctorId?: string;
   @Optional({ enum: AppointmentStatus })
@@ -85,7 +86,16 @@ class ServiceChoiceForBooking {
   @Field() currency!: string;
   @Field() version!: number;
 }
+class OperationalEvent {
+  @Field() action!: string;
+  @Field() occurredAt!: Date;
+}
 export class AppointmentView extends AppointmentInterval {
+  @Optional() cutoffMinutes?: number;
+  @Optional({ type: [OperationalEvent] }) actual?: OperationalEvent[];
+  @Field() version!: number;
+  @Field() doctorId!: string;
+  @Optional({ type: [String] }) allowedActions?: string[];
   @Field() id!: string;
   @Field() appointmentCode!: string;
   @Field() patientId!: string;
@@ -131,5 +141,91 @@ class BookingAuditEntry {
 }
 export class BookingAudit {
   @Field({ type: [BookingAuditEntry] }) items!: BookingAuditEntry[];
+  @Field() hasMore!: boolean;
+}
+
+export const reasons = [
+  'DOCTOR_UNAVAILABLE',
+  'CLINIC_UNAVAILABLE',
+  'PATIENT_REQUEST',
+  'SERVICE_UNAVAILABLE',
+  'OTHER',
+];
+export class Intent {
+  @Field() @IsUUID('4') submissionId!: string;
+}
+export class Change extends Intent {
+  @Field() @IsInt() @Min(1) version!: number;
+}
+export class Reason extends Change {
+  @Field({ enum: reasons }) @IsIn(reasons) reason!: string;
+}
+export class Move extends Change {
+  @Field() @IsUUID() doctorId!: string;
+  @Field()
+  @IsISO8601({ strict: true })
+  @Matches(/^20\d\d-\d\d-\d\dT\d\d:\d\d:00(?:\.000)?Z$/)
+  start!: string;
+}
+export class StaffMove extends Move {
+  @Field({ enum: reasons }) @IsIn(reasons) reason!: string;
+}
+export class MoveSlots {
+  @Field() @IsUUID() doctorId!: string;
+  @Field() @Matches(/^20\d\d-\d\d-\d\d$/) date!: string;
+}
+export class Arrival extends Intent {
+  @Field() @IsUUID() patientId!: string;
+}
+export class VoidArrival extends Intent {
+  @Field({ enum: reasons }) @IsIn(reasons) reason!: string;
+}
+
+export class Changed {
+  @Field() id!: string;
+}
+export class ArrivalResult {
+  @Optional() id?: string;
+  @Optional() arrivalCode?: string;
+  @Optional({ description: 'Use scheduled check-in instead of a new arrival' })
+  appointmentId?: string;
+}
+class ArrivalCancellation {
+  @Field() reason!: string;
+  @Field() occurredAt!: Date;
+}
+class RegisteredArrival extends Changed {
+  @Field() patient!: BookingPatient;
+  @Field() arrivalCode!: string;
+  @Field() arrivedAt!: Date;
+  @Field({ enum: ['WAITING', 'VOIDED'] }) status!: string;
+  @Optional({ nullable: true }) cancellation?: ArrivalCancellation;
+}
+export class Arrivals {
+  @Field({ type: [RegisteredArrival] }) items!: RegisteredArrival[];
+  @Field() hasMore!: boolean;
+}
+export class MoveAvailability {
+  @Field({ type: [AppointmentInterval] }) slots!: AppointmentInterval[];
+}
+
+class HistoryEvent extends OperationalEvent {
+  @Field() version!: number;
+  @Optional({ enum: AppointmentStatus, nullable: true })
+  previous?: AppointmentStatus;
+  @Field({ enum: AppointmentStatus }) status!: AppointmentStatus;
+  @Optional() oldDoctor?: string;
+  @Optional() newDoctor?: string;
+  @Optional({ nullable: true }) oldStart?: Date;
+  @Optional({ nullable: true }) oldEnd?: Date;
+  @Optional({ nullable: true }) newStart?: Date;
+  @Optional({ nullable: true }) newEnd?: Date;
+  @Optional({ description: 'Clinic management only' }) actorId?: string;
+  @Optional({ description: 'Clinic management only' }) context?: string;
+  @Optional({ description: 'Clinic management only', nullable: true })
+  reason?: string;
+}
+export class HistoryPage {
+  @Field({ type: [HistoryEvent] }) items!: HistoryEvent[];
   @Field() hasMore!: boolean;
 }

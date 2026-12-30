@@ -141,3 +141,26 @@ D-05 now permits a single active clinic service with a configured 1–1440 minut
 Availability results are not reservations. Require the full half-open interval to fit. Reject a doctor or patient overlap when existing start precedes requested end and existing end follows requested start. Adjacency is allowed. Protect future and ongoing reservations against incompatible weekly, exception and step changes. Reject the edit atomically. Ineligibility prevents new bookings and never moves existing ones.
 
 PENDING appointments reserve their time immediately. CONFIRMED, CHECKED_IN, IN_PROGRESS and COMPLETED also block. CANCELLED and NO_SHOW are reserved for future nonblocking states. Only PENDING can be created. No transitions, reminders, automatic expiry or walk-ins are available. Appointment creation is not treatment. Appointment creation is not billing. Prices are estimates. Future charges must use separately authorized procedure and billing records.
+
+## Appointment management · v0.9.0
+
+D-05 resolves scheduled arrivals, changes and walk-ins. These rules supersede the earlier proposed transitions. Staff means active Admin or Receptionist here.
+
+| Starting state | Action | Result | Condition |
+| --- | --- | --- | --- |
+| PENDING | Confirm | CONFIRMED | Staff, active patient and eligible doctor, before scheduled end |
+| PENDING | Reject | REJECTED | Staff and approved reason, including expired requests |
+| PENDING or CONFIRMED | Cancel | CANCELLED | Staff with reason or authorized personal grant |
+| PENDING or CONFIRMED | Move or change doctor | PENDING | Same authority as cancellation, successful slot validation |
+| CONFIRMED | Check in | CHECKED_IN | Staff, any time on scheduled Asia/Ho_Chi_Minh date |
+| CONFIRMED | Mark absent | NO_SHOW | Staff at or after scheduled end, including the exact instant |
+| CHECKED_IN | Start | IN_PROGRESS | Assigned eligible Doctor |
+| IN_PROGRESS | Complete | COMPLETED | Assigned eligible Doctor |
+
+All other transitions fail. COMPLETED, REJECTED, CANCELLED and NO_SHOW are terminal. Only the last three release scheduled time. Confirmation keeps the original reservation. The system never expires or marks appointments absent automatically. Actual start and completion do not extend or shorten scheduled intervals. Completion creates no medical record, treatment, invoice or payment.
+
+Use server time. A personal cancellation or move is allowed when the old start is at least 120 minutes away, including exactly 120 minutes. Staff may bypass the cutoff with DOCTOR_UNAVAILABLE, CLINIC_UNAVAILABLE, PATIENT_REQUEST, SERVICE_UNAVAILABLE or OTHER. Rejection and walk-in void also require a reason from this list. There are no free-text reasons or fees.
+
+Moving preserves the appointment ID, code, patient, original actor, source, creation time and immutable service snapshots. A doctor change counts as a move. Recompute end using original duration, even after a price or duration edit. Target times follow the booking horizon, local step, effective windows, exceptions, strictly future start and doctor and patient overlap rules. An identical doctor and start leave status and history unchanged. A failed move keeps the original reservation. For a different patient or service, cancel and book again. Archived services or categories require staff help. PatientAccess revocation never cancels a reservation.
+
+A walk-in requires an existing active patient. An unexpired pending, confirmed, checked-in or ongoing appointment on that local date takes precedence. Review it and confirm if necessary before check-in. Otherwise staff can register WAITING without service, doctor, patient account, grant or appointment. One waiting arrival per patient per clinic-local date is active. A later day permits another visit while preserving the earlier history. A void permits same-day correction. No assignment, queue priority or clinical work occurs.

@@ -1,4 +1,20 @@
 import {
+  Changed,
+  ArrivalResult,
+  Arrivals,
+  MoveAvailability,
+  HistoryPage,
+} from './dto.js';
+import {
+  Arrival,
+  VoidArrival,
+  Change,
+  Reason,
+  Move,
+  StaffMove,
+  MoveSlots,
+} from './dto.js';
+import {
   Controller,
   Module,
   Get,
@@ -92,6 +108,33 @@ abstract class BookingRoutes {
   detail(@Req() r: AuthRequest, @Param('id', ParseUUIDPipe) id: string) {
     return this.api.read(this.caller(r), new Filters(), id);
   }
+  @ApiOkResponse({ type: HistoryPage })
+  @Get(':id/history')
+  history(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() p: Page,
+  ) {
+    return this.api.history(this.caller(r), id, p);
+  }
+  @ApiOkResponse({ type: BookingDoctors })
+  @Get(':id/reschedule-doctors')
+  moveDoctors(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() p: Page,
+  ) {
+    return this.api.moveOptions(this.caller(r), id, p);
+  }
+  @ApiOkResponse({ type: MoveAvailability })
+  @Get(':id/reschedule-availability')
+  moveSlots(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: MoveSlots,
+  ) {
+    return this.api.moveOptions(this.caller(r), id, q);
+  }
 }
 @ApiTags('Personal appointments')
 @ApiBearerAuth()
@@ -109,6 +152,33 @@ class Personal extends BookingRoutes {
   @Get('patients')
   patients(@Req() r: AuthRequest, @Query() q: Page) {
     return this.api.patients(r.user.id, q);
+  }
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/cancel')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  cancel(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Change,
+  ) {
+    return this.api.change(this.caller(r), id, 'CANCEL', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/reschedule')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  reschedule(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Move,
+  ) {
+    return this.api.change(this.caller(r), id, 'RESCHEDULE', body);
   }
 }
 @ApiTags('Clinic appointments')
@@ -130,6 +200,142 @@ class Staff extends BookingRoutes {
   audit(@Req() r: AuthRequest, @Query() p: Page) {
     const c = this.caller(r);
     return this.api.audit(c.actorId, c.clinicId, p);
+  }
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/cancel')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  cancel(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Reason,
+  ) {
+    return this.api.change(this.caller(r), id, 'CANCEL', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/reschedule')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  reschedule(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: StaffMove,
+  ) {
+    return this.api.change(this.caller(r), id, 'RESCHEDULE', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/confirm')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  confirm(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Change,
+  ) {
+    return this.api.change(this.caller(r), id, 'CONFIRM', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/reject')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  reject(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Reason,
+  ) {
+    return this.api.change(this.caller(r), id, 'REJECT', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/check-in')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  check_in(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Change,
+  ) {
+    return this.api.change(this.caller(r), id, 'CHECK_IN', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/start')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  start(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Change,
+  ) {
+    return this.api.change(this.caller(r), id, 'START', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/complete')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  complete(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Change,
+  ) {
+    return this.api.change(this.caller(r), id, 'COMPLETE', body);
+  }
+
+  @ApiCreatedResponse({ type: Changed })
+  @Post(':id/no-show')
+  @ApiConflictResponse({
+    description:
+      'Stale version, invalid transition, cutoff, unavailable slot or submission conflict',
+  })
+  mark_no_show(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Change,
+  ) {
+    return this.api.change(this.caller(r), id, 'MARK_NO_SHOW', body);
+  }
+
+  @ApiOkResponse({ type: Arrivals })
+  @Get('walk-ins')
+  arrivals(@Req() r: AuthRequest, @Query() p: Page) {
+    return this.api.arrivals(this.caller(r), p);
+  }
+  @ApiCreatedResponse({ type: ArrivalResult })
+  @Post('walk-ins')
+  register(@Req() r: AuthRequest, @Body() b: Arrival) {
+    return this.api.arrival(this.caller(r), b);
+  }
+  @ApiCreatedResponse({ type: Changed })
+  @Post('walk-ins/:id/void')
+  voidArrival(
+    @Req() r: AuthRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: VoidArrival,
+  ) {
+    return this.api.arrival(this.caller(r), b, id);
+  }
+  @ApiOkResponse({ type: BookingDoctors })
+  @Get('filter-doctors')
+  filterDoctors(@Req() r: AuthRequest, @Query() p: Page) {
+    return this.api.filterDoctors(this.caller(r), p);
   }
 }
 @Module({

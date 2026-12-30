@@ -15,6 +15,10 @@ enum AccountStatus {
 }
 
 model User {
+  registrations    WalkInArrival[]
+  voids            WalkInVoid[]
+  mutations        AppointmentReceipt[]
+  actions          AppointmentEvent[]
   appointments     Appointment[]
   scheduleEvents   ScheduleEvent[]
   priceChanges     ServicePriceHistory[]
@@ -75,6 +79,7 @@ enum AssignmentStatus {
 }
 
 model Clinic {
+  arrivalSequence     Int                  @default(0) @map("arrival_sequence")
   appointmentSequence Int                  @default(0) @map("appointment_sequence")
   appointments        Appointment[]
   slotIntervalMinutes Int                  @default(15) @map("slot_interval_minutes")
@@ -99,6 +104,8 @@ model Clinic {
 }
 
 model Membership {
+  beforeEvents    AppointmentEvent[]        @relation("before")
+  afterEvents     AppointmentEvent[]        @relation("after")
   appointments    Appointment[]
   scheduleVersion Int                       @default(1) @map("schedule_version")
   weekly          DoctorWeeklySchedule[]
@@ -167,6 +174,7 @@ enum Gender {
 }
 
 model Patient {
+  arrivals              WalkInArrival[]
   appointments          Appointment[]
   requests              PatientLinkRequest[]
   id                    String               @id @default(uuid()) @db.Uuid
@@ -281,6 +289,7 @@ model PatientLinkRequest {
 }
 
 model PatientAccess {
+  appointmentManage Boolean            @default(false) @map("appointment_manage")
   appointmentRead   Boolean            @default(false) @map("appointment_read")
   appointmentCreate Boolean            @default(false) @map("appointment_create")
   id                String             @id @default(uuid()) @db.Uuid
@@ -505,6 +514,7 @@ enum AppointmentStatus {
   IN_PROGRESS
   COMPLETED
   CANCELLED
+  REJECTED
   NO_SHOW
 }
 
@@ -514,31 +524,33 @@ enum BookingSource {
 }
 
 model Appointment {
-  id              String             @id @default(uuid()) @db.Uuid
-  clinicId        String             @map("clinic_id") @db.Uuid
-  clinic          Clinic             @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  appointmentCode String             @map("appointment_code")
-  patientId       String             @map("patient_id") @db.Uuid
-  patient         Patient            @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
-  doctorId        String             @map("doctor_id") @db.Uuid
-  doctor          Membership         @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
-  serviceId       String             @map("service_id") @db.Uuid
-  service         Service            @relation(fields: [clinicId, serviceId], references: [clinicId, id], onDelete: Restrict)
-  start           DateTime           @db.Timestamptz(3)
-  end             DateTime           @db.Timestamptz(3)
-  durationMinutes Int                @map("duration_minutes")
-  serviceName     String             @map("service_name")
-  serviceCode     String             @map("service_code")
-  estimatedPrice  BigInt             @map("estimated_price")
+  version         Int                  @default(1)
+  receipts        AppointmentReceipt[]
+  id              String               @id @default(uuid()) @db.Uuid
+  clinicId        String               @map("clinic_id") @db.Uuid
+  clinic          Clinic               @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointmentCode String               @map("appointment_code")
+  patientId       String               @map("patient_id") @db.Uuid
+  patient         Patient              @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  doctorId        String               @map("doctor_id") @db.Uuid
+  doctor          Membership           @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
+  serviceId       String               @map("service_id") @db.Uuid
+  service         Service              @relation(fields: [clinicId, serviceId], references: [clinicId, id], onDelete: Restrict)
+  start           DateTime             @db.Timestamptz(3)
+  end             DateTime             @db.Timestamptz(3)
+  durationMinutes Int                  @map("duration_minutes")
+  serviceName     String               @map("service_name")
+  serviceCode     String               @map("service_code")
+  estimatedPrice  BigInt               @map("estimated_price")
   currency        String
-  status          AppointmentStatus  @default(PENDING)
+  status          AppointmentStatus    @default(PENDING)
   source          BookingSource
-  actorId         String             @map("actor_id") @db.Uuid
-  actor           User               @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  submissionId    String             @map("submission_id") @db.Uuid
+  actorId         String               @map("actor_id") @db.Uuid
+  actor           User                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  submissionId    String               @map("submission_id") @db.Uuid
   fingerprint     String
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
   events          AppointmentEvent[]
 
   @@unique([clinicId, id])
@@ -551,13 +563,82 @@ model Appointment {
 }
 
 model AppointmentEvent {
-  id            String      @id @default(uuid()) @db.Uuid
+  version       Int                @default(1)
+  actorId       String?            @map("actor_id") @db.Uuid
+  actor         User?              @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  context       BookingSource?
+  reason        String?
+  previous      AppointmentStatus?
+  status        AppointmentStatus  @default(PENDING)
+  oldDoctorId   String?            @map("old_doctor_id") @db.Uuid
+  newDoctorId   String?            @map("new_doctor_id") @db.Uuid
+  oldDoctor     Membership?        @relation("before", fields: [clinicId, oldDoctorId], references: [clinicId, id], onDelete: Restrict)
+  newDoctor     Membership?        @relation("after", fields: [clinicId, newDoctorId], references: [clinicId, id], onDelete: Restrict)
+  oldStart      DateTime?          @map("old_start") @db.Timestamptz(3)
+  oldEnd        DateTime?          @map("old_end") @db.Timestamptz(3)
+  newStart      DateTime?          @map("new_start") @db.Timestamptz(3)
+  newEnd        DateTime?          @map("new_end") @db.Timestamptz(3)
+  id            String             @id @default(uuid()) @db.Uuid
+  clinicId      String             @map("clinic_id") @db.Uuid
+  appointmentId String             @map("appointment_id") @db.Uuid
+  appointment   Appointment        @relation(fields: [clinicId, appointmentId], references: [clinicId, id], onDelete: Restrict)
+  action        String
+  occurredAt    DateTime           @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@unique([clinicId, appointmentId, version])
+  @@index([clinicId, occurredAt])
+  @@map("appointment_events")
+}
+
+model AppointmentReceipt {
   clinicId      String      @map("clinic_id") @db.Uuid
   appointmentId String      @map("appointment_id") @db.Uuid
   appointment   Appointment @relation(fields: [clinicId, appointmentId], references: [clinicId, id], onDelete: Restrict)
+  actorId       String      @map("actor_id") @db.Uuid
+  actor         User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
   action        String
-  occurredAt    DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  submissionId  String      @map("submission_id") @db.Uuid
+  fingerprint   String
 
-  @@index([clinicId, occurredAt])
-  @@map("appointment_events")
+  @@id([clinicId, appointmentId, actorId, action, submissionId])
+  @@map("appointment_receipts")
+}
+
+enum ArrivalStatus {
+  WAITING
+  VOIDED
+}
+
+model WalkInArrival {
+  id           String        @id @default(uuid()) @db.Uuid
+  clinicId     String        @map("clinic_id") @db.Uuid
+  patientId    String        @map("patient_id") @db.Uuid
+  patient      Patient       @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  actorId      String        @map("actor_id") @db.Uuid
+  actor        User          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  submissionId String        @map("submission_id") @db.Uuid
+  arrivalCode  String        @map("arrival_code")
+  arrivedAt    DateTime      @map("arrived_at") @db.Timestamptz(3)
+  status       ArrivalStatus @default(WAITING)
+  cancellation WalkInVoid?
+
+  @@unique([clinicId, id])
+  @@unique([clinicId, arrivalCode])
+  @@unique([clinicId, actorId, submissionId])
+  @@index([clinicId, arrivedAt])
+  @@map("walk_in_arrivals")
+}
+
+model WalkInVoid {
+  clinicId     String        @map("clinic_id") @db.Uuid
+  arrivalId    String        @map("arrival_id") @db.Uuid
+  arrival      WalkInArrival @relation(fields: [clinicId, arrivalId], references: [clinicId, id], onDelete: Restrict)
+  actorId      String        @map("actor_id") @db.Uuid
+  actor        User          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  submissionId String        @map("submission_id") @db.Uuid
+  reason       String
+  occurredAt   DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@id([clinicId, arrivalId])
+  @@map("walk_in_voids")
 }

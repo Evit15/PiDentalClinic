@@ -13,7 +13,12 @@ import '../../roles/roles.dart';
 import '../data/repository.dart';
 import '../domain/booking.dart';
 
+import 'management.dart';
+
 enum _Step {
+  timeline,
+  arrivals,
+  doctorFilter,
   patients,
   services,
   doctors,
@@ -61,6 +66,194 @@ class _Flow extends ConsumerStatefulWidget {
 }
 
 class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
+  Appointment? original;
+  String? statusFilter, doctorFilter, doctorLabel, from, to;
+  String code = '';
+  bool registering = false;
+  final Map<String, String> retryKeys = {};
+  Future<void> perform(
+    String path,
+    Json data,
+    String title,
+    String message, {
+    bool reason = false,
+    bool arrival = false,
+  }) async {
+    if (busy) return;
+    final before = generation;
+    final chosen = await confirmChange(context, title, message, reason);
+    if (chosen == null || !mounted || generation != before || busy) return;
+    if (chosen.isNotEmpty) data['reason'] = chosen;
+    final key = '$path$data';
+    data['submissionId'] = retryKeys.putIfAbsent(key, () => const Uuid().v4());
+    final ticket = ++generation;
+    setState(() => busy = true);
+    try {
+      final result = await api.post(path, data);
+      if (!mounted || ticket != generation) return;
+      retryKeys.remove(key);
+      if (result['appointmentId'] != null) {
+        registering = false;
+        detailId = result['appointmentId'];
+        go(
+          _Step.detail,
+          message: 'Đã có lịch hẹn hôm nay. Vui lòng kiểm tra thông tin trước khi tiếp nhận.',
+        );
+      } else if (arrival) {
+        go(
+          _Step.arrivals,
+          message: result['arrivalCode'] == null
+              ? 'Đã hủy tiếp nhận.'
+              : "Đã tiếp nhận ${result['arrivalCode']}",
+        );
+      } else {
+        go(_Step.detail, message: 'Đã cập nhật lịch hẹn.');
+      }
+    } catch (e) {
+      if (!mounted || ticket != generation) return;
+      if ([
+        AuthFailure.forbidden,
+        AuthFailure.session,
+        AuthFailure.missing,
+      ].contains(e)) {
+        clearAccess();
+        return;
+      }
+      if (original != null && e == AuthFailure.conflict) {
+        final previous = original!;
+        try {
+          final current = Appointment(await api.get('/detail/${previous.id}'));
+          if (!mounted || ticket != generation) return;
+          if (current.version == previous.version &&
+              current.actions.contains(AppointmentAction.move)) {
+            go(
+              _Step.times,
+              message: 'Khung giờ này không còn khả dụng. Lịch cũ được giữ nguyên. Vui lòng chọn giờ khác.',
+            );
+            return;
+          }
+        } catch (_) {
+          if (!mounted || ticket != generation) return;
+        }
+      }
+      go(
+        arrival ? _Step.arrivals : _Step.detail,
+        message: e == AuthFailure.conflict
+            ? (arrival
+                  ? 'Bệnh nhân đã được tiếp nhận hoặc thông tin đã thay đổi.'
+                  : 'Lịch hẹn đã thay đổi hoặc thao tác không còn hợp lệ.')
+            : 'Chưa xác nhận được kết quả. Vui lòng kiểm tra dữ liệu mới nhất.',
+      );
+    }
+  }
+
+  void act(Appointment a, AppointmentAction k) {
+    if (k == AppointmentAction.move && original == null) {
+      original = a;
+      go(_Step.doctors);
+      return;
+    }
+    final move = k == AppointmentAction.move;
+    perform(
+      '${a.id}/${k.path}',
+      {
+        'version': a.version,
+        if (move) ...{
+          'doctorId': doctor!.id,
+          'start': slot!.start.toUtc().toIso8601String(),
+        },
+      },
+      k.label,
+      move
+          ? 'Từ ${a.doctor} · ${a.slot.label}\nSang ${doctor!.name} · ${slot!.label}\nLịch hẹn sẽ chờ phòng khám xác nhận lại.'
+          : k == AppointmentAction.cancel
+          ? 'Lịch hẹn sẽ bị hủy, khung giờ sẽ được giải phóng. Lịch sử vẫn được giữ lại.'
+          : '${a.code} · ${a.patient}\n${a.slot.label}',
+      reason: staff && k.needsReason,
+    );
+  }
+
+  List<Widget> management(Appointment a) => [
+    for (final event in a.actual) Text('${event.label} · ${stamp(event.time)}'),
+    if (!staff &&
+        a.cutoff != null &&
+        [
+          AppointmentStatus.pending,
+          AppointmentStatus.confirmed,
+        ].contains(a.status)) ...[
+      Text('Hủy hoặc đổi lịch trước giờ hẹn ít nhất ${a.cutoff} phút.'),
+      if (!a.actions.contains(AppointmentAction.cancel) ||
+          !a.actions.contains(AppointmentAction.move))
+        const Text(
+          'Nếu không thể tự hủy hoặc đổi lịch, vui lòng liên hệ phòng khám.',
+        ),
+    ],
+    for (final k in a.actions)
+      if (staff
+          ? (widget.canBook ? !k.doctor : k.doctor)
+          : (k == AppointmentAction.move || k == AppointmentAction.cancel))
+        button(k.label, () => act(a, k)),
+    button('Lịch sử lịch hẹn', () => go(_Step.timeline)),
+  ];
+  List<Widget> filters() => [
+    ExpansionTile(
+      title: const Text('Tìm và lọc lịch hẹn'),
+      children: [
+        TextFormField(
+          initialValue: code,
+          decoration: const InputDecoration(labelText: 'Mã lịch hẹn'),
+          onChanged: (v) {
+            code = v.trim();
+            page = 1;
+            load();
+          },
+        ),
+        DropdownButtonFormField<String>(
+          initialValue: statusFilter ?? '',
+          decoration: const InputDecoration(labelText: 'Trạng thái'),
+          items: [
+            const DropdownMenuItem(value: '', child: Text('Tất cả trạng thái')),
+            for (final s in AppointmentStatus.values)
+              DropdownMenuItem(value: s.code, child: Text(s.label)),
+          ],
+          onChanged: (v) {
+            statusFilter = v;
+            page = 1;
+            load();
+          },
+        ),
+        if (staff && widget.canBook)
+          TextButton(
+            onPressed: () => go(_Step.doctorFilter),
+            child: Text(doctorLabel ?? 'Tất cả bác sĩ'),
+          ),
+        TextButton(
+          onPressed: () async {
+            final selected = await showDateRangePicker(
+              context: context,
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2100),
+            );
+            if (!mounted || selected == null) return;
+            from = keyDate(selected.start);
+            to = keyDate(selected.end);
+            page = 1;
+            load();
+          },
+          child: Text(from == null ? 'Khoảng ngày' : '$from – $to'),
+        ),
+        if (from != null)
+          TextButton(
+            onPressed: () {
+              from = to = null;
+              page = 1;
+              load();
+            },
+            child: const Text('Xóa khoảng ngày'),
+          ),
+      ],
+    ),
+  ];
   late _Step step;
   bool busy = false, more = false, past = false, denied = false;
   String? error, notice, submission, detailId;
@@ -76,16 +269,21 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
   bool get staff => widget.clinic != null;
   AppointmentRepository get api =>
       ref.read(appointmentsProvider(widget.clinic?.id));
-  String get title => switch (step) {
-    _Step.patients || _Step.filter => 'Chọn hồ sơ bệnh nhân',
-    _Step.services => 'Chọn dịch vụ',
-    _Step.doctors => 'Chọn bác sĩ',
-    _Step.times => 'Chọn ngày và giờ khám',
-    _Step.review => 'Xác nhận thông tin đặt lịch',
-    _Step.success => 'Đặt lịch thành công',
-    _Step.history => staff ? 'Lịch hẹn' : 'Lịch hẹn của tôi',
-    _Step.detail => 'Thông tin lịch hẹn',
-  };
+  String get title => original != null
+      ? 'Đổi lịch hẹn'
+      : switch (step) {
+          _Step.timeline => 'Lịch sử lịch hẹn',
+          _Step.arrivals => 'Tiếp nhận bệnh nhân',
+          _Step.doctorFilter => 'Lọc theo bác sĩ',
+          _Step.patients || _Step.filter => 'Chọn hồ sơ bệnh nhân',
+          _Step.services => 'Chọn dịch vụ',
+          _Step.doctors => 'Chọn bác sĩ',
+          _Step.times => 'Chọn ngày và giờ khám',
+          _Step.review => 'Xác nhận thông tin đặt lịch',
+          _Step.success => 'Đặt lịch thành công',
+          _Step.history => staff ? 'Lịch hẹn' : 'Lịch hẹn của tôi',
+          _Step.detail => 'Thông tin lịch hẹn',
+        };
   @override
   void initState() {
     super.initState();
@@ -117,7 +315,11 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
     final ticket = ++generation;
     setState(() => busy = true);
     try {
-      await api.get("/services?patientId=${patient!['id']}&pageSize=1");
+      if (original != null) {
+        await api.get('/${original!.id}/reschedule-doctors?pageSize=1');
+      } else {
+        await api.get("/services?patientId=${patient!['id']}&pageSize=1");
+      }
     } catch (_) {
       if (mounted && ticket == generation) clearAccess();
       return;
@@ -128,6 +330,11 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
   void go(_Step next, {String? message}) {
     generation++;
     setState(() {
+      if (![_Step.times, _Step.review, _Step.doctors].contains(next)) {
+        original = null;
+        if (next == _Step.detail) doctor = null;
+      }
+      if (next != _Step.patients) registering = false;
       step = next;
       search = '';
       page = 1;
@@ -176,12 +383,16 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
   void back() {
     if (busy && step == _Step.review) return;
     switch (step) {
+      case _Step.timeline:
+        go(_Step.detail);
+      case _Step.arrivals || _Step.doctorFilter:
+        go(_Step.history);
       case _Step.review:
         go(_Step.times);
       case _Step.times:
         go(_Step.doctors);
       case _Step.doctors:
-        go(_Step.services);
+        go(original != null ? _Step.detail : _Step.services);
       case _Step.services:
         if (staff || !single) {
           go(_Step.patients);
@@ -191,7 +402,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       case _Step.detail || _Step.filter:
         go(_Step.history);
       case _Step.patients when staff:
-        go(_Step.history);
+        go(registering ? _Step.arrivals : _Step.history);
       default:
         context.go('/');
     }
@@ -203,6 +414,11 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
     setState(() {
       busy = false;
       denied = true;
+      original = null;
+      retryKeys.clear();
+      registering = false;
+      code = '';
+      doctorFilter = doctorLabel = null;
       rows = [];
       record = null;
       patient = null;
@@ -233,6 +449,12 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       final query = Uri.encodeQueryComponent(search);
       Json result;
       switch (step) {
+        case _Step.timeline:
+          result = await api.get('/$detailId/history?$paging');
+        case _Step.arrivals:
+          result = await api.get('/walk-ins?$paging');
+        case _Step.doctorFilter:
+          result = await api.get('/filter-doctors?$paging');
         case _Step.patients || _Step.filter:
           if (staff) {
             final data = await ref
@@ -258,14 +480,20 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
             '/services?patientId=$pid&search=$query&$paging',
           );
         case _Step.doctors:
-          result = await api.get('/doctors?patientId=$pid&$paging');
+          result = original != null
+              ? await api.get('/$detailId/reschedule-doctors?$paging')
+              : await api.get('/doctors?patientId=$pid&$paging');
         case _Step.times:
-          result = await api.get(
-            '/availability?patientId=$pid&doctorId=${doctor!.id}&serviceId=${service!.id}&date=${keyDate(date)}',
-          );
+          result = original != null
+              ? await api.get(
+                  '/$detailId/reschedule-availability?doctorId=${doctor!.id}&date=${keyDate(date)}',
+                )
+              : await api.get(
+                  '/availability?patientId=$pid&doctorId=${doctor!.id}&serviceId=${service!.id}&date=${keyDate(date)}',
+                );
         case _Step.history:
           result = await api.get(
-            '?$paging&period=${past ? 'past' : 'upcoming'}${filter == null ? '' : '&patientId=${filter!['id']}'}',
+            '?$paging${code.isEmpty ? '' : '&code=${Uri.encodeQueryComponent(code)}'}${(statusFilter ?? '').isEmpty ? '' : '&status=$statusFilter'}${doctorFilter == null ? '' : '&doctorId=$doctorFilter'}${from == null ? '' : '&from=$from&to=$to'}&period=${past ? 'past' : 'upcoming'}${filter == null ? '' : '&patientId=${filter!['id']}'}',
           );
         case _Step.detail:
           result = await api.get('/detail/$detailId');
@@ -273,7 +501,9 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
           return;
       }
       if (!mounted || ticket != generation) return;
-      if (step == _Step.times && result['serviceVersion'] != service!.version) {
+      if (step == _Step.times &&
+          original == null &&
+          result['serviceVersion'] != service!.version) {
         changed();
         return;
       }
@@ -304,7 +534,14 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       }
       if (step == _Step.times &&
           (e == AuthFailure.invalid || e == AuthFailure.conflict)) {
-        changed();
+        if (original != null) {
+          go(
+            _Step.detail,
+            message: 'Không thể đổi lịch. Vui lòng kiểm tra lại.',
+          );
+        } else {
+          changed();
+        }
         return;
       }
       error = 'Không thể tải dữ liệu. Vui lòng thử lại.';
@@ -393,6 +630,21 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       ];
     }
     final result = <Widget>[
+      if (original case final a?) ...[
+        Text('${a.code} · ${a.patient}'),
+        Text('${a.service} · ${a.duration} phút · ${formatVnd(a.price)}'),
+        Text('Lịch cũ: ${a.doctor} · ${a.slot.label}'),
+      ],
+      if (step == _Step.arrivals)
+        button('Chọn bệnh nhân', () {
+          registering = true;
+          go(_Step.patients);
+        }),
+      if (step == _Step.doctorFilter)
+        button('Tất cả bác sĩ', () {
+          doctorFilter = doctorLabel = null;
+          go(_Step.history);
+        }),
       if (patient != null)
         Text(
           "${patient!['fullName']} · ${patient!['patientCode']}\n${patient!['clinic']}",
@@ -401,13 +653,13 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       if (service != null) Text('${service!.name} · ${service!.estimate}'),
       if (doctor != null) Text('Bác sĩ: ${doctor!.name}'),
       if (notice != null)
-        Text(
-          notice!,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
+        Text(notice!, style: Theme.of(context).textTheme.titleSmall),
       if (step == _Step.history) ...[
         if (staff && widget.canBook)
           button('Tạo lịch hẹn', () => go(_Step.patients)),
+        if (staff && widget.canBook)
+          button('Tiếp nhận bệnh nhân', () => go(_Step.arrivals)),
+        ...filters(),
         SegmentedButton<bool>(
           segments: const [
             ButtonSegment(value: false, label: Text('Sắp tới')),
@@ -420,13 +672,14 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
             load();
           },
         ),
-        if (!staff)
+        if (!staff || widget.canBook)
           TextButton(
             onPressed: () => go(_Step.filter),
             child: Text(filter?['fullName'] ?? 'Tất cả bệnh nhân'),
           ),
       ],
-      if (step == _Step.services || (staff && step == _Step.patients))
+      if (step == _Step.services ||
+          (staff && (step == _Step.patients || step == _Step.filter)))
         TextField(
           key: ValueKey(step),
           decoration: InputDecoration(
@@ -510,7 +763,13 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
         const Text(
           'Lịch hẹn sẽ chờ phòng khám xác nhận. Giá ước tính không phải số tiền phải trả.',
         ),
-        button('Đặt lịch khám', submit),
+        if (original == null)
+          button('Đặt lịch khám', submit)
+        else
+          button(
+            'Xác nhận đổi lịch',
+            () => act(original!, AppointmentAction.move),
+          ),
       ];
     }
     if (busy || error != null) return result;
@@ -530,6 +789,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
         Text(
           'Ngày đặt: ${formatClinicDate(a.created)} · ${clinicTime(a.created)}',
         ),
+        if (step == _Step.detail) ...management(a),
         if (step == _Step.success)
           button('Xem lịch hẹn', () => showDetail(a.id)),
         home,
@@ -545,6 +805,8 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       }
       result.add(
         Text(switch (step) {
+          _Step.arrivals => 'Chưa có lượt tiếp nhận',
+          _Step.timeline => 'Chưa có lịch sử',
           _Step.times => 'Không có khung giờ khả dụng',
           _Step.history => 'Không có lịch hẹn',
           _Step.services => 'Không có dịch vụ phù hợp',
@@ -572,13 +834,73 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
     } else {
       for (final row in rows) {
         switch (step) {
+          case _Step.timeline:
+            final event = AppointmentEvent(row);
+            result.add(
+              ListTile(
+                title: Text(event.label),
+                subtitle: Text(
+                  [
+                    stamp(event.time),
+                    ?event.change,
+                    ?reasons[row['reason']],
+                  ].join('\n'),
+                ),
+              ),
+            );
+          case _Step.arrivals:
+            final waiting = row['status'] == 'WAITING';
+            result.add(
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: Text(
+                        "${row['arrivalCode']} · ${row['patient']['fullName']}",
+                      ),
+                      subtitle: Text(
+                        "${stamp(DateTime.parse(row['arrivedAt']))} · ${waiting ? 'Chờ phân công' : 'Đã hủy'}",
+                      ),
+                    ),
+                    if (waiting)
+                      button(
+                        'Hủy tiếp nhận',
+                        () => perform(
+                          "walk-ins/${row['id']}/void",
+                          {},
+                          'Hủy tiếp nhận',
+                          row['arrivalCode'],
+                          reason: true,
+                          arrival: true,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          case _Step.doctorFilter:
+            result.add(
+              tile(row['name'], 'Bác sĩ', () {
+                doctorFilter = row['id'];
+                doctorLabel = row['name'];
+                go(_Step.history);
+              }),
+            );
           case _Step.patients || _Step.filter:
             result.add(
               tile(
                 row['fullName'],
                 "${row['patientCode']} · ${row['clinic']}",
                 () {
-                  if (step == _Step.filter) {
+                  if (registering) {
+                    perform(
+                      'walk-ins',
+                      {'patientId': row['id']},
+                      'Tiếp nhận bệnh nhân',
+                      "${row['fullName']} · ${row['patientCode']}",
+                      arrival: true,
+                    );
+                  } else if (step == _Step.filter) {
                     filter = row;
                     go(_Step.history);
                   } else {

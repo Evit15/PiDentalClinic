@@ -201,3 +201,21 @@ Use the authenticated bases `/api/v1/me/appointments` and `/api/v1/clinics/:clin
 Paged reads accept page and pageSize (default 20, maximum 50) and return items and hasMore. See backend/openapi.json for DTOs. Booking conflict codes include APPOINTMENT_SLOT_UNAVAILABLE, PATIENT_APPOINTMENT_CONFLICT, DOCTOR_NOT_AVAILABLE, BOOKING_DETAILS_CHANGED and IDEMPOTENCY_KEY_CONFLICT (409). SERVICE_NOT_BOOKABLE and BOOKING_HORIZON_EXCEEDED use 400.
 
 Flutter uses GoRouter, a Riverpod repository and route-local selections. Each request generation invalidates older responses. A new service version requires fresh selection and review. A conflict refreshes available times without choosing one. A network retry uses the same submissionId until the intent changes. No patient data goes to local storage. Future lifecycle and notification work must reauthorize the recipient and use committed appointment state.
+
+## Appointment management · v0.9.0
+
+Use the v0.8 personal and clinic appointment bases. Lists retain bounded pagination, date range, period, status and scoped patient and doctor filters. Add `code` for case-normalized LH search. Detail includes version, server-derived allowedActions and actual event times. Personal detail also includes cutoffMinutes. Actions are hints. Every request rechecks permissions.
+
+| Method and relative path | Purpose |
+| --- | --- |
+| GET /:id/history | Paged timeline ordered by increasing appointment version |
+| GET /:id/reschedule-doctors | Eligible doctor choices and current clinic date |
+| GET /:id/reschedule-availability | Candidate intervals for doctorId and date using original duration |
+| POST /:id/cancel or /:id/reschedule | Both bases. Moves require doctorId and UTC start. Staff include reason |
+| POST /:id/confirm, /:id/reject, /:id/check-in, /:id/no-show | Clinic management. Rejection requires reason |
+| POST /:id/start or /:id/complete | Assigned Doctor through the clinic base |
+| GET /filter-doctors | Clinic management list filter |
+| GET or POST /walk-ins | Clinic staff browse arrivals or submit patientId and submissionId. An appointmentId response directs the app to scheduled check-in |
+| POST /walk-ins/:id/void | Staff submit reason and submissionId |
+
+Appointment mutations require version and a v4 submissionId. On 409 reload detail and, for an unchanged appointment with a slot conflict, reload candidate slots. See backend/openapi.json for DTOs. Flutter keeps route-local intent keys, guards asynchronous loads by generation and reuses the booking date and slot controls. No persistent client cache is needed. Cloud Run instances can share PostgreSQL locking. A future daily schedule can read bookings and independent arrivals by local day. Future clinical records need their own authority. Future notifications must use committed versions and recheck recipient access. None of those integrations run here.

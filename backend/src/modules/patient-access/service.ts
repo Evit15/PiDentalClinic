@@ -390,6 +390,8 @@ export class PatientAccessService {
           basis: d.basis,
           verification: {
             appointments: d.appointments === true,
+            manageAppointments:
+              d.appointments === true && d.manageAppointments === true,
             method: d.method,
             identity: d.identity,
             patientMatch: d.patientMatch,
@@ -410,6 +412,8 @@ export class PatientAccessService {
           relationship: d.relationship,
           appointmentRead: d.appointments === true,
           appointmentCreate: d.appointments === true,
+          appointmentManage:
+            d.appointments === true && d.manageAppointments === true,
           grantedBy: actorId,
         },
       });
@@ -488,6 +492,7 @@ export class PatientAccessService {
       select: {
         clinicId: true,
         patientId: true,
+        appointmentManage: true,
         request: {
           select: {
             clinic: { select: { name: true } },

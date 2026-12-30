@@ -2392,6 +2392,108 @@
         ]
       }
     },
+    "/api/v1/me/appointments/{id}/cancel": {
+      "post": {
+        "operationId": "Personal_cancel_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Personal appointments"
+        ]
+      }
+    },
+    "/api/v1/me/appointments/{id}/reschedule": {
+      "post": {
+        "operationId": "Personal_reschedule_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Move"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Personal appointments"
+        ]
+      }
+    },
     "/api/v1/me/appointments/services": {
       "get": {
         "operationId": "Personal_services_api/v1",
@@ -2643,6 +2745,14 @@
             }
           },
           {
+            "name": "code",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "patientId",
             "required": false,
             "in": "query",
@@ -2671,6 +2781,7 @@
                 "IN_PROGRESS",
                 "COMPLETED",
                 "CANCELLED",
+                "REJECTED",
                 "NO_SHOW"
               ]
             }
@@ -2763,6 +2874,168 @@
         ]
       }
     },
+    "/api/v1/me/appointments/{id}/history": {
+      "get": {
+        "operationId": "Personal_history_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Personal appointments"
+        ]
+      }
+    },
+    "/api/v1/me/appointments/{id}/reschedule-doctors": {
+      "get": {
+        "operationId": "Personal_moveDoctors_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDoctors"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Personal appointments"
+        ]
+      }
+    },
+    "/api/v1/me/appointments/{id}/reschedule-availability": {
+      "get": {
+        "operationId": "Personal_moveSlots_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "doctorId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveAvailability"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Personal appointments"
+        ]
+      }
+    },
     "/api/v1/clinics/{clinicId}/appointments/audit": {
       "get": {
         "operationId": "Staff_audit_api/v1",
@@ -2799,6 +3072,688 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookingAudit"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/cancel": {
+      "post": {
+        "operationId": "Staff_cancel_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/reschedule": {
+      "post": {
+        "operationId": "Staff_reschedule_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/confirm": {
+      "post": {
+        "operationId": "Staff_confirm_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/reject": {
+      "post": {
+        "operationId": "Staff_reject_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/check-in": {
+      "post": {
+        "operationId": "Staff_check_in_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/start": {
+      "post": {
+        "operationId": "Staff_start_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/complete": {
+      "post": {
+        "operationId": "Staff_complete_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/no-show": {
+      "post": {
+        "operationId": "Staff_mark_no_show_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale version, invalid transition, cutoff, unavailable slot or submission conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins": {
+      "get": {
+        "operationId": "Staff_arrivals_api/v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Arrivals"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      },
+      "post": {
+        "operationId": "Staff_register_api/v1",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Arrival"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrivalResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/walk-ins/{id}/void": {
+      "post": {
+        "operationId": "Staff_voidArrival_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidArrival"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/filter-doctors": {
+      "get": {
+        "operationId": "Staff_filterDoctors_api/v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDoctors"
                 }
               }
             }
@@ -3101,6 +4056,14 @@
             }
           },
           {
+            "name": "code",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "patientId",
             "required": false,
             "in": "query",
@@ -3129,6 +4092,7 @@
                 "IN_PROGRESS",
                 "COMPLETED",
                 "CANCELLED",
+                "REJECTED",
                 "NO_SHOW"
               ]
             }
@@ -3219,6 +4183,192 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AppointmentView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/history": {
+      "get": {
+        "operationId": "Staff_history_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/reschedule-doctors": {
+      "get": {
+        "operationId": "Staff_moveDoctors_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDoctors"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinic appointments"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/appointments/{id}/reschedule-availability": {
+      "get": {
+        "operationId": "Staff_moveSlots_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "doctorId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveAvailability"
                 }
               }
             }
@@ -4734,7 +5884,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "contact": {}
   },
   "tags": [],
@@ -5057,50 +6207,34 @@
       "Change": {
         "type": "object",
         "properties": {
+          "submissionId": {
+            "type": "string"
+          },
           "version": {
             "type": "number"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "FULL_DAY_OFF",
-              "BLOCK_INTERVALS",
-              "REPLACE_DAY_SCHEDULE"
-            ]
-          },
-          "intervals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Span"
-            }
           }
         },
         "required": [
-          "version",
-          "kind",
-          "intervals"
+          "submissionId",
+          "version"
         ]
       },
       "HistoryPage": {
         "type": "object",
         "properties": {
-          "page": {
-            "type": "number"
-          },
-          "hasMore": {
-            "type": "boolean"
-          },
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Change"
+              "$ref": "#/components/schemas/HistoryEvent"
             }
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         },
         "required": [
-          "page",
-          "hasMore",
-          "items"
+          "items",
+          "hasMore"
         ]
       },
       "CategoryView": {
@@ -5829,6 +6963,40 @@
           "hasMore"
         ]
       },
+      "Changed": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "Move": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "submissionId",
+          "version",
+          "doctorId",
+          "start"
+        ]
+      },
       "ServiceChoiceForBooking": {
         "type": "object",
         "properties": {
@@ -5985,6 +7153,22 @@
           "serviceVersion"
         ]
       },
+      "OperationalEvent": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "occurredAt"
+        ]
+      },
       "BookingPatient": {
         "type": "object",
         "properties": {
@@ -6021,6 +7205,27 @@
           "end": {
             "format": "date-time",
             "type": "string"
+          },
+          "cutoffMinutes": {
+            "type": "number"
+          },
+          "actual": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationalEvent"
+            }
+          },
+          "version": {
+            "type": "number"
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "id": {
             "type": "string"
@@ -6064,6 +7269,7 @@
               "IN_PROGRESS",
               "COMPLETED",
               "CANCELLED",
+              "REJECTED",
               "NO_SHOW"
             ]
           },
@@ -6079,6 +7285,8 @@
         "required": [
           "start",
           "end",
+          "version",
+          "doctorId",
           "id",
           "appointmentCode",
           "patientId",
@@ -6110,6 +7318,107 @@
         "required": [
           "items",
           "hasMore"
+        ]
+      },
+      "HistoryEvent": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "previous": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "CHECKED_IN",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED",
+              "REJECTED",
+              "NO_SHOW"
+            ],
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "CHECKED_IN",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED",
+              "REJECTED",
+              "NO_SHOW"
+            ]
+          },
+          "oldDoctor": {
+            "type": "string"
+          },
+          "newDoctor": {
+            "type": "string"
+          },
+          "oldStart": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "oldEnd": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "newStart": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "newEnd": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "actorId": {
+            "type": "string",
+            "description": "Clinic management only"
+          },
+          "context": {
+            "type": "string",
+            "description": "Clinic management only"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Clinic management only",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "occurredAt",
+          "version",
+          "status"
+        ]
+      },
+      "MoveAvailability": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppointmentInterval"
+            }
+          }
+        },
+        "required": [
+          "slots"
         ]
       },
       "BookingParticipants": {
@@ -6183,6 +7492,193 @@
         "required": [
           "items",
           "hasMore"
+        ]
+      },
+      "Reason": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "DOCTOR_UNAVAILABLE",
+              "CLINIC_UNAVAILABLE",
+              "PATIENT_REQUEST",
+              "SERVICE_UNAVAILABLE",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "submissionId",
+          "version",
+          "reason"
+        ]
+      },
+      "StaffMove": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "DOCTOR_UNAVAILABLE",
+              "CLINIC_UNAVAILABLE",
+              "PATIENT_REQUEST",
+              "SERVICE_UNAVAILABLE",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "submissionId",
+          "version",
+          "doctorId",
+          "start",
+          "reason"
+        ]
+      },
+      "ArrivalCancellation": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "occurredAt"
+        ]
+      },
+      "RegisteredArrival": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/BookingPatient"
+          },
+          "arrivalCode": {
+            "type": "string"
+          },
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "WAITING",
+              "VOIDED"
+            ]
+          },
+          "cancellation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArrivalCancellation"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "patient",
+          "arrivalCode",
+          "arrivedAt",
+          "status"
+        ]
+      },
+      "Arrivals": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisteredArrival"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "hasMore"
+        ]
+      },
+      "Arrival": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "submissionId",
+          "patientId"
+        ]
+      },
+      "ArrivalResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "arrivalCode": {
+            "type": "string"
+          },
+          "appointmentId": {
+            "type": "string",
+            "description": "Use scheduled check-in instead of a new arrival"
+          }
+        }
+      },
+      "VoidArrival": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "DOCTOR_UNAVAILABLE",
+              "CLINIC_UNAVAILABLE",
+              "PATIENT_REQUEST",
+              "SERVICE_UNAVAILABLE",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "submissionId",
+          "reason"
         ]
       },
       "MembershipDto": {
@@ -6498,6 +7994,9 @@
         "type": "object",
         "properties": {
           "appointments": {
+            "type": "boolean"
+          },
+          "manageAppointments": {
             "type": "boolean"
           },
           "patientId": {

@@ -154,7 +154,78 @@ void main() {
     await wait(find.text(first));
     debugPrint('PI_BOOKING_SCREEN');
     await t.pump(const Duration(seconds: 2));
+    Future<void> agree(String label, {bool reason = false}) async {
+      await press(label);
+      if (reason) {
+        await tap(find.byType(DropdownButtonFormField<String>));
+        await tap(find.text('Lý do khác').last);
+      }
+      await press('Đồng ý');
+    }
+
+    Future<Map> byCode(String code) async =>
+        ((await get('$me?code=$code'))['items'] as List).single;
+    Future<Map> book(DateTime start) async =>
+        await ProfileApi(competitor, Uri.parse(testOrigin)).request(
+          auth.currentUser!.getIdToken,
+          'POST',
+          me,
+          {
+            'patientId': pid,
+            'serviceId': svc['id'],
+            'serviceVersion': svc['version'],
+            'doctorId': doc['id'],
+            'start': start.toIso8601String(),
+            'submissionId': const Uuid().v4(),
+          },
+        ) as Map;
+    Future<bool> available(DateTime instant) async {
+      final date = instant
+          .add(const Duration(hours: 7))
+          .toIso8601String()
+          .split('T')
+          .first;
+      final data = await get(
+        "$me/availability?patientId=$pid&doctorId=${doc['id']}&serviceId=${svc['id']}&date=$date",
+      );
+      return (data['slots'] as List).any(
+        (s) => DateTime.parse(s['start']) == instant,
+      );
+    }
+
+    final initial = await byCode(first);
+    await press('Đổi lịch hẹn');
+    await press('doctor');
+    await tap(find.byTooltip('Ngày sau'));
+    await press('11:00');
+    await wait(find.textContaining('Lịch cũ'));
+    await book(next.add(const Duration(minutes: 90)));
+    await agree('Xác nhận đổi lịch');
+    await wait(find.textContaining('Lịch cũ được giữ nguyên'));
+    expect((await byCode(first))['start'], initial['start']);
+    expect(await available(DateTime.parse(initial['start'])), isFalse);
+    await press('11:30');
+    await agree('Xác nhận đổi lịch');
+    await wait(find.text(first));
+    await wait(find.textContaining('11:30'));
+    expect(find.text('Chờ xác nhận'), findsOneWidget);
+    expect(await available(DateTime.parse(initial['start'])), isTrue);
+    await press('Lịch sử lịch hẹn');
+    await wait(find.text('Đã đổi lịch'));
+    await back();
+    await back();
+    await tap(find.textContaining('$family · $child'));
+    await agree('Hủy lịch hẹn');
+    await wait(find.text('Đã hủy'));
+    expect(await available(next.add(const Duration(minutes: 30))), isTrue);
+    await press('Lịch sử lịch hẹn');
+    await wait(find.text('Đã hủy'));
+    await back();
     await press('Về trang chủ');
+    // The isolated server is at 12:00 in the clinic.
+    final visit = await book(DateTime.parse("${doctors['today']}T08:00:00Z"));
+    expect(visit['status'], 'PENDING');
+    debugPrint('PI_PERSONAL_MANAGEMENT_OK');
     final grants = (await get('me/patients'))['items'] as List;
     final grant = grants.firstWhere((r) => r['patientId'] == pid);
     await repo.request('POST', "me/patient-access/${grant['id']}/relinquish");
@@ -173,6 +244,13 @@ void main() {
       }),
       throwsA(AuthFailure.forbidden),
     );
+    await expectLater(
+      repo.request('POST', "$me/${initial['id']}/cancel", {
+        'version': 2,
+        'submissionId': const Uuid().v4(),
+      }),
+      throwsA(AuthFailure.missing),
+    );
     await signIn('receptionist');
     await select(guest, '10:30', staff: true);
     final desk = await submit(guest);
@@ -185,6 +263,51 @@ void main() {
       'STAFF_ASSISTED',
     );
     final unrelated = items.firstWhere((r) => r['doctorName'] == 'multi');
+    final visitLabel = "${visit['appointmentCode']} · $parent";
+    await press('Lịch hẹn');
+    await tap(find.textContaining(visitLabel));
+    await agree('Xác nhận lịch hẹn');
+    await wait(find.text('Đã xác nhận'));
+    await agree('Check-in');
+    await wait(find.text('Đã đến phòng khám'));
+    await back();
+    await tap(find.textContaining('$desk · $guest'));
+    await agree('Từ chối lịch hẹn', reason: true);
+    await wait(find.text('Đã từ chối'));
+    final released = await get(
+      "$staff/availability?patientId=${items.firstWhere((r) => r['appointmentCode'] == desk)['patientId']}&doctorId=${doc['id']}&serviceId=${svc['id']}&date=${next.toIso8601String().split('T').first}",
+    );
+    expect(
+      (released['slots'] as List).any(
+        (r) => DateTime.parse(r['start']) == next.add(const Duration(hours: 1)),
+      ),
+      isTrue,
+    );
+    await back();
+    await press('Đã qua');
+    final past =
+        (await get('$staff?period=past&status=CONFIRMED'))['items'] as List;
+    final missed = past.firstWhere((r) => r['patient']['fullName'] == guest);
+    await tap(find.textContaining("${missed['appointmentCode']} · $guest"));
+    await agree('Đánh dấu không đến');
+    await wait(find.text('Không đến'));
+    await press('Lịch sử lịch hẹn');
+    await wait(find.text('Không đến'));
+    await back();
+    await back();
+    await press('Tiếp nhận bệnh nhân');
+    await press('Chọn bệnh nhân');
+    await wait(find.byType(TextField));
+    await t.enterText(find.byType(TextField), guest);
+    await tap(find.widgetWithText(ListTile, guest));
+    await press('Đồng ý');
+    await wait(find.textContaining('Đã tiếp nhận TN'));
+    await wait(find.textContaining('Chờ phân công'));
+    await agree('Hủy tiếp nhận', reason: true);
+    await wait(find.text('Đã hủy tiếp nhận.'));
+    await back();
+    await back();
+    debugPrint('PI_STAFF_MANAGEMENT_OK');
     await signIn('doctor');
     await press('Lịch hẹn');
     await wait(find.textContaining('$desk · $guest'));
@@ -194,8 +317,39 @@ void main() {
       get("$staff/detail/${unrelated['id']}"),
       throwsA(AuthFailure.missing),
     );
+    await expectLater(
+      repo.request('POST', "$staff/${unrelated['id']}/start", {
+        'version': 1,
+        'submissionId': const Uuid().v4(),
+      }),
+      throwsA(AuthFailure.missing),
+    );
+    await tap(find.textContaining(visitLabel));
+    await agree('Bắt đầu khám');
+    await wait(find.text('Đang khám'));
+    await agree('Hoàn thành buổi khám');
+    await wait(find.text('Đã hoàn thành'));
+    await press('Lịch sử lịch hẹn');
+    for (final label in [
+      'Đã đặt lịch',
+      'Đã xác nhận',
+      'Đã đến phòng khám',
+      'Bắt đầu khám',
+      'Đã hoàn thành',
+    ]) {
+      await wait(find.text(label));
+    }
+    await back();
+    await back();
     await back();
     await signIn('outside');
+    await expectLater(
+      repo.request('POST', "$staff/${visit['id']}/confirm", {
+        'version': 5,
+        'submissionId': const Uuid().v4(),
+      }),
+      throwsA(AuthFailure.forbidden),
+    );
     await expectLater(get(staff), throwsA(AuthFailure.forbidden));
     await signIn('booking-no-grant');
     await press('Đặt lịch khám');

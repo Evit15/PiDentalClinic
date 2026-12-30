@@ -146,9 +146,22 @@ class _ReviewState extends State<Review> {
                 checks.add('appointments');
               } else {
                 checks.remove('appointments');
+                checks.remove('manageAppointments');
               }
             }),
           ),
+          if (checks.contains('appointments'))
+            CheckboxListTile(
+              value: checks.contains('manageAppointments'),
+              title: const Text('Đã xác minh quyền hủy và đổi lịch hẹn'),
+              onChanged: (v) => setState(() {
+                if (v!) {
+                  checks.add('manageAppointments');
+                } else {
+                  checks.remove('manageAppointments');
+                }
+              }),
+            ),
         ],
         FilledButton(
           onPressed: !ready
@@ -156,6 +169,8 @@ class _ReviewState extends State<Review> {
               : () => widget.act('$path/approve', {
                   'patientId': selected,
                   if (checks.contains('appointments')) 'appointments': true,
+                  if (checks.contains('manageAppointments'))
+                    'manageAppointments': true,
                   'method': 'IN_PERSON',
                   'relationship': r.code,
                   'basis': r.basis,

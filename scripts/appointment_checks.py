@@ -5,7 +5,7 @@ from uuid import uuid4
 from urllib.parse import urlencode
 
 
-def verify_appointments(api, request, tokens, check, sql):
+def verify_appointments(api, request, tokens, check, sql, clock):
     def call(who, path, body=None, status=200, method=None):
         return request(api + path, body, tokens[who], status, method)
 
@@ -43,7 +43,7 @@ def verify_appointments(api, request, tokens, check, sql):
         call(desk,clinic+path+'/'+link['id']+'/approve',dict(patientId=pid, method='IN_PERSON',
              identity='VERIFIED', relationshipCheck='VERIFIED',patientMatch='VERIFIED',
              consent='NOT_APPLICABLE', authority='VERIFIED' if family else 'NOT_APPLICABLE',
-             relationship=rel, basis='PARENTAL_AUTHORITY' if family else 'IDENTITY',appointments=True),201)
+             relationship=rel, basis='PARENTAL_AUTHORITY' if family else 'IDENTITY',appointments=True,manageAppointments=who==owner),201)
     grant('Booking Parent',p)
     grant('Booking Child',child,True)
     check(len(call(owner,me+'/patients')['items'])==2,'Booking grants')
@@ -164,13 +164,143 @@ def verify_appointments(api, request, tokens, check, sql):
     check(all(r['patientId']==guest for r in call(admin,staff+'?patientId='+guest)['items']),'Patient filter')
     audit=call(admin,staff+'/audit')['items']
     check(len(audit)==int(sql('SELECT count(*) FROM appointments'))==int(sql('SELECT count(DISTINCT appointment_code) FROM appointments')), 'Atomic audit and codes')
+    # Lifecycle fixtures stay outside the original booking race windows.
+    for d in (doc,second):
+        leave(d,23)
+    def create(index,pid=p,d=doc):
+        return call(desk,staff,dict(intent(index,pid,d),start=day(23)+times[index]['start'][10:]),201)
+    def body(v=1,**args):
+        return dict(version=v,submissionId=str(uuid4()),**args)
+    def change(a,op,b,who=desk,status=201,base=staff):
+        return call(who,base+'/'+a['id']+'/'+op,b,status)
+    def task(a,op,b,who=desk):
+        return lambda:change(a,op,b,who,(201,409))
+    def one(*jobs):
+        check(sorted(r[0] for r in race(*jobs))==[201,409],'Expected a single committed change')
+    def move(i,d=doc,v=1):
+        return body(v,doctorId=d,start=day(23)+times[i]['start'][10:],reason='OTHER')
+    def detail_of(a):
+        return call(admin,staff+'/detail/'+a['id'])
+    def history(a,who=owner,base=me):
+        return call(who,base+'/'+a['id']+'/history')['items']
+    a=create(0,child)
+    key=body()
+    for who in ('doctor','assistant','inactive','outside'):
+        change(a,'confirm',key,who,403)
+    change(a,'confirm',key,'outside',404,other+'/appointments')
+    call('outside',other+'/appointments/'+a['id']+'/history',status=404)
+    change(a,'reject',body(),status=400)
+    change(a,'cancel',body(),status=400)
+    change(a,'confirm',dict(key,status='COMPLETED'),status=400)
+    change(a,'reschedule',dict(move(2),patientId=p),status=400)
+    change(a,'confirm',dict(key,actorId=uid),status=400)
+    change(a,'check-in',key,status=409)
+    check(race(task(a,'confirm',key),task(a,'confirm',key))[0][0]==201,'Replay')
+    change(a,'confirm',key)
+    change(a,'confirm',dict(key,version=2),status=409)
+    change(a,'check-in',body(2),status=409)
+    change(a,'no-show',body(2),status=409)
+    change(a,'cancel',body(reason='OTHER'),status=409)
+    check(len(history(a))==2 and times[0]['start'][10:]==detail_of(a)['start'][10:],'Confirmation history')
+    check(all('actorId' not in e and 'reason' not in e for e in history(a)),'Private history')
+    opts='/'+a['id']+'/reschedule-availability?doctorId='+doc+'&date='+day(23)
+    call('doctor',staff+opts,status=403)
+    call('patient',me+opts,status=404)
+    check(call(owner,me+opts)['slots'][0]['start']==a['start'],'Self exclusion')
+    change(a,'reschedule',move(0,v=2))
+    check(len(history(a))==2,'No-op history')
+    change(a,'reschedule',move(2,foreign,2),status=409)
+    other_booking=create(2)
+    blocked=move(2,v=2)
+    change(a,'reschedule',blocked,status=409)
+    check(detail_of(a)['status']=='CONFIRMED' and detail_of(a)['start']==a['start'] and len(history(a))==2,'Failed move rollback')
+    change(other_booking,'reject',body(reason='OTHER'))
+    change(a,'reschedule',blocked)
+    check(detail_of(a)['status']=='PENDING' and history(a)[-1]['oldStart']==a['start'],'Retry after rejection')
+    family=move(4,second,3)
+    del family['reason']
+    change(a,'reschedule',family,owner,201,me)
+    check(detail_of(a)['doctorId']==second and detail_of(a)['appointmentCode']==a['appointmentCode'],'Family move')
+    cancel=body(4)
+    change(a,'cancel',cancel,owner,201,me)
+    check(detail_of(a)['status']=='CANCELLED' and len(history(a))==5,'Family cancel')
+    first,second_row=create(0),create(2,child)
+    one(task(first,'reschedule',move(4)),task(second_row,'reschedule',move(4)))
+    first,second_row=create(6),create(8)
+    one(task(first,'reschedule',move(10)),task(second_row,'reschedule',move(10,second)))
+    a1=create(12)
+    one(task(a1,'confirm',body()),task(a1,'cancel',body(reason='OTHER')))
+    a2=create(14)
+    one(task(a2,'reschedule',move(16)),task(a2,'cancel',body(reason='OTHER')))
+    a3=create(18)
+    one(task(a3,'reschedule',move(20)),submit(dict(intent(20,child),start=move(20)['start'])))
+    a4=create(22)
+    change(a4,'cancel',body(),'patient',403,me)
+    change(a4,'cancel',body(),owner,201,me)
+    arrivals=staff+'/walk-ins'
+    reg=dict(patientId=guest,submissionId=str(uuid4()))
+    call('doctor',arrivals,reg,403)
+    call('outside',other+'/appointments/walk-ins',reg,403)
+    pair=race(*[lambda:call(desk,arrivals,reg,201)]*2)
+    check(pair[0]==pair[1],'Walk-in replay')
+    call(desk,arrivals,dict(reg,patientId=p),409)
+    call(desk,arrivals,dict(reg,submissionId=str(uuid4())),409)
+    void=arrivals+'/'+pair[0]['id']+'/void'
+    reason=dict(reason='OTHER',submissionId=str(uuid4()))
+    call(admin,void,reason,201)
+    call(admin,void,reason,201)
+    one(*[lambda:call(desk,arrivals,dict(reg,submissionId=str(uuid4())),(201,409))]*2)
+    last=next(r for r in call(desk,arrivals)['items'] if r['status']=='WAITING')
+    call(desk,arrivals+'/'+last['id']+'/void',reason,201)
+    check(sql('SELECT count(*) FROM walk_in_voids')=='2','Void history')
+    print('PASS lifecycle transitions, scoped replay, failed moves, doctor and patient races, walk-ins')
+    # Advance the isolated server clock only. The normal API has no test overrides.
+    leave(doc,0)
+    def today_booking(index,pid=p):
+        return call(desk,staff,dict(intent(index,pid),start=day(0)+times[index]['start'][10:]),201)
+    expired=today_booking(0)
+    missed=today_booking(2)
+    race_row=today_booking(4)
+    visit=today_booking(6)
+    mobile_missed=today_booking(8,guest)
+    for item in [missed,race_row,visit,mobile_missed]:
+        change(item,'confirm',body(),admin)
+    clock.write_text(day(0)+'T12:00:00+07:00')
+    change(expired,'confirm',body(),status=409)
+    change(expired,'reject',body(reason='OTHER'))
+    change(missed,'no-show',body(2))
+    check(detail_of(missed)['status']=='NO_SHOW','Missed visit')
+    one(task(race_row,'check-in',body(2)),task(race_row,'cancel',body(2,reason='PATIENT_REQUEST')))
+    change(visit,'cancel',body(2),owner,409,me)
+    check('appointmentId' in call(desk,arrivals,dict(patientId=p,submissionId=str(uuid4())),201),'Redirect scheduled visit')
+    change(visit,'check-in',body(2))
+    change(visit,'cancel',body(3,reason='OTHER'),status=409)
+    change(visit,'reschedule',move(6,v=3),status=409)
+    for who,status in [('multi',404),(admin,403)]:
+        change(visit,'start',body(3),who,status)
+    change(visit,'start',body(3),'doctor')
+    change(visit,'complete',body(4),'doctor')
+    change(visit,'no-show',body(5),status=409)
+    finished=detail_of(visit)
+    check(len(finished['actual'])==3 and finished['start']==visit['start'] and finished['status']=='COMPLETED','Operational timestamps')
+    check(sql("SELECT count(*) FROM appointment_events WHERE actor_id IS NULL")=='0','Missing actor')
     path=catalog+'/'+sid
     call(admin,path,dict(version=1,name='Updated Booking',currentPrice='500',estimatedDurationMinutes=60),method='PATCH')
+    # Catalog duration is now 60 minutes. A move must retain the 30-minute snapshot.
+    move_snapshot=detail_of(a3)
+    original_duration=move_snapshot['durationMinutes']
+    change(a3,'reschedule',move(26,v=move_snapshot['version']))
+    moved=detail_of(a3)
+    check(moved['durationMinutes']==original_duration==30 and moved['estimatedPrice']=='123456' and
+          moved['createdAt']==move_snapshot['createdAt'] and moved['end'][10:]==times[26]['end'][10:],'Move snapshot')
     call(admin,path+'/archive',dict(version=2),200)
+    call(owner,me+'/'+a3['id']+'/reschedule-doctors',status=409)
     slots(status=400)
-    check(call(owner,me+'/detail/'+x['id'])==x==repeat() and x['estimatedPrice']=='123456' and x['durationMinutes']==30,'Frozen estimate')
+    detail=call(owner,me+'/detail/'+x['id'])
+    check({k:detail[k] for k in x}==x==repeat() and x['estimatedPrice']=='123456' and x['durationMinutes']==30,'Frozen estimate')
     grant_id=next(g['id'] for g in call(owner,'/me/patients')['items'] if g['patientId']==child)
     call(admin,clinic+'/patient-access/'+grant_id+'/revoke',dict(reason='CONSENT_WITHDRAWN'),201)
+    change(a,'cancel',cancel,owner,404,me)
     call(owner,me,b,403)
     call(owner,me+'/detail/'+x['id'],status=404)
     check(all(r['patientId']==p for r in call(owner,me)['items']),'Revoked list')

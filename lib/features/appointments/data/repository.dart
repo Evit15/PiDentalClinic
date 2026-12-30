@@ -11,6 +11,7 @@ final appointmentsProvider = Provider.autoDispose
     );
 
 abstract interface class AppointmentRepository {
+  Future<Json> post(String path, Json data);
   Future<Json> get(String path);
   Future<Appointment> reserve(Json data);
 }
@@ -22,6 +23,9 @@ class RestAppointments implements AppointmentRepository {
           : 'clinics/$clinic/appointments';
   final AuthRepository auth;
   final String base;
+  @override
+  Future<Json> post(String path, Json data) async =>
+      await auth.request('POST', '$base/$path', data) as Json;
   @override
   Future<Json> get(String path) async =>
       await auth.request('GET', '$base$path') as Json;
