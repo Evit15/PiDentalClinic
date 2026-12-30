@@ -4,6 +4,7 @@ from role_checks import exercise
 from patient_checks import verify_patients
 from access_checks import verify_links
 from catalog_checks import verify_catalog
+from schedule_checks import verify_schedule
 import os
 from pathlib import Path
 import re
@@ -152,6 +153,7 @@ def accounts():
     verify_patients(API, request, tokens, check)
     verify_links(API, request, tokens, users, check, sql)
     verify_catalog(API, request, tokens, check)
+    verify_schedule(API, request, tokens, check, sql)
     check(sql('SELECT COUNT(*) FROM users') == users_before, 'Patient created an account')
     check(sql("""SELECT EXISTS (
         SELECT 1 FROM patient_events WHERE action = 'SEARCH'
@@ -202,6 +204,8 @@ def stack():
     print('PASS forced grant rollback')
     run('node','--test','dist/tests/test/catalog.integration.js',cwd=BACKEND)
     print('PASS catalog price and audit rollback')
+    run('node','--test','dist/tests/test/schedule.integration.js',cwd=BACKEND)
+    print('PASS schedule audit rollback')
     for key in ['DATABASE_URL','MIGRATION_DATABASE_URL','TEST_DATABASE_URL']:
         del env[key]
 
@@ -315,7 +319,7 @@ def android_tests(adb, app):
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
             check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
                   'Android runtime error: '+marker)
-            capture = {'PI_ACCESS_OK':'family', 'PI_SERVICES_OK':'catalog'}.get(marker)
+            capture = {'PI_ACCESS_OK':'family', 'PI_SERVICES_OK':'catalog','PI_SCHEDULE_OK':'schedule'}.get(marker)
             if capture and 'PI_'+capture.upper()+'_SCREEN' in lines and not captured:
                 check(PACKAGE in adb('shell','dumpsys','activity','activities').split('mResumedActivity:')[-1].splitlines()[0] or
                       any(PACKAGE in line and 'mCurrentFocus' in line for line in adb('shell','dumpsys','window').splitlines()), 'Unexpected foreground')
@@ -342,6 +346,20 @@ def android_tests(adb, app):
     phase('PI_ACCESS_OK')
     install('services_test.dart')
     phase('PI_SERVICES_OK')
+    install('schedule_test.dart')
+    original = adb('shell','getprop','persist.sys.timezone')
+    check(original, 'Cannot restore emulator timezone')
+    try:
+        if original == 'Asia/Ho_Chi_Minh':
+            adb('shell','cmd','alarm','set-timezone','America/New_York')
+        check(adb('shell','getprop','persist.sys.timezone') != 'Asia/Ho_Chi_Minh',
+              'Different device timezone required')
+        phase('PI_SCHEDULE_OK')
+    finally:
+        if original == 'Asia/Ho_Chi_Minh':
+            adb('shell','cmd','alarm','set-timezone',original)
+            check(adb('shell','getprop','persist.sys.timezone') == original,
+                  'Emulator timezone restoration failed')
 
 
 def verify():

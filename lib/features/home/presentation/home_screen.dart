@@ -1,3 +1,4 @@
+import '../../doctor_schedule/domain/schedule.dart';
 import '../../services/domain/catalog.dart';
 
 import 'package:go_router/go_router.dart';
@@ -58,6 +59,12 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     Text(user.email),
                     const RoleHome(),
+                    if (ref.watch(accessProvider).value?.schedule == true)
+                      TextButton.icon(
+                        onPressed: () => context.go('/schedule'),
+                        icon: const Icon(Icons.date_range),
+                        label: const Text('Lịch làm việc'),
+                      ),
                     if (ref.watch(accessProvider).value?.catalog == true)
                       TextButton.icon(
                         onPressed: () => context.go('/services'),

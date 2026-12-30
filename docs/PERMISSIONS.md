@@ -98,3 +98,16 @@ Personal profile access requires the narrow active grant even for staff. Disable
 | Patient or unassigned | No | No | No |
 
 Any active permitted role can authorize its action. A personal PatientAccess grant confers no staff permission. The app uses the selected role for display. No public or patient-facing catalog exists.
+
+## Doctor working schedules · v0.7.0
+
+The following matrix resolves the working-hours portion of D-05. Appointment details and booking operations remain out of scope.
+
+| Active clinic role | List eligible doctors, view hours, exceptions, step and preview | Write weekly hours and exceptions | Change step and read audit |
+| --- | --- | --- | --- |
+| Admin | Yes | Any eligible doctor in clinic | Yes |
+| Doctor | Yes | Own membership only | No |
+| Receptionist or Assistant | Yes | No | No |
+| Patient or unassigned | No | No | No |
+
+The server evaluates active assignments. The app limits actions to the selected role. A personal access grant never confers staff access.

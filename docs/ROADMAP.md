@@ -1,6 +1,6 @@
 # Android roadmap
 
-**Complete through v0.6.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**Complete through v0.7.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
 
 ## Estimates and order
 

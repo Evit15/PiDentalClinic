@@ -65,3 +65,9 @@ Use the active account, clinic, patient and exact READ_PROFILE grant for persona
 ## Catalog protection · v0.6.0
 
 AuthGuard verifies identity. ClinicGuard and a transactional membership and role check authorize each catalog operation. Entity, history and audit lookups include the clinic. Service codes are display identifiers only. DTOs reject unlisted fields, actor overrides, unsupported currency and malformed prices. Staff reads use explicit projections. Price history exposes a staff actor UUID only to editors. Catalog audit is Admin-only and shares the existing event convention. Writes record changed field names and applicable price changes without storing descriptions in events. No deletion or history-edit route exists. A repeated create UUID returns conflict. Reload before retrying an uncertain save.
+
+## Doctor schedules · v0.7.0
+
+AuthGuard and ClinicGuard protect all schedule routes. Scheduling rechecks the account, membership and role in its transaction. It compares the server-derived actor membership with the target for doctor writes and otherwise requires Admin. Only active doctors in that clinic qualify, including for previews. Revocation preserves rows but prevents readback through the doctor endpoints. The selector returns only membership ID, display name and ownership flag. DTOs reject unknown fields, including nested IDs. Leave notes and reasons are not collected.
+
+Each edit records a schedule event with clinic, doctor when applicable, internal actor, entity, action, changed fields, safe structured detail, version, generated request UUID and UTC time. Deletion preserves earlier events. Only Admin can read clinic audit pages. The request logger omits payloads and paths. Flutter clears the board on a session, clinic or role change and redirects on authorization failure. No personal grants or cached client roles authorize these requests.

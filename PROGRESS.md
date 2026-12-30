@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.6.0. 27 tasks verified, 55 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.7.0. 30 tasks verified, 52 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -115,9 +115,17 @@ Flutter analysis, formatting, 21 tests, debug APKs and device integration passed
 
 ## [v0.7 Doctor Schedule](docs/releases/v0.7.md)
 
-- [ ] v0.7-T1 · A · 5h — Store working windows and validate bounds
-- [ ] v0.7-T2 · B · 2.5h — Add local day-off handling and availability checks
-- [ ] v0.7-T3 · B · 2.5h — Connect schedule editor and readback
+**v0.7.0 verified (2026-12-30)** Started clean at ee2f82f. Confirmed the direct migration and runtime connections target the same development Neon database. Applied additive 20261230000000_doctor_schedule and 20261230000100_schedule_timestamps. Prisma reports current. No development fixtures. Clean isolated migration passed too.
+
+**API checkpoint** NestJS scheduling, Prisma and OpenAPI use membership IDs, local recurring minutes, UTC exception windows, a shared doctor version, clinic then role locks and transactional events. Three focused tests passed under America/New_York. Auth Emulator and isolated PostgreSQL passed two-clinic denials, concurrent template and exception edits, role removal, restoration and forced audit rollback.
+
+**Flutter checkpoint** Five focused tests passed. Corrected route guard lint found by the first suite. Isolated Android workflows A–E passed in America/New_York and restored Asia/Ho_Chi_Minh. The normal debug APK showed Vietnamese connected login on emulator-5554 with clean app logs and artifact scan. Preserved existing PID 23619 on 8080. Development v0.7.0 PID 28335 on http://127.0.0.1:8081 returned 200 ok, 200 ready and 401 for anonymous doctor listing. The debug run overrides API_BASE_URL to http://10.0.2.2:8081. No manual Google interaction.
+
+**Final verification** ./scripts/test-all.sh exited 0 with 26 backend and 50 Flutter tests, formatting, analysis, lint, type checking, schema, contract, builds, Docker, migrations, API scenarios, all prior Android workflows, PI_SCHEDULE_OK, runtime logs and cleanup. No credential findings after reviewing the existing ephemeral test URL. Working tree at review contained only release files. No unresolved release failures. Stop after local release commit. Schedule previews are provisional. Resolve existing booking conflicts before any separately authorized v0.8 work.
+
+- [x] v0.7-T1 · A · 5h — Rejected zero, reversed, invalid and overlapping windows without partial writes.
+- [x] v0.7-T2 · B · 2.5h — Monday leave preserved Tuesday hours. Verified gaps, alignment, elapsed starts and exact duration boundaries.
+- [x] v0.7-T3 · B · 2.5h — Android saved and read back 08:00–12:00 and 13:00–18:00 in a different device zone. Verified leave, blocks, replacement, settings and role limits.
 
 ## [v0.8 Appointment Booking](docs/releases/v0.8.md)
 

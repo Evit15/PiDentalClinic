@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### v0.7.0 — Doctor Schedule and Availability
+
+- Added Vietnamese daily and weekly staff views, atomic template editing with weekday copying, full and partial leave, replacement hours, step configuration and Admin history.
+- Added clinic-scoped REST and OpenAPI contracts, active doctor and ownership checks, version conflicts, transactional schedule events and two additive PostgreSQL migrations.
+- Added a duration preview aligned to clinic midnight in Asia/Ho_Chi_Minh. Schedule-derived candidates do not guarantee booking availability. No reservations or patient-facing operations.
+- Extended automated coverage with deterministic interval tests, synthetic two-clinic races, forced rollback, Flutter state checks and isolated Android workflows.
+
 ### v0.6.0 — Dental Service Management
 
 - Added a Vietnamese clinic catalog with ordered categories, generated DV codes, VND prices, optional durations, search, filters and reversible archive.

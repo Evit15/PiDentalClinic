@@ -115,3 +115,19 @@ Admin and Doctor maintain the catalog under the [role matrix](PERMISSIONS.md). T
 Require an active category and a whole price between 0 and 999,999,999,999 VND. Optional estimates of 1–1440 minutes are informational. They do not reserve or guarantee a slot. A new list price takes effect at commit. Retain the initial price and every actual change. A change from 100 to 120 leaves an existing copy at 100. Future procedures and invoice lines must store their own service and price snapshots. Exact billing lock points and discounts remain open.
 
 Archive preserves history and blocks edits. Move or archive active services before archiving their category. Restore the category first, then restore individual services. Repeating the current status makes no change. Stale conflicting writes require a reload.
+
+## Doctor working time · v0.7.0
+
+D-05 is settled for staff schedule ownership and preview only. [Permissions](PERMISSIONS.md) apply. The clinic uses Asia/Ho_Chi_Minh throughout the supported years 2000–2099. Its midnight is 17:00 UTC on the previous date. Time zone editing is disabled to prevent silent changes to saved hours. Weekly hours are recurring local minutes on ISO weekdays 1 (Monday) to 7 (Sunday). An empty day means no work. Split overnight work at 24:00. Each half-open interval satisfies 0 ≤ start < end ≤ 1440. Reject overlaps, allow adjacency and merge adjacent effective hours before fitting durations. The API accepts up to 112 weekly intervals. The editor offers 16 per day.
+
+For each local date start with the current template. Apply at most one exception.
+
+- FULL_DAY_OFF clears the day and accepts no intervals.
+- BLOCK_INTERVALS subtracts the union of the supplied breaks from the template.
+- REPLACE_DAY_SCHEDULE uses only the supplied working hours, even on a normally closed day.
+
+Both interval types require 1–16 non-overlapping ranges. Removing an exception restores the current template. A past date shows the rule effective under today's template, not a snapshot of earlier edits. Consult the audit trail for prior changes.
+
+Align candidate starts to multiples of the clinic step from midnight (5, 10, 15, 20, 30 or 60 minutes, initially 15). Round the working start up, advance by one step and include a start only if it has not elapsed and the full requested 1–1440 minutes fit by the end of that continuous interval. A 45-minute visit in 08:00–12:00 at 15-minute steps ends exactly at noon for the last start of 11:15. Keep gaps empty. Do not persist candidates.
+
+Availability is provisional. Future booking must authorize PatientAccess, resolve an active service, snapshot duration on the appointment, subtract reservations and revalidate under the doctor lock. Later service edits must leave prior durations intact. Handling existing reservations during staffing or schedule changes remains open before booking.

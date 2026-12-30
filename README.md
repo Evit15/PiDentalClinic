@@ -121,3 +121,9 @@ Run `./scripts/test-all.sh` for the isolated demonstration without Google accoun
 Apply `202612300003_service_catalog` with the verified development migration workflow. No prices or services are seeded. Select a clinic and a staff role, then **Dịch vụ**. The category icon opens **Nhóm dịch vụ**. Admins and Doctors can create an active category, choose **Thêm dịch vụ**, enter a whole VND price and optionally enter minutes and a description. **Chỉnh sửa** confirms price changes. Admins can also archive, restore and inspect the audit trail.
 
 Use `./scripts/test-all.sh` for synthetic examples. See [permissions](docs/PERMISSIONS.md), [price rules](docs/BUSINESS_RULES.md), [API](docs/ARCHITECTURE.md) and [release checks](docs/releases/v0.6.md). Patient browsing, scheduling, treatment and billing remain outside this catalog.
+
+## Doctor schedules and availability (v0.7.0)
+
+Open **Lịch làm việc** as clinic staff. Select a doctor and week, tap a date for details or use the calendar edit icon for a day off, a partial block or replacement hours. Admins and the doctor can replace the weekly template. Enter a duration in **Khung giờ khả dụng** to preview future starts in Asia/Ho_Chi_Minh. An empty template has no regular working hours.
+
+**Schedule-derived availability is not a booking guarantee.** No appointment data is created or checked. See the [release](docs/releases/v0.7.md), [API](docs/ARCHITECTURE.md), [permissions](docs/PERMISSIONS.md) and [isolated checks](docs/TESTING.md).

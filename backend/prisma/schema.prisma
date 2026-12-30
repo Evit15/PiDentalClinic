@@ -15,6 +15,7 @@ enum AccountStatus {
 }
 
 model User {
+  scheduleEvents   ScheduleEvent[]
   priceChanges     ServicePriceHistory[]
   catalogEvents    CatalogEvent[]
   requests         PatientLinkRequest[]  @relation("requester")
@@ -73,35 +74,42 @@ enum AssignmentStatus {
 }
 
 model Clinic {
-  serviceSequence Int                  @default(0) @map("service_sequence")
-  categories      ServiceCategory[]
-  services        Service[]
-  catalogEvents   CatalogEvent[]
-  requests        PatientLinkRequest[]
-  patientSequence Int                  @default(0) @map("patient_sequence")
-  patients        Patient[]
-  patientEvents   PatientEvent[]
-  id              String               @id @default(uuid()) @db.Uuid
-  code            String               @unique
-  name            String
-  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  members         Membership[]
-  events          RoleEvent[]
+  slotIntervalMinutes Int                  @default(15) @map("slot_interval_minutes")
+  settingsVersion     Int                  @default(1) @map("settings_version")
+  scheduleEvents      ScheduleEvent[]
+  serviceSequence     Int                  @default(0) @map("service_sequence")
+  categories          ServiceCategory[]
+  services            Service[]
+  catalogEvents       CatalogEvent[]
+  requests            PatientLinkRequest[]
+  patientSequence     Int                  @default(0) @map("patient_sequence")
+  patients            Patient[]
+  patientEvents       PatientEvent[]
+  id                  String               @id @default(uuid()) @db.Uuid
+  code                String               @unique
+  name                String
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  members             Membership[]
+  events              RoleEvent[]
 
   @@map("clinics")
 }
 
 model Membership {
-  id          String           @id @default(uuid()) @db.Uuid
-  clinicId    String           @map("clinic_id") @db.Uuid
-  userId      String           @map("user_id") @db.Uuid
-  clinic      Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status      MembershipStatus @default(ACTIVE)
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
-  assignments Assignment[]
-  events      RoleEvent[]
+  scheduleVersion Int                       @default(1) @map("schedule_version")
+  weekly          DoctorWeeklySchedule[]
+  exceptions      DoctorScheduleException[]
+  scheduleEvents  ScheduleEvent[]
+  id              String                    @id @default(uuid()) @db.Uuid
+  clinicId        String                    @map("clinic_id") @db.Uuid
+  userId          String                    @map("user_id") @db.Uuid
+  clinic          Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user            User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status          MembershipStatus          @default(ACTIVE)
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignments     Assignment[]
+  events          RoleEvent[]
 
   @@unique([clinicId, userId])
   @@unique([clinicId, id])
@@ -408,4 +416,76 @@ model CatalogEvent {
 
   @@index([clinicId, entityId, version, id])
   @@map("catalog_events")
+}
+
+model DoctorWeeklySchedule {
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id          String     @id @default(uuid()) @db.Uuid
+  clinicId    String     @db.Uuid
+  doctorId    String     @db.Uuid
+  doctor      Membership @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  @@unique([clinicId, doctorId, weekday, startMinute])
+  @@map("doctor_weekly_schedules")
+}
+
+enum ExceptionKind {
+  FULL_DAY_OFF
+  BLOCK_INTERVALS
+  REPLACE_DAY_SCHEDULE
+}
+
+model DoctorScheduleException {
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id        String         @id @default(uuid()) @db.Uuid
+  clinicId  String         @db.Uuid
+  doctorId  String         @db.Uuid
+  doctor    Membership     @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
+  localDate DateTime       @db.Date
+  kind      ExceptionKind
+  windows   DoctorWindow[]
+
+  @@unique([clinicId, doctorId, localDate])
+  @@unique([clinicId, doctorId, id])
+  @@map("doctor_schedule_exceptions")
+}
+
+model DoctorWindow {
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id          String                  @id @default(uuid()) @db.Uuid
+  clinicId    String                  @db.Uuid
+  doctorId    String                  @db.Uuid
+  exceptionId String                  @db.Uuid
+  exception   DoctorScheduleException @relation(fields: [clinicId, doctorId, exceptionId], references: [clinicId, doctorId, id], onDelete: Cascade)
+  start       DateTime                @db.Timestamptz(3)
+  end         DateTime                @db.Timestamptz(3)
+
+  @@index([clinicId, doctorId, start])
+  @@map("doctor_windows")
+}
+
+model ScheduleEvent {
+  id            String      @id @default(uuid()) @db.Uuid
+  clinicId      String      @db.Uuid
+  clinic        Clinic      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  doctorId      String?     @db.Uuid
+  doctor        Membership? @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
+  actorId       String      @db.Uuid
+  actor         User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  entityId      String      @db.Uuid
+  action        String
+  changedFields String[]
+  requestId     String      @db.Uuid
+  occurredAt    DateTime    @default(now()) @db.Timestamptz(3)
+  version       Int
+  detail        Json
+
+  @@index([clinicId, occurredAt, id])
+  @@map("schedule_events")
 }

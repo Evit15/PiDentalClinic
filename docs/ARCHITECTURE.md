@@ -163,3 +163,22 @@ CatalogModule in the existing NestJS monolith imports the configured authenticat
 Lists return items, page and hasMore. Page size defaults to 20 and caps at 50. Default status is ACTIVE. Send canonical decimal strings such as `"120000"` for VND. PostgreSQL bigint converts to text before JSON serialization. The Android app parses integers and formats Vietnamese currency. See [OpenAPI](../backend/openapi.json).
 
 Flutter keeps search, pages, forms and history under a session, clinic and role key. The authenticated repository supplies paged categories to the selector and sends a stable UUID for form retries. Stale responses are discarded. A large catalog may need a searchable category picker later. There is no offline price cache. Database locks coordinate multiple future Cloud Run instances on Cloud SQL PostgreSQL without a provider-specific extension or local sequence. No deployment is required.
+
+## Doctor scheduling · v0.7.0
+
+The configured AuthModule and Database support ScheduleModule in the same NestJS application. The Flutter feature uses a clinic-scoped Riverpod repository, authenticated REST and a session/clinic/role-keyed board at `/schedule`. Business dates travel as YYYY-MM-DD. Flutter displays clinic-local hours regardless of device zone.
+
+Routes below are relative to `/api/v1/clinics/{clinicId}`. A doctorId is a membership UUID. See [OpenAPI](../backend/openapi.json).
+
+| Method and resource | Contract |
+| --- | --- |
+| GET doctors | Active choices, page and pageSize (default 20, max 50) |
+| GET doctors/{doctorId}/schedule | date and days (default 7, max 31). Returns version, weekly template, daily exceptions and effective hours together |
+| PUT doctors/{doctorId}/weekly-schedule | Replace all intervals with version and intervals containing weekday, startMinute and endMinute |
+| PUT doctors/{doctorId}/schedule-exceptions/{date} | Create or replace by local date with version, kind and intervals |
+| DELETE doctors/{doctorId}/schedule-exceptions/{date} | Body contains version |
+| GET doctors/{doctorId}/availability | date and durationMinutes. One day of schedule-derived candidates with absolute UTC start/end |
+| GET or PATCH scheduling-settings | Read zone, step and version. Admin updates slotIntervalMinutes with version |
+| GET schedule-audit-logs | Admin event items newest first, same paging as doctors |
+
+Scheduling.read resolves eligibility, the template and exceptions in a repeatable-read snapshot. The pure interval functions receive the current instant explicitly and return ordered candidate ranges. Nothing runs in the background. A stale edit returns 409 and requires a fresh read. The service is stateless across requests. PostgreSQL coordinates writers across future Cloud Run instances and Cloud SQL needs no extensions. No reservation, service assignment or patient endpoint is included.

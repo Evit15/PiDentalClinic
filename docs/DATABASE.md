@@ -1,6 +1,6 @@
 # PostgreSQL design
 
-Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. The identity, role and administrative patient tables are implemented through v0.4.0. Later workflow tables remain designs.
+Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. Identity, roles, administrative patients, family access, services and doctor schedules are implemented through v0.7.0. Later workflow tables remain designs.
 
 ## Keys and tenant boundaries
 
@@ -33,7 +33,9 @@ erDiagram
     LINK_REQUESTS ||--o| PATIENT_GRANTS : authorizes
     USERS ||--o{ PATIENT_GRANTS : receives
     PATIENTS ||--o{ PATIENT_GRANTS : permits
-    USERS ||--o{ DOCTOR_WINDOWS : schedules
+    CLINIC_MEMBERSHIPS ||--o{ DOCTOR_WEEKLY_SCHEDULES : works
+    CLINIC_MEMBERSHIPS ||--o{ DOCTOR_SCHEDULE_EXCEPTIONS : overrides
+    DOCTOR_SCHEDULE_EXCEPTIONS ||--o{ DOCTOR_WINDOWS : contains
     USERS ||--o{ APPOINTMENTS : treats
     PATIENTS ||--o{ APPOINTMENTS : books
     APPOINTMENTS |o--o{ ENCOUNTERS : precedes
@@ -84,7 +86,7 @@ Derive grant recipient from the locked request and target from the reviewer's ve
 
 | Table | Fields and references | Constraints |
 | --- | --- | --- |
-| doctor_windows | doctor_id → user, kind, starts_at, ends_at | Positive interval. A day off blocks the local calendar day |
+| doctor_windows | clinicId, doctorId, exceptionId, start, end | Positive UTC exception interval scoped by membership and date definition |
 | appointments | doctor_id → user, patient_id → patients, starts_at, ends_at, status, checked_in_at? | Positive interval and serialized overlap check below |
 | encounters | patient_id → patients, appointment_id? → appointments, plan_id? → plans, started_at, status, diagnosis, notes, medical_history, allergies, confirmed_by? → user, confirmed_at? | Confirmation fields required together on confirmation. Optional appointment supports walk-ins |
 | participants | encounter_id → encounters, user_id → user, clinical_role | Composite PK (clinic_id, encounter_id, user_id, clinical_role). Doctor or Assistant only |
@@ -121,7 +123,7 @@ Use text with named check constraints for these logical enums. No additional lif
 | clinic_roles.role | ADMIN, DOCTOR, RECEPTIONIST, ASSISTANT, PATIENT |
 | link_requests.status | pending, needs_info, approved, rejected, cancelled, expired |
 | link_events.kind | submitted, info_requested, responded, approved, rejected, cancelled, expired, granted, revoked, relinquished and scoped reads |
-| doctor_windows.kind | working, day_off |
+| doctor_schedule_exceptions.kind | FULL_DAY_OFF, BLOCK_INTERVALS, REPLACE_DAY_SCHEDULE |
 | appointments.status | booked, confirmed, checked_in, cancelled |
 | encounters.status | draft, confirmed |
 | plan_items.status | planned, completed, cancelled |
@@ -137,7 +139,7 @@ Use the primary and unique indexes above first. Prefix the following lookup inde
 | patients | (clinic_id, normalized_phone_number), (clinic_id, status, search_name, id) and (clinic_id, status, created_at, id). Substring searches may scan the scoped rows |
 | patient_events | (clinic_id, patient_id, occurred_at, id) |
 | link_requests, link_events, patient_grants | (status, created_at), (request_id, occurred_at), (patient_id, user_id) respectively |
-| doctor_windows, appointments | (doctor_id, starts_at) on both, plus (starts_at) for clinic day lists on appointments |
+| doctor_windows, appointments | (clinicId, doctorId, start) on windows. Future appointment indexes cover doctor and clinic day lists |
 | encounters, participants, procedures | (patient_id, started_at), (user_id, encounter_id), (encounter_id, service_id) respectively |
 | plans, plan_items | (patient_id), (plan_id, planned_date) respectively |
 | invoices, invoice_lines, payments | (patient_id, issued_at), (invoice_id), (received_at) respectively |
@@ -207,3 +209,14 @@ Migration `202612300003_service_catalog` adds a PostgreSQL enum, four tables and
 | CatalogEvent | catalog_events | Clinic, entity UUID, version, actor, request UUID, UTC instant, action, changed field names and applicable price values. Append-only API, indexed per clinic and entity |
 
 Both editable tables track version, actor UUIDs, creation and update instants and paired archive timestamp/actor. PostgreSQL checks bound prices, minutes and ordering. Catalog writes lock the clinic before rechecking authorization and revision. The transaction increments clinics.service_sequence for a new service and formats DV plus at least six decimal digits. Archive never recycles codes. Edits, histories and audit writes share one transaction. Version orders price history even for simultaneous requests. Catalog names use application folding and ordinary PostgreSQL indexes. Substring search may scan clinic rows.
+
+## Doctor schedules · v0.7.0
+
+Additive Prisma migrations `20261230000000_doctor_schedule` and `20261230000100_schedule_timestamps` introduce the following storage. No default working hours or new identities are seeded.
+
+- DoctorWeeklySchedule stores one interval per row in doctor_weekly_schedules, unique by clinic, membership, ISO weekday and start minute. SQL checks local bounds.
+- DoctorScheduleException uses a unique clinic, membership and local DATE. DoctorWindow stores positive UTC ranges for block or replacement, with a composite FK to that exception. Removing the definition cascades only to its windows. All three tables carry UTC creation and update timestamps.
+- Both parent models reference clinic_memberships by clinic and ID. Membership schedule_version covers the entire template and all dates. Clinics hold slot_interval_minutes and settings_version. The fixed business zone is shared.
+- ScheduleEvent follows the domain event pattern, indexed by clinic, time and ID. Its entity ID survives exception removal. Earlier versions retain safe schedule details.
+
+Writers lock the clinic first to serialize against authorization changes. Under READ COMMITTED they lock the active Doctor role, recheck eligibility and version, validate and replace rows, advance the version and insert the event in one transaction. Settings use their own conditional version update and event. A failed audit rolls back the edit. All schedule writers must follow this protocol because overlap is enforced in the locked service without database extensions.

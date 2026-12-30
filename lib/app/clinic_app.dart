@@ -1,3 +1,5 @@
+import '../features/doctor_schedule/presentation/screen.dart';
+import '../features/doctor_schedule/domain/schedule.dart';
 import '../features/services/domain/catalog.dart';
 import '../features/services/presentation/catalog_screen.dart';
 import '../features/patient_access/screens.dart';
@@ -36,6 +38,10 @@ final _routerProvider = Provider((ref) {
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
+      if (path == '/schedule' &&
+          ref.read(accessProvider).value?.schedule != true) {
+        return '/denied';
+      }
       if (path == '/services' &&
           ref.read(accessProvider).value?.catalog != true) {
         return '/denied';
@@ -56,6 +62,7 @@ final _routerProvider = Provider((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
       GoRoute(path: '/services', builder: (_, _) => const CatalogScreen()),
       GoRoute(path: '/personal', builder: (_, _) => const AccessScreen()),
       GoRoute(

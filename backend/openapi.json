@@ -1728,6 +1728,624 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinicId}/doctors": {
+      "get": {
+        "operationId": "ScheduleController_doctors_api/v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active doctor memberships, items with id, name and own flag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Doctors"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/schedule-audit-logs": {
+      "get": {
+        "operationId": "ScheduleController_audit_api/v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/scheduling-settings": {
+      "get": {
+        "operationId": "ScheduleController_settings_api/v1",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      },
+      "patch": {
+        "operationId": "ScheduleController_configure_api/v1",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/doctors/{doctorId}/schedule": {
+      "get": {
+        "operationId": "ScheduleController_schedule_api/v1",
+        "parameters": [
+          {
+            "name": "doctorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "default": 7,
+              "type": "object"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/doctors/{doctorId}/availability": {
+      "get": {
+        "operationId": "ScheduleController_availability_api/v1",
+        "parameters": [
+          {
+            "name": "doctorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "durationMinutes",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/doctors/{doctorId}/weekly-schedule": {
+      "put": {
+        "operationId": "ScheduleController_week_api/v1",
+        "parameters": [
+          {
+            "name": "doctorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Week"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      }
+    },
+    "/api/v1/clinics/{clinicId}/doctors/{doctorId}/schedule-exceptions/{date}": {
+      "put": {
+        "operationId": "ScheduleController_change_api/v1",
+        "parameters": [
+          {
+            "name": "doctorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      },
+      "delete": {
+        "operationId": "ScheduleController_remove_api/v1",
+        "parameters": [
+          {
+            "name": "doctorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Revision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Stale schedule or settings. Reload before editing."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Doctor schedules"
+        ]
+      }
+    },
     "/api/v1/patient-link-requests": {
       "post": {
         "operationId": "PersonalController_submit_api/v1",
@@ -3225,7 +3843,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "contact": {}
   },
   "tags": [],
@@ -3548,32 +4166,28 @@
       "Change": {
         "type": "object",
         "properties": {
-          "actorId": {
-            "type": "string"
+          "version": {
+            "type": "number"
           },
-          "action": {
-            "type": "string"
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY_OFF",
+              "BLOCK_INTERVALS",
+              "REPLACE_DAY_SCHEDULE"
+            ]
           },
-          "requestId": {
-            "type": "string"
-          },
-          "occurredAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "changedFields": {
+          "intervals": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Span"
             }
           }
         },
         "required": [
-          "actorId",
-          "action",
-          "requestId",
-          "occurredAt",
-          "changedFields"
+          "version",
+          "kind",
+          "intervals"
         ]
       },
       "HistoryPage": {
@@ -3954,6 +4568,333 @@
           "page",
           "hasMore",
           "items"
+        ]
+      },
+      "DoctorChoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "own": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "own"
+        ]
+      },
+      "Doctors": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoctorChoice"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "clinicId": {
+            "type": "string"
+          },
+          "doctorId": {
+            "type": "string",
+            "nullable": true
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "changedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "detail": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "actorId",
+          "clinicId",
+          "doctorId",
+          "entityId",
+          "action",
+          "requestId",
+          "occurredAt",
+          "changedFields",
+          "detail"
+        ]
+      },
+      "ScheduleHistory": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SettingsView": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "slotIntervalMinutes": {
+            "type": "number",
+            "enum": [
+              5,
+              10,
+              15,
+              20,
+              30,
+              60
+            ]
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "slotIntervalMinutes",
+          "timeZone"
+        ]
+      },
+      "Settings": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "slotIntervalMinutes": {
+            "type": "number",
+            "enum": [
+              5,
+              10,
+              15,
+              20,
+              30,
+              60
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "slotIntervalMinutes"
+        ]
+      },
+      "Shift": {
+        "type": "object",
+        "properties": {
+          "startMinute": {
+            "type": "number"
+          },
+          "endMinute": {
+            "type": "number"
+          },
+          "weekday": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "startMinute",
+          "endMinute",
+          "weekday"
+        ]
+      },
+      "Span": {
+        "type": "object",
+        "properties": {
+          "startMinute": {
+            "type": "number"
+          },
+          "endMinute": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "startMinute",
+          "endMinute"
+        ]
+      },
+      "WorkingTime": {
+        "type": "object",
+        "properties": {
+          "startMinute": {
+            "type": "number"
+          },
+          "endMinute": {
+            "type": "number"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "startMinute",
+          "endMinute",
+          "start",
+          "end"
+        ]
+      },
+      "ScheduleDate": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            }
+          },
+          "working": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingTime"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "kind",
+          "intervals",
+          "working"
+        ]
+      },
+      "InstantPair": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "ScheduleView": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "slotIntervalMinutes": {
+            "type": "number",
+            "enum": [
+              5,
+              10,
+              15,
+              20,
+              30,
+              60
+            ]
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "weekly": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleDate"
+            }
+          },
+          "slots": {
+            "description": "Schedule candidates only. No booking guarantee.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstantPair"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "slotIntervalMinutes",
+          "timeZone",
+          "weekly",
+          "days",
+          "slots"
+        ]
+      },
+      "Week": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "intervals"
         ]
       },
       "Submission": {
