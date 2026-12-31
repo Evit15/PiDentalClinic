@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 const testOrigin = String.fromEnvironment('API_BASE_URL');
 
 Future<FirebaseAuth> connectTestAuth() async {
-  if (!kDebugMode || testOrigin != 'http://10.0.2.2:18080') {
+  if (!kDebugMode ||
+      (testOrigin != 'http://10.0.2.2:18080' &&
+          testOrigin != 'http://10.0.2.2:18081')) {
     throw StateError('Run scripts/test-all.sh with its isolated debug APK');
   }
   final app = await Firebase.initializeApp();

@@ -3,6 +3,7 @@ import argparse
 import release_tracker as tracker
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -17,7 +18,7 @@ from pathlib import Path
 import android_devices as devices
 
 # Each entry is indivisible, including both launches of auth and all billing transitions.
-# Only catalog and schedule have disjoint writes under stable membership.
+# A shared mutable resource binds groups to one device in manifest order.
 MANIFEST = {
     'backend': ('health', 5, ['Android reaches both NestJS probes']),
     'auth_emulator': ('memberships', 55, ['PI_TEST_AUTHENTICATED','PI_TEST_SWITCHED']),
@@ -25,33 +26,53 @@ MANIFEST = {
     'access': ('family grants', 55, ['PI_ACCESS_OK']),
     'services': ('catalog', 50, ['PI_SERVICES_OK']),
     'schedule': ('doctor calendar', 45, ['PI_SCHEDULE_OK']),
+    'no_grant': ('unlinked booking and report denial', 25, ['PI_NO_GRANT_OK']),
     'booking': ('clock, appointments, clinical, history, invoices', 240, ['PI_BOOKING_OK']),
 }
-SAFE = ('services', 'schedule')
+# Precondition for every entry is the verified stack snapshot. The two
+# namespaces share only immutable provider claims. Sessions are device local.
+WRITES = {
+    'backend': set(),
+    'auth_emulator': {'roles'},
+    'patient': {'patients'},
+    'access': {'patients', 'grants'},
+    'services': {'catalog'},
+    'schedule': {'calendar'},
+    'no_grant': {'unlinked'},
+    'booking': {'clinic-db', 'clinic-clock'},
+}
+READS = {k: {'roles'} for k in ('patient','access','services','schedule','no_grant')}
+SAFE = tuple(WRITES)
 ROOT = Path('.test-logs/android')
-# Only raise the implicit default after comparable green measurements.
-MEASURED_LIMIT = 1
+MEASURED_LIMIT = 2
 
 
 def plan(selected, count, history=None):
-    waves = []
-    for key in MANIFEST:
-        if key not in selected:
-            continue
-        if key not in SAFE or count == 1:
-            waves.append([[key]])
-        elif key == next(k for k in SAFE if k in selected):
-            jobs = [k for k in SAFE if k in selected]
-            loads = [0]*min(len(jobs),count)
-            lanes = [[] for _ in loads]
-            def cost(k):
-                return (history or {}).get(k, MANIFEST[k][1])
-            for job in sorted(jobs, key=cost, reverse=True):
-                index = loads.index(min(loads))
-                lanes[index].append(job)
-                loads[index] += cost(job)
-            waves.append(lanes)
-    return waves
+    ordered = [k for k in MANIFEST if k in selected]
+    if not ordered:
+        return []
+    if count == 1 or any(k not in WRITES for k in ordered):
+        return [[ordered]]
+    # Merge transitive read/write conflicts. A component keeps its original
+    # order even on serial fallback. Only independent components can move.
+    components = []
+    for key in ordered:
+        members = {key}
+        for component in components.copy():
+            if any(WRITES[key] & (WRITES[k] | READS.get(k,set())) or
+                   WRITES[k] & READS.get(key,set()) for k in component):
+                members.update(component)
+                components.remove(component)
+        components.append(members)
+
+    def cost(component):
+        return sum((history or {}).get(k, MANIFEST[k][1]) for k in component)
+
+    lanes = [[] for _ in range(min(len(components),count))]
+    for component in sorted(components,key=cost,reverse=True):
+        lane = min(lanes,key=cost)
+        lane.extend(k for k in ordered if k in component)
+    return [lanes]
 
 
 def history():
@@ -59,10 +80,13 @@ def history():
     for path in sorted(ROOT.glob('*/result.json'),key=lambda p:p.stat().st_mtime,reverse=True):
         try:
             data = json.loads(path.read_text())
-            if data['status'] in ('passed','selected-only'):
+            if (data['status'] in ('passed','selected-only') and data['cleanup']=='passed'
+                    and not data['failures'] and data.get('actual') in (1,2)):
                 for key,row in data['tests'].items():
-                    if key in SAFE and passed(row):
-                        durations.setdefault(key,float(row['seconds']))
+                    if key in SAFE and passed(row) and key not in data.get('previous',[]):
+                        seconds = float(row['seconds'])
+                        if math.isfinite(seconds) and seconds > 0:
+                            durations.setdefault(key,seconds)
         except (OSError,ValueError,KeyError,TypeError):
             continue
         if len(durations)==len(SAFE):
@@ -75,7 +99,7 @@ def concurrency(cfg, pending, reasons):
     if 'TARGET_EMULATORS' not in os.environ and count > MEASURED_LIMIT:
         reasons.append('measured default')
         count = MEASURED_LIMIT
-    if not cfg['AUTO_SHARD_TESTS'] or len(set(pending).intersection(SAFE)) < 2:
+    if not cfg['AUTO_SHARD_TESTS'] or not pending or len(plan(pending,count)[0]) < 2:
         count = 1
     return count
 
@@ -118,14 +142,16 @@ def passed(row):
 def resume(old, source, selected):
     if (old['source'] != source or old['selected'] != selected or old['status'] != 'interrupted'
             or old.get('cleanup') != 'passed' or old.get('failures')
-            or any(r['status']=='failed' for r in old['tests'].values())):
+            or any(k not in selected or r.get('owner') != k or r['status']=='failed'
+                   for k,r in old['tests'].items())):
         raise RuntimeError('Unsafe resume evidence')
     return {k:r for k,r in old['tests'].items() if k in selected and passed(r)}
 
 
 def complete(report):
     return (set(report['selected']) == set(report['tests'])
-            and all(passed(r) for r in report['tests'].values()))
+            and all(passed(r) and r.get('owner') == k for k,r in report['tests'].items())
+            and len({r['apk'] for r in report['tests'].values()}) == len(report['tests']))
 
 
 class Evidence:
@@ -269,14 +295,20 @@ def execute(api, evidence, args):
                 api.run('flutter','build','apk','--debug','--no-pub',api.DEFINE,cwd=app,timeout=480)
                 d['build_s'] += time.monotonic()-start
             with monitor(api.run,d):
-                for wave in plan(pending,count,history()):
+                d['estimates'] = history()
+                d['plan'] = plan(pending,count,d['estimates'])
+                for wave in d['plan']:
                     artifacts = {}
                     for lane in wave:
                         for key in lane:
                             api.checkpoint()
                             start = time.monotonic()
                             apk = api.build(app,key)
-                            artifacts[key] = (apk,digest_apk(apk))
+                            sha = digest_apk(apk)
+                            api.check(apk.name == key+'.apk' and not apk.is_symlink()
+                                      and all(sha != other for _,other in artifacts.values()),
+                                      'Wrong or duplicate APK owner')
+                            artifacts[key] = (apk,sha)
                             d['build_s'] += time.monotonic()-start
                     api.checkpoint()
                     if len(wave) > len(serials):
@@ -299,7 +331,7 @@ def execute(api, evidence, args):
                     def worker(i, lane):
                         for key in lane:
                             apk, sha = artifacts[key]
-                            row = dict(status='running', serial=serials[i], apk=sha,
+                            row = dict(status='running', owner=key, serial=serials[i], apk=sha,
                                        started=timestamp(),shard=i, stage='install')
                             evidence.record(key,row)
                             start = time.monotonic()

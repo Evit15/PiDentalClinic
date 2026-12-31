@@ -283,8 +283,45 @@ def accounts():
     del env['FIREBASE_AUTH_EMULATOR_HOST'], env['FIREBASE_PROJECT_ID']
 
 
+def database(cidfile):
+    # Keep the backend's exact loopback /auth_test guard on both servers.
+    env['POSTGRES_PASSWORD'] = secrets.token_hex(24)
+    try:
+        run('docker', 'run', '--rm', '-d', '--cidfile', work/cidfile, '-e', 'POSTGRES_PASSWORD',
+            '-e', 'POSTGRES_DB=auth_test', '-p', '127.0.0.1::5432', 'postgres:17-alpine')
+    finally:
+        password = env.pop('POSTGRES_PASSWORD')
+    cid = (work/cidfile).read_text().strip()
+    port = run('docker', 'port', cid, '5432/tcp').split(':')[-1]
+    check(port.isdigit(), 'Missing isolated database port')
+    wait('PostgreSQL', lambda: 'healthy' == run('docker', 'exec', cid, 'sh', '-c',
+         'pg_isready -h 127.0.0.1 -U postgres >/dev/null && echo healthy || echo waiting'))
+    return cid, 'postgresql://postgres:'+password+'@127.0.0.1:'+port+'/auth_test'
+
+
+@tracker.timed('fixtures',group='mobile')
+def mobile_snapshot():
+    source = (work/'cid').read_text().strip()
+    cid, url = database('mobile-cid')
+    check(cid != source, 'Shared database container')
+    dump = '/tmp/seed.dump'
+    run('docker','exec',source,'pg_dump','-U','postgres','-Fc','-f',dump,'auth_test')
+    run('docker','cp',source+':'+dump,work/'seed.dump')
+    run('docker','cp',work/'seed.dump',cid+':'+dump)
+    run('docker','exec',cid,'pg_restore','-U','postgres','-d','auth_test','-e',dump)
+    clock = work/'mobile-clock'
+    shutil.copyfile(work/'clock',clock)
+    clock.chmod(0o400)
+    service('mobile-api','node','dist/tests/test/server.js',cwd=BACKEND,
+            settings=dict(env,DATABASE_URL=url,TEST_BOOKING_CLOCK=str(clock),
+                          LINK_HMAC_KEY=secrets.token_hex(32),PORT='18081',
+                          FIREBASE_PROJECT_ID=PROJECT,FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'))
+    wait('Mobile readiness',lambda: request(API.replace('18080','18081')+'/health/ready')['status']=='ready')
+    print('PASS independent mobile PostgreSQL and fixed clock')
+
+
 def stack():
-    for port in (9099, 4400, 4500, 18080):
+    for port in (9099, 4400, 4500, 18080, 18081):
         with socket.socket() as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(('127.0.0.1', port))
@@ -294,16 +331,8 @@ def stack():
     with tracker.timed('fixtures',group='auth-emulator'):
         wait('Firebase Auth', lambda: request(AUTH+'/emulator/v1/projects/'+PROJECT+'/config') is not None)
     print('PASS Auth Emulator ready')
-    env['POSTGRES_PASSWORD'] = secrets.token_hex(24)
-    run('docker', 'run', '--rm', '-d', '--cidfile', work/'cid', '-e', 'POSTGRES_PASSWORD',
-        '-e', 'POSTGRES_DB=auth_test', '-p', '127.0.0.1::5432', 'postgres:17-alpine')
-    cid = (work/'cid').read_text().strip()
-    port = run('docker', 'port', cid, '5432/tcp').split(':')[-1]
-    check(port.isdigit(), 'Missing isolated database port')
-    url = 'postgresql://postgres:'+env.pop('POSTGRES_PASSWORD')+'@127.0.0.1:'+port+'/auth_test'
+    cid, url = database('cid')
     env.update(DATABASE_URL=url, MIGRATION_DATABASE_URL=url, TEST_DATABASE_URL=url)
-    wait('PostgreSQL', lambda: 'healthy' == run('docker', 'exec', cid, 'sh', '-c',
-         'pg_isready -h 127.0.0.1 -U postgres >/dev/null && echo healthy || echo waiting'))
     checkpoint()
     run('npm', 'run', 'db:deploy', cwd=BACKEND)
     checkpoint()
@@ -332,6 +361,7 @@ def stack():
     isolated_booking_url = env['TEST_DATABASE_URL']
     for key in ['DATABASE_URL','MIGRATION_DATABASE_URL','TEST_DATABASE_URL']:
         del env[key]
+    mobile_snapshot()
 
 
 @tracker.timed('cleanup')
@@ -344,8 +374,10 @@ def cleanup():
             except sp.TimeoutExpired:
                 os.killpg(child.pid, signal.SIGKILL)
                 child.wait(5)
-    if (work/'cid').exists():
-        cid = (work/'cid').read_text().strip()
+    for file in (work/'mobile-cid', work/'cid'):
+        if not file.exists():
+            continue
+        cid = file.read_text().strip()
         if re.fullmatch('[0-9a-f]{64}', cid):
             run('docker', 'stop', '-t', '5', cid, timeout=20)
 
@@ -411,7 +443,7 @@ def build(app, key):
     check(tools, 'Missing Android SDK build tools')
 
     run('flutter', 'build', 'apk', '--debug', '--no-pub', '-t', 'integration_test/'+target,
-        DEFINE, cwd=app, timeout=480)
+        DEFINE if key == "booking" else DEFINE.replace("18080","18081"), cwd=app, timeout=480)
     apk = app/'build/app/outputs/flutter-apk/app-debug.apk'
     manifest = run(str(tools[-1]), 'dump', 'badging', apk)
     check(manifest.startswith("package: name='" + PACKAGE + "'"), 'Unsafe APK identity')
@@ -421,6 +453,11 @@ def build(app, key):
 
 
 def scenario(adb, key, markers, timeout):
+    # install -r retains Firebase state. Reset only our verified test package,
+    # once per group so the second auth launch still exercises persistence.
+    check(adb('shell', 'pm', 'clear', PACKAGE).strip() == 'Success',
+          'Automated session reset failed')
+
     @tracker.timed('runtime', group=key, device=adb('get-serialno'))
     def phase(marker):
         adb('shell', 'am', 'force-stop', PACKAGE)
@@ -434,7 +471,7 @@ def scenario(adb, key, markers, timeout):
             nonlocal captured, history_seen, billing_seen, payments_seen, reports_seen
 
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
-            if marker=='PI_BOOKING_OK' and 'PI_REPORTS_OK' in lines and not reports_seen:
+            if marker=='PI_NO_GRANT_OK' and 'PI_REPORTS_OK' in lines and not reports_seen:
                 reports_seen=True
                 print('PASS Android PI_REPORTS_OK')
             if marker=='PI_BOOKING_OK' and 'PI_PAYMENTS_OK' in lines and not payments_seen:
@@ -466,8 +503,9 @@ def scenario(adb, key, markers, timeout):
             return marker in lines and 'All tests passed!' in lines
 
         wait('Android '+marker, finished, timeout or {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 900}.get(marker, 150))
-        if marker=='PI_BOOKING_OK':
+        if marker=='PI_NO_GRANT_OK':
             check(reports_seen,'Missing Android report verification')
+        if marker=='PI_BOOKING_OK':
             check(payments_seen,'Missing Android payment verification')
             check(billing_seen,'Missing Android billing verification')
             check(history_seen,'Missing Android history verification')
@@ -611,7 +649,12 @@ def release_flutter():
 
 def runtime_logs():
     check(all(p.poll() is None for p in services), 'Test service exited early')
-    log = (work/'api').read_text()
+    log = (work/'api').read_text() + (work/'mobile-api').read_text()
+    check((work/'mobile-clock').read_text().endswith('T06:00:00+07:00'), 'Mobile clock drift')
+    cid = (work/'mobile-cid').read_text().strip()
+    check(run('docker','exec',cid,'psql','-U','postgres','-d','auth_test','-Atc',
+              "SELECT count(*) FROM services WHERE name='Mobile Booking'") == '0',
+          'Booking fixtures leaked into mobile database')
     check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic plan|Synthetic rationale|Synthetic procedure|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
           'Backend runtime error')
     print('PASS runtime logs')

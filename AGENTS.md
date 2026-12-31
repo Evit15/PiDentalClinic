@@ -120,3 +120,11 @@ For v0.16 onward reuse [approved P01–P36](docs/BUSINESS_RULES.md#d-07--payment
 At the first command initialize or resume the same release via [tracking instructions](docs/TESTING.md#release-execution). Preserve the original UTC start, host, Git revision and pseudonymous session. Track every meaningful phase, command, test attempt, fix, retry, wait, migration, review, commit and cleanup. Use the existing usage checkpoints. At handoff close measured spans, interrupt and regenerate the report. Record unfinished work and exact next action. Never reconstruct missing time or store arguments, raw logs, identities, secrets or patient data. Preserve failures. Include the generated Markdown report with each release and present the chronological timing summary to the owner. No further confirmation required.
 
 For v0.17.0 and later read and reuse [R01–R40 and reporting D-06/D-09](docs/BUSINESS_RULES.md#approved-reporting-policies--v0170), [access](docs/PERMISSIONS.md#reporting-access) and the [metric dictionary](docs/REPORT_METRICS.md) without reconfirmation.
+
+## Permanent two-stage finalization and Android registration
+
+From v0.17.1 follow [release execution](docs/TESTING.md#release-execution) automatically. Commit the verified implementation and sanitized execution report first, then commit the sanitized final Markdown separately after cleanup. Never commit journals or operational state. No repeated approval. Follow [workflow registration](docs/TESTING.md#workflow-registration) for every Android scenario. Preserve independent fixtures and complete end-to-end coverage.
+
+## Canonical owner report
+
+Every PiDental release must preserve its complete substantive final console completion summary in the committed canonical file .release-tracking/vX.Y.Z-final.md. This is mandatory release documentation. Follow [the A–Q contract](docs/RELEASE_REPORTING.md) and [tracker workflow](docs/TESTING.md#release-execution) automatically. Maintain the separate technical report. Generate and validate the self-contained Vietnamese report from existing evidence after Stage A and cleanup. Commit only the reviewed Markdown in Stage B. Present the same substantive content in chat, adding only unavailable post-commit metadata. Never amend to include a report's own hash.

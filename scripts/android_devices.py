@@ -147,7 +147,8 @@ def ready(adb, name, timeout, child=None, cached=False):
                     and adb('shell','getprop','ro.product.cpu.abi') == ABI
                     and adb('shell','pm','path','com.google.android.gms').startswith('package:')))
                     and adb('shell','pm','path','android').startswith('package:')):
-                for port, path in [(18080,'/api/v1/health/ready'), (9099,'/emulator/v1/projects/demo-pidental-test/config')]:
+                for port, path in [(18080,'/api/v1/health/ready'), (18081,'/api/v1/health/ready'),
+                                   (9099,'/emulator/v1/projects/demo-pidental-test/config')]:
                     response = adb('shell', f"(printf 'GET {path} HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n'; sleep 1) | nc -w 4 10.0.2.2 {port}")
                     if ' 200 ' not in response.splitlines()[0]:
                         raise RuntimeError('network')

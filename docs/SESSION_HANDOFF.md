@@ -1,7 +1,7 @@
 # PiDental session handoff
 
-v0.17.0 verified locally. See [acceptance](../PROGRESS.md#v0170-daily-report-and-release-tracking), [matrix](releases/v0.17-compliance.md), [execution](releases/v0.17.0-execution-report.md) and local .release-tracking/v0.17.0-final.md. Confirm HEAD and status. Gate 9104bc47 passed. Stop at v0.17.0 and await explicit scope. No push or deployment.
+v0.17.1 technical acceptance passed. [Progress](../PROGRESS.md), [inventory](INFRASTRUCTURE.md), [technical evidence](releases/v0.17.1-execution-report.md) and [canonical report](../.release-tracking/v0.17.1-final.md). Original start 2026-12-31 06:15:17.512919 UTC. Historical a15da08 and 19eae5b retained. No repeated tests or benchmark needed.
 
-Both [inventory](INFRASTRUCTURE.md) connections matched. No persistent migration, recovery not independently verified. Never repeat payments. API 53318 on 8081 and debug app PID 15010 on emulator-5554 left for verification. Port 8080 untouched, previous listener no longer observed. Both existing emulators preserved. Automated stack and owned resources cleaned up.
+Android 8/8 in 725.498 seconds on existing 5554 and 5556, no fallback. Test stack removed, development API absent at preflight. Both Neon targets matched, recovery not independently verified. No persistent migration authorized or applied.
 
-Post-release documentation only · Android parallelism analysis appended to both reports. HEAD 96c14bd unchanged. Report, progress and this pointer unstaged. No further authorized release work.
+Every release must preserve the complete substantive console summary in committed .release-tracking/vX.Y.Z-final.md under the [A–Q contract](RELEASE_REPORTING.md). Check Git and journal first. If interrupted between stages, finish only missing cleanup, generation, validation and the canonical-only commit per [release execution](TESTING.md#release-execution). Once both commits exist, wait for explicit scope. No push, deployment or automatic v0.18.

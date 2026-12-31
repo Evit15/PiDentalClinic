@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### v0.17.1 — Android test isolation and parallel execution
+
+- Separated unlinked booking and report denials from the clinic journey.
+- Reset the automated app session between groups while preserving the authentication relaunch test.
+- Isolated Booking on its own API, clock and disposable database. Scheduled conflicting workflows in order and balanced independent groups by successful historical durations.
+- Validated APK and evidence ownership and both test APIs. Full Android time fell from 907.034 to 725.498 seconds with eight groups passing.
+- Made the Vietnamese A–Q owner report mandatory alongside the technical report and restored the historical v0.17.0 summary.
+
 ### v0.17.0 — Internal reports and release execution tracking
 
 - Added role-specific Vietnamese operational, patient, personal, financial, doctor and service views with bounded ICT dates, clinic auditing and current balances.

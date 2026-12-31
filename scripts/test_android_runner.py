@@ -145,9 +145,9 @@ class Lifecycle(unittest.TestCase):
             stop.assert_called_once_with(child)
 
     def test_light_health(self):
-        adb = Mock(side_effect=['1','package:android','HTTP/1.1 200 OK','HTTP/1.1 200 OK'])
+        adb = Mock(side_effect=['1','package:android','HTTP/1.1 200 OK','HTTP/1.1 200 OK','HTTP/1.1 200 OK'])
         dev.ready(adb,'managed',5,cached=True)
-        self.assertEqual(adb.call_count,4)
+        self.assertEqual(adb.call_count,5)
 
     def test_terminal_cleanup(self):
         for debug,error,expected in [(True,KeyboardInterrupt,1),(False,RuntimeError,1),(True,RuntimeError,0)]:
@@ -159,23 +159,88 @@ class Lifecycle(unittest.TestCase):
                 self.assertEqual(lease.return_value.finish.call_count,expected)
 
 
+class BookingCoverage(unittest.TestCase):
+    def test_auth_relaunch(self):
+        markers = runner.MANIFEST['auth_emulator'][2]
+        logs = iter(markers)
+
+        def shell(cmd, *args):
+            if cmd == 'logcat':
+                return next(logs) + ' All tests passed!'
+            return 'Success' if args[:2] == ('pm', 'clear') else '123'
+
+        adb = Mock(side_effect=shell)
+        with patch.object(api, 'wait', lambda label, poll, timeout: self.assertTrue(poll())):
+            api.scenario(adb, 'auth_emulator', markers, None)
+        resets = [call.args for call in adb.call_args_list if call.args[1:3] == ('pm', 'clear')]
+        self.assertEqual(resets, [('shell', 'pm', 'clear', api.PACKAGE)])
+        with self.assertRaisesRegex(RuntimeError, 'session reset failed'):
+            api.scenario(Mock(return_value='Failed'), 'auth_emulator', markers, None)
+
+    def test_required_markers(self):
+        groups = {
+            'booking': ['PI_HISTORY_OK', 'PI_BILLING_OK', 'PI_PAYMENTS_OK'],
+            'no_grant': ['PI_REPORTS_OK'],
+        }
+
+        def poll(label, predicate, timeout):
+            self.assertTrue(predicate())
+
+        with patch.object(api, 'wait', poll), patch.object(api, 'booking_setup') as setup, \
+                patch.object(api, 'booking_checks') as checks:
+            for key, required in groups.items():
+                markers = runner.MANIFEST[key][2]
+                for missing in [None, *required]:
+                    with self.subTest(group=key, missing=missing):
+                        lines = ' '.join(m for m in required + markers if m != missing)
+                        adb = Mock(side_effect=lambda cmd, *args:
+                                   lines + ' All tests passed!' if cmd == 'logcat'
+                                   else 'Success' if args[:2] == ('pm', 'clear') else '123')
+                        if missing:
+                            with self.assertRaisesRegex(RuntimeError, 'Missing Android'):
+                                api.scenario(adb, key, markers, None)
+                        else:
+                            api.scenario(adb, key, markers, None)
+            self.assertEqual(setup.call_count, 1 + len(groups['booking']))
+            checks.assert_called_once_with()
+
+
 class Planning(unittest.TestCase):
     def test_coverage(self):
         runner.validate()
         for count in (1,2):
             waves = runner.plan(runner.MANIFEST,count)
-            self.assertEqual([k for wave in waves for lane in wave for k in lane],list(runner.MANIFEST))
-            self.assertEqual(waves[-1],[['booking']])
-            self.assertEqual([w for w in waves if len(w)>1],
-                             [[['services'],['schedule']]] if count==2 else [])
-        self.assertEqual(runner.plan(runner.SAFE,2,{'schedule':100}),[[['schedule'],['services']]])
+            self.assertCountEqual([k for wave in waves for lane in wave for k in lane],runner.MANIFEST)
+            self.assertEqual(len(waves[0]),count)
+            mobile = next(l for l in waves[0] if 'auth_emulator' in l)
+            self.assertEqual([k for k in mobile if k not in ('backend','booking')],
+                             [k for k in runner.MANIFEST if k not in ('backend','booking')])
+            if count == 2:
+                self.assertNotIn('booking',mobile)
+        self.assertEqual(runner.plan(['services','schedule'],2,{'schedule':100}),[[['schedule'],['services']]])
+        self.assertEqual(runner.plan(['patient','access'],2),[[['patient','access']]])
+        self.assertEqual(runner.plan(['services','schedule','backend'],2,{'schedule':100}),
+                         [[['schedule'],['services','backend']]])
+        with patch.dict(runner.MANIFEST,{'new':()}):
+            self.assertEqual(runner.plan(['new','booking'],2),[[['booking','new']]])
+
+    def test_history(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner,'ROOT',Path(tmp)):
+            folder = Path(tmp)/'batch'
+            folder.mkdir()
+            row = dict(status='passed',apk='a'*64,serial='emulator-1',finished='now',seconds=81)
+            data = dict(status='passed',cleanup='passed',actual=2,failures=[],
+                        tests={'services':row,'booking':dict(row,seconds=-3)})
+            for status,expected in [('passed',{'services':81}),('failed',{})]:
+                (folder/'result.json').write_text(json.dumps(dict(data,status=status)))
+                self.assertEqual(runner.history(),expected)
 
     def test_missing(self):
         with patch.dict(runner.MANIFEST,{'unknown':()}), self.assertRaises(RuntimeError):
             runner.validate()
 
     def test_resume(self):
-        row = dict(status='passed',apk='a'*64,serial='emulator-1',finished='now')
+        row = dict(status='passed',owner='services',apk='a'*64,serial='emulator-1',finished='now')
         d = dict(source='a',status='interrupted',cleanup='passed',selected=['services','schedule'],
                  tests={'services':row})
         self.assertFalse(runner.complete(d))
@@ -189,6 +254,11 @@ class Planning(unittest.TestCase):
         d['tests']['schedule'] = dict(row,apk='')
         self.assertFalse(runner.complete(d))
         d['tests']['schedule'] = row
+        with self.assertRaises(RuntimeError):
+            runner.resume(d,'a',d['selected'])
+        d['tests']['schedule'] = dict(row,owner='schedule')
+        self.assertFalse(runner.complete(d))
+        d['tests']['schedule'] = dict(row,owner='schedule',apk='c'*64)
         self.assertTrue(runner.complete(d))
 
     def test_cli_failure(self):
@@ -202,7 +272,7 @@ class Planning(unittest.TestCase):
             args = Mock(groups=['services','schedule'],resume=None)
             evidence = runner.Evidence(args,'abc',dev.DEFAULTS)
             evidence.data.update(status='interrupted',cleanup='passed')
-            row = dict(status='passed',apk='b'*64,serial='emulator-1',finished='now')
+            row = dict(status='passed',owner='services',apk='b'*64,serial='emulator-1',finished='now')
             evidence.record('services',row)
             args.resume = evidence.data['id']
             with self.assertRaises(FileNotFoundError):
@@ -217,7 +287,7 @@ class Planning(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp, patch.object(runner,'ROOT',Path(tmp)), \
                  patch.object(dev,'Pool') as pool, patch.object(dev,'sample',return_value={}), \
                  patch.object(dev,'pressure',return_value=None),patch.dict('os.environ',TARGET_EMULATORS='2'):
-                args = Mock(release=False,groups=list(runner.SAFE),resume=None,timeout=None)
+                args = Mock(release=False,groups=["services","schedule"],resume=None,timeout=None)
                 evidence = runner.Evidence(args,'source',dev.config())
                 evidence.data['inventory'] = dict(resources={})
                 pool.return_value.acquire.return_value = ['emulator-1','emulator-2']
@@ -225,7 +295,7 @@ class Planning(unittest.TestCase):
                 from contextlib import nullcontext
                 fake.installed.side_effect = lambda s:nullcontext(Mock(return_value='Success'))
                 def build(app,k):
-                    path = Path(tmp)/k
+                    path = Path(tmp)/(k+'.apk')
                     path.write_text(k)
                     return path
                 fake.build.side_effect = build
@@ -239,7 +309,7 @@ class Planning(unittest.TestCase):
                 self.assertNotIn('secret',data)
                 self.assertEqual(runner.complete(json.loads(data)),not fail)
                 self.assertEqual(len(set(r['serial'] for r in evidence.data['tests'].values())),2)
-                for key in runner.SAFE:
+                for key in args.groups:
                     self.assertTrue((evidence.path/(key+'.json')).exists())
                 pool.return_value.close.assert_called_once()
 

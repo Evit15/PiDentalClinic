@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import release_tracker as tr
 import release_report as report
+import owner_report as owner
 
 
 class Journal(unittest.TestCase):
@@ -54,6 +55,31 @@ class Journal(unittest.TestCase):
         self.assertIn('overlap 0h 00m 02.000s',report.concurrency(tasks))
         self.assertEqual(report.ledger([dict(begin=0,end=10,category='user')]+tasks)['user'],3)
         self.assertEqual(report.ledger(tasks)['runtime'],7)
+
+    def test_owner_report(self):
+        tr.finish(tr.start('verification',group=None),'FAIL')
+        tr.record('interrupt',reason='usage')
+        tr.record('resume')
+        tr.finish(tr.start('verification',reason='fix'),'PASS')
+        tr.finish(tr.start('commit'),'PASS')
+        tr.record('complete',status='PASS',migration='none')
+        rows = self.rows()
+        notes = '# v1.2.3\n'+''.join(f'## {k}. Test\nEvidence\n' for k in owner.LETTERS)
+        text = owner.render(rows,notes,'2026-12-31')
+        owner.validate(rows,text)
+        for invalid in [text.replace('## Q.', '## X.'),text.replace('|FAIL|','|PASS|'),
+                        text.replace('interrupt|','missing|'),text+' /Users/example',
+                        text.replace(rows[-1]['commit'],'invalid'),text.replace('attempt=1','attempt=2')]:
+            with self.assertRaises(ValueError):
+                owner.validate(rows,invalid)
+
+    def test_owner_overlap(self):
+        attempt = dict(category='android-tests',session='x',begin=0,end=10,
+                       duration=10,devices=['a','b'],attempt=1)
+        events = [dict(category='runtime',session='x',begin=a,end=b,device=d,group=d)
+                  for a,b,d in [(1,6,'a'),(2,4,'a'),(4,8,'b')]]
+        row, = owner.android([attempt]+events)
+        self.assertEqual((row['union'],row['overlap'],row['busy']['a']),(7,2,5))
 
     def test_clock(self):
         tr.finish(tr.start('backend'),'PASS')

@@ -37,12 +37,12 @@ The runner installs the locked Firebase CLI and backend packages in a private te
 | Environment | Android and Auth | NestJS and PostgreSQL |
 | --- | --- | --- |
 | Development | Normal package, real Google sign-in in development Firebase | Host 8080 and development Neon |
-| Automated | Debug package ending in .automated, demo-pidental-test, 10.0.2.2 port 9099 | Host 18080, disposable PostgreSQL 17 database auth_test |
+| Automated | Debug package ending in .automated, demo-pidental-test, 10.0.2.2 port 9099 | Hosts 18080 and 18081, separate disposable PostgreSQL 17 instances named auth_test |
 | Production | Real Firebase, HTTPS API | Production Admin SDK credentials and isolated production database |
 
 ## How isolation works
 
-- The CLI reads firebase.json in a temporary workspace. Reserve loopback ports 9099, 4400, 4500 and 18080. Startup fails on a conflict. Test services listen locally. Use a trusted emulator because emulator authentication tokens are unsigned.
+- The CLI reads firebase.json in a temporary workspace. Reserve loopback ports 9099, 4400, 4500, 18080 and 18081. Startup fails on a conflict. Test services listen locally. Use a trusted emulator because emulator authentication tokens are unsigned.
 - The runner creates a fresh Docker container with a random password and a loopback port. Only this instance receives migrations and synthetic writes. Database settings are removed before Flutter runs.
 - The test-only Nest entry point in backend/test/server.ts requires NODE_ENV=test, FIREBASE_PROJECT_ID=demo-pidental-test, FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 and the local auth_test database. It is excluded from the production build. The normal server refuses emulator configuration. Never add these settings to a development or production .env.
 - The runner signs in through the emulator's Google provider using synthetic claims. Each stable subject maps to an address under example.test. Initial sign-in grants nothing. Explicit test-only setup follows, with no patient records. Repeating sign-in within a run reuses the same profile. UUIDs are fresh on each isolated run.
@@ -138,13 +138,13 @@ TARGET_EMULATORS=2 ./scripts/run_android_tests.sh --groups services schedule
 ./scripts/run_android_tests.sh --resume RUN_ID
 ```
 
-A focused run reports selected-only. Use the same group list for resume. Never run concurrent stacks on this host. The benchmark runs the same two independent groups on fresh local stacks with the same locks and shared tool caches. It refuses to calculate speedup after fallback or source mismatch.
+A focused run reports selected-only. Use the same group list for resume. Never run concurrent stacks on this host. The optional benchmark runs the same reviewed SAFE selection serially and then with two requested workers on fresh local stacks with the same locks and shared tool caches. It refuses to calculate speedup after fallback or source mismatch.
 
 ### Devices and resources
 
 The supported profile is Apple Silicon macOS with Hypervisor.Framework. The wrapper resolves ANDROID_HOME, ANDROID_SDK_ROOT, android/local.properties then the conventional macOS location. Install command-line tools, emulator, platform and build tools. The runner prefers installed API 35 Google Play or Google APIs ARM64 images. If missing, sdkmanager requests only that Play image under existing licenses. A license failure requires SDK setup. The runner never accepts licenses.
 
-ADB discovery ignores physical devices. Offline or unauthorized emulators inhibit launches to avoid collisions. Devices must pass boot, package manager, Play services and on-device HTTP checks. The isolated APK uses 10.0.2.2 directly for both ports so no reverse rules are needed. All installs, launches, logs, captures and removals target an explicit serial. The development installation must stay unchanged. A preinstalled automated package blocks installation.
+ADB discovery ignores physical devices. Offline or unauthorized emulators inhibit launches to avoid collisions. Devices must pass boot, package manager, Play services and on-device HTTP checks. The isolated APK uses 10.0.2.2 directly for all three ports so no reverse rules are needed. All installs, launches, logs, captures and removals target an explicit serial. The development installation must stay unchanged. A preinstalled automated package blocks installation.
 
 Running compatible emulators take priority over stopped definitions. Managed AVDs use PiDental_API35_N and the Pixel 6 profile. Other stopped definitions launch read-only. The runner checks an available console and ADB port pair, disables snapshots and audio and runs additional devices headless by default. It keeps runner-owned emulators for the active release, preserves definitions and leaves user-started emulators running.
 
@@ -161,29 +161,34 @@ Environment defaults live in scripts/android_devices.py. Boolean overrides use t
 
 Before adding a worker and before dispatch, inspect pressure level, memory free percentage, paging growth, CPU and disk. Sample process RSS during Android work. A warning with stable paging and sufficient headroom allows evaluation. Critical pressure, low memory, heavy paging, low disk or saturation suppress new parallel work. Finish bounded in-flight work. No automatic retry of test failures.
 
-The preferred target is two. With no explicit override the [M3 Pro measurement](releases/v0.15.1.md) limits effective concurrency to one. TARGET_EMULATORS=2 requests parallel evaluation subject to resource checks. After a transient spike the runner waits up to 30 seconds for two stable five-second windows. It uses prior healthy timings to schedule longer groups first.
+The default target is two subject to resource and dependency checks. TARGET_EMULATORS=1 requests serial execution. After a transient spike the runner waits up to 30 seconds for two stable five-second windows. It uses prior healthy timings to schedule longer groups first.
 
 ### Release lifecycle
 
 Keep the default KEEP_EMULATORS=true across focused batches, benchmarks and debugging. Use --debug-batch when investigating a recoverable failure and planning another batch. Failures still return nonzero. A new stack, APK workspace, device package cleanup and fixture isolation apply to every batch. Only the emulator process survives.
 
-The local ownership record in .test-logs/android/owned.json stores the serial, AVD, process ID and start time. A process lock prevents overlapping runs. Reuse checks process identity, console ownership, AVD, boot, package manager and both HTTP endpoints. A cached readiness check avoids a second boot wait on healthy devices. Never infer ownership from the AVD name alone.
+The local ownership record in .test-logs/android/owned.json stores the serial, AVD, process ID and start time. A process lock prevents overlapping runs. Reuse checks process identity, console ownership, AVD, boot, package manager and all three HTTP endpoints. A cached readiness check avoids a second boot wait on healthy devices. Never infer ownership from the AVD name alone.
 
 The full gate closes owned devices at completion. Cancellation, terminal failure and usage stop also trigger cleanup. To end an active release between batches, including cancellation or safe-stop, run `./scripts/run_android_tests.sh --finish-release`. Stale PID or port evidence never authorizes a kill. A forced host shutdown or SIGKILL cannot run signal handlers. Inspect surviving resources before recovery. Set VERIFY_ANDROID_LIFECYCLE=true for an optional post-suite smoke check of persisted ownership and readiness without reinstalling APKs.
 
 ### Dependency barriers
 
-The manifest in scripts/android_runner.py lists seven indivisible groups. Registration is checked against integration_test. New entries are serial unless explicitly reviewed and included in SAFE.
+The manifest in scripts/android_runner.py lists eight groups. Each group clears the verified automated package once after install. The auth relaunch keeps the first launch’s state. Registration is checked against integration_test. New entries are serial unless explicitly reviewed and included in SAFE.
 
-| Order | Group | Fixture boundary |
-| --- | --- | --- |
-| 1 | backend | Both Nest probes |
-| 2 | auth_emulator | Persistent session across two launches, role grants and revocations |
-| 3–4 | patient, access | Ordered patient registration and family grant changes |
-| 5 | services, schedule | Independent catalog and calendar records, separate audit streams |
-| 6 | booking | Dedicated owner, isolated clock, appointment rollback, clinical records, procedures, plans, history and billing |
+| Group | Prerequisites and ownership |
+| --- | --- |
+| backend | Read both mobile Nest probes on the verified seed |
+| auth_emulator | Own role changes and retain the synthetic patient login across two launches |
+| patient | Stable roles, registration and patient audit |
+| access | Stable roles, ordered after registration when both run, family grants and link quota |
+| services | Stable roles, catalog and price changes |
+| schedule | Stable roles, doctor calendar and local timezone with restoration |
+| no_grant | Stable roles, receptionist lookup and unlinked synthetic account |
+| booking | Own the original seed, clock, owner, appointment rollback, clinical records, procedures, plans, history and billing |
 
-Only the two groups at order 5 may overlap. Each signs out locally before login. The Firebase identities have stable roles during this wave. Neither workflow edits membership, revokes provider sessions or resets fixtures. Device storage and timezone are separate. Restore the schedule device zone even on failure. Join both workers before changing the booking clock or running SQL upgrade checks. All setup runs once per disposable stack. No shared development data is used.
+After the REST and rollback gates, pg_dump and pg_restore copy the synthetic seed into a separate disposable container. Booking alone uses port 18080 and advances its private clock. All other groups use 18081, an independent HMAC key and a read-only 06:00 clock. Both APIs enforce the original loopback auth_test guard. Provider claims on 9099 are shared and stable. Local sessions, membership writes, quotas, grants, clinic data and audit records are isolated between stacks. No group deletes provider accounts or revokes provider tokens. Runtime checks cover both API logs, the second clock and absence of the Booking service in the copy.
+
+The planner joins conflicting read/write sets in manifest order, then assigns the longest estimated component to the least loaded device. Full runs serialize the role-dependent groups on one device while the other runs Booking. In focused runs services and schedule can overlap without a role writer. The backend probe is independent. A successful non-reused group duration includes digest, install, setup and scenario time. Use the latest valid observation or manifest estimate. An unreviewed entry forces serial execution. The release requires a fresh pass for every registered group.
 
 Build each Dart entrypoint once in a private workspace with serial Gradle invocations. Retain distinct APKs through installation, verify application ID with aapt and recheck SHA-256 before use. There is no cross-run APK cache. The normal debug build remains a release check. APKs, screenshots, synthetic service logs and database are temporary.
 
@@ -197,14 +202,23 @@ The full suite invokes backend/verification/payments.mjs after the API build. It
 
 ## Release execution
 
-From the repository root use `python3 -B scripts/release_tracker.py` with the following arguments. The ignored .release-tracking directory holds one locked, append-only UTC JSONL per release and a local active pointer. Preserve this directory on resume. Only the sanitized report goes into Git.
+From the repository root use `python3 -B scripts/release_tracker.py` with the following arguments. The .release-tracking directory holds one locked, append-only UTC JSONL per release and a local active pointer. Preserve this directory on resume. Only reviewed versioned final Markdown is eligible for Git in that directory.
 
 - Use `init vX.Y.Z` once, or `resume` on a new session, before preflight. Both invoke the usage checker. Use `checkpoint` or the normal checker at mandatory boundaries.
 - Use `start repository` and `finish ID` with the returned ID. Choose from CATEGORIES in the script. Separate analysis, decisions, database design/schema/migration, backend and Flutter implementation, investigation, fixes, verification, documentation and review. Close work before starting approval, user or external waits. Finish unsuccessful phases with `--status FAIL` or INTERRUPTED.
 - Use `run backend-tests --scope targeted --reason fix -- COMMAND ...` for focused commands. Use the proper category for each command including builds, migration, post-migration and commit. The wrapper streams output and retains numeric summaries only. Use `RELEASE_REASON=fix` (or retry, environment, regression, resume) on reruns. Test-all and the adaptive runner instrument their own steps. A resumed pass reuses evidence, not an APK. Runtime overlap counts distinct devices during actual scenario launches. Global stack setup and teardown appear separately from Android dispatch and pool cleanup.
 - At limits record the unfinished step in progress and handoff, close measurable phases and use `interrupt --reason usage` (otherwise session). Each event is flushed immediately. Resume invalidates unmatched starts without crediting the gap. Never retry a migration without inspecting actual state.
-- Use `report` at handoffs and before commit. Review and stage docs/releases/vX.Y.Z-execution-report.md. After the verified release commit and cleanup, use `complete --migration none` (or verified) then `report`. The completion snapshot reflects HEAD and tree before the report refresh. The complete journal renders to ignored .release-tracking/vX.Y.Z-final.md, leaving the committed snapshot untouched. Never amend a commit to include its own hash. Present calendar, coding, debugging, waits, gaps, chronological steps, attempts, concurrency and fallback evidence.
+- Stage A. Use `report` for checkpoints and after all acceptance gates pass. Inspect docs/releases/vX.Y.Z-execution-report.md, progress, changelog and the staged implementation. Scan for credentials, personal data and unnecessary host details. Verify ignore rules with git check-ignore --no-index. Time the local release commit via `run commit -- git commit ...` and record HEAD and completion UTC.
+- Stage B. Time owned resource cleanup via `run cleanup -- ./scripts/run_android_tests.sh --finish-release`. Use `complete --migration none` or verified as applicable and then `report`. Review .release-tracking/vX.Y.Z-final.md for sanitization, implementation hash, timing, cleanup and limitations. Stage that file alone by exact path. Review cached diff and usage before the separate local docs(release) commit. Confirm both report paths tracked, status clean and raw journals, lock, pointer, logs and temporary files ignored. Report Stage B hash, actual finalization duration and full observed elapsed time after commit. Never embed a report's own commit hash or amend for timing. This policy applies without further approval.
+
+### Workflow registration
+
+Register stable IDs, prerequisites, owned fixtures, accounts, clocks, shared reads, exclusive writes, estimated costs and concurrency eligibility before running new tests. Default unknown workflows to serial. Keep integrated assertions where real transitions matter. Prefer independent scenarios over extending booking. Preserve security, integrity and end-to-end checks. Use only successful comparable measurements for scheduling. Routine safe registration needs no owner approval.
 
 ### v0.17 report verification
 
-The regular gate runs backend/test/report.spec.ts and backend/verification/payments.mjs, which invokes reports.mjs only in its disposable PostgreSQL instance. B splits 300,000 into 200,000 and 100,000 allocations before fully reversing the latter, as required by the ledger. C reverses an entire erroneous 300,000 posting. D and E check current balances on historical dates. G checks the day-one work cutoff, day-two issue and day-three receipt independently, then the cancellation and replacement. scripts/report_checks.py verifies real HTTP projections after the billing fixtures. Run the ordered booking group through the adaptive runner for clinical, invoice, compensation, dashboard and denied-role Android scenarios. It must emit PI_REPORTS_OK. The catalog and scheduling groups alone have independent fixtures.
+The regular gate runs backend/test/report.spec.ts and backend/verification/payments.mjs, which invokes reports.mjs only in its disposable PostgreSQL instance. B splits 300,000 into 200,000 and 100,000 allocations before fully reversing the latter, as required by the ledger. C reverses an entire erroneous 300,000 posting. D and E check current balances on historical dates. G checks the day-one work cutoff, day-two issue and day-three receipt independently, then the cancellation and replacement. scripts/report_checks.py verifies real HTTP projections after the billing fixtures. Run the ordered booking group through the adaptive runner for clinical, invoice, compensation, dashboard and denied-role Android scenarios. Also run no_grant for the unlinked role. It must emit PI_REPORTS_OK and PI_NO_GRANT_OK. See the [coverage map](releases/v0.17.1-coverage.md).
+
+### Canonical release summary
+
+Every PiDental release must preserve its complete substantive final console completion summary in the committed canonical file .release-tracking/vX.Y.Z-final.md. Apply [the permanent A–Q contract](RELEASE_REPORTING.md) before both stages. Keep the detailed pre-commit technical report. Use reviewed owner notes and the same tracker events, validate the resulting report, then present its content with post-commit metadata. No new tracker or test replay for documentation.

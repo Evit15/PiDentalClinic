@@ -27,6 +27,7 @@ The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 2
 | [v0.15 Billing](releases/v0.15.md) | 15 | BILL-01 BILL-03 SVC-02 |
 | [v0.16 Payments and Outstanding Balances](releases/v0.16.md) | 15 | BILL-02 BILL-03 |
 | [v0.17 Daily Report](releases/v0.17.md) | 10 | RPT-01 RPT-02 |
+| [v0.17.1 Android test isolation and parallel execution](releases/v0.17.1.md) | — | Engineering infrastructure |
 | [v0.18 Share Zalo](releases/v0.18.md) | 5 | RPT-03 |
 | [v0.19 Notification](releases/v0.19.md) | 20 | NTF-01 NTF-02 NTF-03 |
 | [v0.20 Security and QA](releases/v0.20.md) | 20 | SEC-01 SEC-02 SEC-03 SEC-04 SEC-05 |

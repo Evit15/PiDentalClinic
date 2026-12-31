@@ -37,9 +37,14 @@ class BookingApi extends ProfileApi {
   }
 }
 
-void main() {
+void main() => bookingWorkflow(noGrant: false);
+
+void bookingWorkflow({required bool noGrant}) {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('Isolated booking workflows', (t) async {
+  final title = noGrant
+      ? 'Unlinked booking and report denial'
+      : 'Clinic journey';
+  testWidgets(title, (t) async {
     tz.initializeTimeZones();
     final auth = await connectTestAuth();
     await auth.signOut();
@@ -96,6 +101,37 @@ void main() {
     Future<Map> get(String path) async =>
         await repo.request('GET', path) as Map;
     const me = 'me/appointments';
+    Future<void> denyReports(String reports) async {
+      expect(find.text('Báo cáo nội bộ'), findsNothing);
+      GoRouter.of(t.element(find.text('Đăng xuất'))).go('/reports');
+      await wait(find.text('Bạn không có quyền truy cập.'));
+      await press('Về trang chủ');
+      await expectLater(
+        get('${reports}operations'),
+        throwsA(AuthFailure.forbidden),
+      );
+    }
+
+    if (noGrant) {
+      // Resolve the real fixture clinic before switching to the unlinked user.
+      await signIn('receptionist');
+      final clinic =
+          (await repo.request('GET', 'clinics') as List).first['clinic']['id'];
+      final reports = 'clinics/$clinic/reports?view=';
+      final daily = 'clinics/$clinic/appointments/daily-schedule';
+      await signIn('booking-no-grant');
+      await denyReports(reports);
+      debugPrint('PI_REPORTS_OK');
+      await expectLater(get(daily), throwsA(AuthFailure.forbidden));
+      await press('Đặt lịch khám');
+      await wait(find.text('Liên kết hồ sơ bệnh nhân'));
+      await expectLater(get(me), throwsA(AuthFailure.forbidden));
+      await back();
+      await press('Đăng xuất');
+      debugPrint('PI_NO_GRANT_OK');
+      return;
+    }
+
     const parent = 'Booking Parent',
         child = 'Booking Child',
         guest = 'Booking Guest',
@@ -1140,27 +1176,8 @@ void main() {
     await signIn('booking-owner');
     await expectLater(get(finance), throwsA(AuthFailure.forbidden));
     expect(find.text('Hóa đơn nội bộ'), findsNothing);
-    Future<void> denyReports() async {
-      expect(find.text('Báo cáo nội bộ'), findsNothing);
-      GoRouter.of(t.element(find.text('Đăng xuất'))).go('/reports');
-      await wait(find.text('Bạn không có quyền truy cập.'));
-      await press('Về trang chủ');
-      await expectLater(
-        get('${reports}operations'),
-        throwsA(AuthFailure.forbidden),
-      );
-    }
-
-    await denyReports();
+    await denyReports(reports);
     debugPrint('PI_PAYMENTS_OK');
-    await signIn('booking-no-grant');
-    await denyReports();
-    debugPrint('PI_REPORTS_OK');
-    await expectLater(get(daily), throwsA(AuthFailure.forbidden));
-    await press('Đặt lịch khám');
-    await wait(find.text('Liên kết hồ sơ bệnh nhân'));
-    await expectLater(get(me), throwsA(AuthFailure.forbidden));
-    await back();
     await press('Đăng xuất');
     debugPrint('PI_BOOKING_OK');
   });

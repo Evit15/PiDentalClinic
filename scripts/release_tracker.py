@@ -199,7 +199,12 @@ def main(argv):
             target = ROOT / 'docs/releases' / (rows[0]['version']+'-execution-report.md')
             if rows[-1]['event']=='complete':
                 target=STORE / (rows[0]['version']+'-final.md')
-            target.write_text(render(rows))
+                from owner_report import generate
+                if target.exists():
+                    raise ValueError('Preserve the existing final report')
+                target.write_text(generate(rows))
+            else:
+                target.write_text(render(rows))
             print(target)
     elif action == 'complete':
         if not args.migration:
