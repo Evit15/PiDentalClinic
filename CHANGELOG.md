@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.20.3 — Web Billing & Payments
+
+- Added responsive internal invoices, item and invoice discounts, price controls, issuance, cancellation, replacement and audit.
+- Added patient balances, payments, deposits, allocation, refunds, reversals and same-request retry in the cashier workspace. Existing whole VND and role policies remain in force.
+
 ### v0.20.2 — Web Clinical & Treatment Management
 
 - Added doctor-only encounter drafts, FDI findings, allergy confirmation, procedures, signing, addenda and authorized history in the daily queue.

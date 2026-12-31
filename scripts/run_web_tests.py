@@ -18,7 +18,7 @@ MATRIX = {
     'tablet': [('webkit', '768x1024')],
 }
 STEPS = ('fixtures', 'authentication', 'responsive', 'patients', 'catalog',
-         'directory', 'family', 'scheduling', 'appointments', 'clinical', 'security', 'cleanup')
+         'directory', 'family', 'scheduling', 'appointments', 'clinical', 'billing', 'security', 'cleanup')
 
 
 def checkpoint():

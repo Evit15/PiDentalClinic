@@ -9345,6 +9345,506 @@
         ]
       }
     },
+    "/api/v1/staff/workspace/billing/list": {
+      "post": {
+        "operationId": "WebBilling_list_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSearch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/command": {
+      "post": {
+        "operationId": "WebBilling_command_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/detail": {
+      "post": {
+        "operationId": "WebBilling_detail_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/audit": {
+      "post": {
+        "operationId": "WebBilling_audit_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoicePage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/procedures": {
+      "post": {
+        "operationId": "WebBilling_procedures_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoicePage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/summary": {
+      "post": {
+        "operationId": "WebBilling_finance_summary_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancialQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/history": {
+      "post": {
+        "operationId": "WebBilling_finance_history_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancialQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/audit": {
+      "post": {
+        "operationId": "WebBilling_finance_audit_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancialQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/payment": {
+      "post": {
+        "operationId": "WebBilling_finance_payment_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/deposit": {
+      "post": {
+        "operationId": "WebBilling_finance_deposit_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/allocation": {
+      "post": {
+        "operationId": "WebBilling_finance_allocation_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/payment-refund": {
+      "post": {
+        "operationId": "WebBilling_finance_payment_refund_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/deposit-refund": {
+      "post": {
+        "operationId": "WebBilling_finance_deposit_refund_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/payment-reversal": {
+      "post": {
+        "operationId": "WebBilling_finance_payment_reversal_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/deposit-reversal": {
+      "post": {
+        "operationId": "WebBilling_finance_deposit_reversal_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/billing/{id}/finance/allocation-reversal": {
+      "post": {
+        "operationId": "WebBilling_finance_allocation_reversal_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Posting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebBilling"
+        ]
+      }
+    },
     "/api/v1/staff": {
       "post": {
         "operationId": "StaffController_execute_api/v1",
@@ -14764,6 +15264,60 @@
         "properties": {
           "page": {
             "type": "object"
+          }
+        }
+      },
+      "InvoiceSearch": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "search": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        }
+      },
+      "InvoicePage": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string"
+          }
+        }
+      },
+      "FinancialQuery": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string"
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
           }
         }
       },

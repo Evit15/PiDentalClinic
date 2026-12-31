@@ -437,3 +437,20 @@ form.shifts {
   color: white;
   text-decoration: underline;
 }
+.balance {
+  background: #e5f5ef;
+  color: #164e44;
+  padding: 0.8rem;
+  border-radius: 0.7rem;
+}
+.balance p {
+  margin: 0.2rem 0;
+}
+@media (max-width: 760px) {
+  .balance {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    font-size: 0.9rem;
+  }
+}

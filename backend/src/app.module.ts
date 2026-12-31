@@ -1,3 +1,4 @@
+import { WebBillingModule } from './modules/staff/billing.js';
 import { ClinicalWorkspaceModule } from './modules/staff/clinical.js';
 import { WebScheduleModule } from './modules/staff/schedule.js';
 import { WorkspaceModule } from './modules/staff/workspace.js';
@@ -46,6 +47,7 @@ export class AppModule {
         WorkspaceModule,
         WebScheduleModule,
         ClinicalWorkspaceModule,
+        WebBillingModule,
       ],
     };
   }

@@ -16,6 +16,7 @@ test("only active business grants contribute to workspace navigation", () => {
   assert.deepEqual(visibleSections(["RECEPTIONIST", "DOCTOR"]), [
     "schedule",
     "appointments",
+    "billing",
     "patients",
     "access",
     "services",
@@ -73,4 +74,25 @@ test("plan scope requires identical teeth and surfaces regardless of order", () 
   assert(compatible(a, [{ tooth: 16, surfaces: ["MESIAL", "DISTAL"] }]));
   assert(!compatible(a, [{ tooth: 16, surfaces: ["DISTAL"] }]));
   assert(!compatible(a, [{ ...a[0], tooth: 26 }]));
+});
+import { validateAmount, requiresReference, vnd } from "../src/finance.ts";
+test("whole VND remains exact across receipt and allocation boundaries", () => {
+  assert.equal(vnd("9007199254740993"), "9.007.199.254.740.993 ₫");
+  assert(validateAmount("9007199254740993", ["9007199254740993"]));
+  for (const s of [
+    "0",
+    "-1",
+    "1.5",
+    "03",
+    "1e5",
+    "9007199254740994",
+    "1000000000000000000",
+  ])
+    assert(!validateAmount(s, ["9007199254740993"]));
+  assert(!validateAmount("5", ["6", "4"]));
+  assert(
+    requiresReference("CARD") &&
+      requiresReference("BANK_TRANSFER") &&
+      !requiresReference("CASH"),
+  );
 });

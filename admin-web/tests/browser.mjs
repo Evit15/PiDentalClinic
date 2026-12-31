@@ -406,6 +406,70 @@ export async function checkBrowser({
     ).toBeVisible();
     await d.button("Đăng xuất");
     metric("clinical");
+    await a.button("Thu ngân");
+    await a.button("Chọn bệnh nhân");
+    await choosePatient();
+    const command = async (k) => {
+      await a.button(k);
+      await a.button("Xác nhận · " + k);
+    };
+    await command("Tạo hóa đơn");
+    await a.button("Thêm thủ thuật");
+    await a.page.locator("[name=procedureId]").selectOption({ index: 1 });
+    await a.button("Xác nhận · Thêm thủ thuật");
+    await expect(a.page.locator(".balance")).toContainText("150.000");
+    await a.button("Giảm giá");
+    await a.page.locator("[name=discountKind]").selectOption("BPS");
+    await a.fill("value", "1000");
+    await a.fill("reason", "Thử");
+    await a.button("Xác nhận · Giảm giá");
+    await expect(a.page.locator(".balance")).toContainText("135.000");
+    await command("Phát hành");
+    const pay = async (k, amount) => {
+      await a.button(k);
+      await a.fill("amount", amount);
+      if (k !== "Dùng tiền cọc")
+        await a.page.locator("[name=method]").selectOption("CASH");
+      await a.button("Xác nhận · " + k);
+    };
+    await a.page.route(
+      "**/finance/payment",
+      async (route) => {
+        const response = await route.fetch();
+        expect(response.status()).toBe(201);
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await pay("Thu tiền", "100000");
+    await a.button("Kiểm tra lại cùng mã yêu cầu");
+    await expect(a.page.locator(".balance")).toContainText(
+      "Còn phải thu 35.000",
+    );
+    await pay("Nhận cọc", "50000");
+    await a.button("Các khoản cọc");
+    await pay("Dùng tiền cọc", "35000");
+    await expect(a.page.locator(".balance")).toContainText("Đã thanh toán");
+    await expect(a.page.locator(".balance")).toContainText("15.000");
+    await a.button("Lịch sử thu chi");
+    await a.button("Đảo phân bổ");
+    await a.fill("reason", "Thử đảo");
+    await a.button("Xác nhận · Đảo phân bổ");
+    await expect(a.page.locator(".balance")).toContainText(
+      "Còn phải thu 35.000",
+    );
+    await a.button("Nhật ký tài chính");
+    await expect(
+      a.page.locator(".workspace article").filter({ hasText: "Thử đảo" }),
+    ).toHaveCount(1);
+    expect(
+      await a.page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await a.button("Nhật ký hóa đơn");
+    await expect(
+      a.page.locator(".workspace article").filter({ hasText: "Phát hành" }),
+    ).toHaveCount(1);
+    metric("billing");
     await a.button("Thêm nhân viên");
     await a.page.locator("select[name=role]").selectOption("ASSISTANT");
     await a.fill("name", "Nhân viên thử");

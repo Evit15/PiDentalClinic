@@ -60,7 +60,7 @@ export class Posting {
   reference?: string;
   @Optional() @optional() @Matches(/^[^\x00-\x1f]{1,240}$/) reason?: string;
 }
-class FinancialQuery extends Page {
+export class FinancialQuery extends Page {
   @Optional() @optional() @IsUUID() invoiceId?: string;
   @Optional() @optional() @IsIn(methods) method?: string;
   @Optional() @optional() @IsIn([...operations]) kind?: string;

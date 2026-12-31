@@ -1,6 +1,7 @@
 export const sections = {
   schedule: "Lịch bác sĩ",
   appointments: "Lịch hẹn",
+  billing: "Thu ngân",
   patients: "Bệnh nhân",
   access: "Liên kết hồ sơ",
   services: "Dịch vụ",
@@ -14,7 +15,7 @@ export function visibleSections(roles: string[]): Area[] {
   return (Object.keys(sections) as Area[]).filter((k) =>
     k === "members"
       ? roles.includes("ADMIN")
-      : k !== "access" ||
+      : (k !== "access" && k !== "billing") ||
         roles.some((r) => ["ADMIN", "RECEPTIONIST"].includes(r)),
   );
 }

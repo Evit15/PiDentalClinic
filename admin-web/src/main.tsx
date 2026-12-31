@@ -1,3 +1,4 @@
+import { Billing } from "./billing";
 import { Appointments } from "./appointments";
 import { SchedulePanel } from "./schedule";
 import { api } from "./api";
@@ -301,11 +302,13 @@ function App() {
     button("Thiết lập MFA", "enroll")
   );
   const Panel =
-    screen === "appointments"
-      ? Appointments
-      : screen === "schedule"
-        ? SchedulePanel
-        : Workspace;
+    screen === "billing"
+      ? Billing
+      : screen === "appointments"
+        ? Appointments
+        : screen === "schedule"
+          ? SchedulePanel
+          : Workspace;
   const active = user?.stage === "active";
   return (
     <>

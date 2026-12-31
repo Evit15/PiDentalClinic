@@ -253,6 +253,10 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
       )}
       {p && !cmd && (
         <>
+          <details>
+            <summary>Mã liên kết kế hoạch</summary>
+            <code>{p.id}</code>
+          </details>
           <p>
             {states[p.status]} · {p.progress.completedQuantity}/
             {p.progress.plannedQuantity} đơn vị

@@ -344,6 +344,18 @@ try {
         403,
       );
       await b('/appointments/audit', {}, 403);
+      await b('/billing/list', {}, 403);
+      const finance = '/billing/' + profile.id + '/finance/';
+      await b(finance + 'summary', {}, 403);
+      await b(
+        finance + 'deposit',
+        { amount: '1', method: 'CASH', requestId: uuid() },
+        403,
+      );
+      await a(finance + 'summary', { clinicId: uuid() }, 400);
+      await a(finance + 'summary', {}, 403, 'https://invalid.example');
+      assert.equal((await a(finance + 'summary', {}, 201)).deposit, '0');
+      await a('/billing/' + uuid() + '/detail', {}, 404);
       const schedule = await b(
         '/schedule/' + own.id + '/read',
         { date: '2035-01-01' },
