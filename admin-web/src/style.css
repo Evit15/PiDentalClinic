@@ -454,3 +454,41 @@ form.shifts {
     font-size: 0.9rem;
   }
 }
+.report dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.report dl > div {
+  padding: 0.65rem;
+  background: #f0f7f7;
+  border-radius: 0.6rem;
+  min-width: 0;
+}
+.report dl > div:has(dl) {
+  grid-column: 1/-1;
+}
+.report dd {
+  margin: 0.3rem 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.report dt {
+  font-weight: 400;
+}
+.report img {
+  max-width: 100%;
+}
+.report pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.report table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.report meter {
+  width: 100%;
+}

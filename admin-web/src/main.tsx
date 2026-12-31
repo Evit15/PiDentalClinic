@@ -1,3 +1,4 @@
+import { Dashboard } from "./dashboard";
 import { Billing } from "./billing";
 import { Appointments } from "./appointments";
 import { SchedulePanel } from "./schedule";
@@ -302,13 +303,15 @@ function App() {
     button("Thiết lập MFA", "enroll")
   );
   const Panel =
-    screen === "billing"
-      ? Billing
-      : screen === "appointments"
-        ? Appointments
-        : screen === "schedule"
-          ? SchedulePanel
-          : Workspace;
+    screen === "reports" || screen === "inbox"
+      ? Dashboard
+      : screen === "billing"
+        ? Billing
+        : screen === "appointments"
+          ? Appointments
+          : screen === "schedule"
+            ? SchedulePanel
+            : Workspace;
   const active = user?.stage === "active";
   return (
     <>
@@ -361,6 +364,7 @@ function App() {
             <Panel
               key={screen}
               area={screen as Area}
+              clinic={user.clinic}
               roles={user.businessRoles}
               dirtyChange={dirtyChange}
               savingChange={savingChange}

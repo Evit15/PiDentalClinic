@@ -18,7 +18,7 @@ MATRIX = {
     'tablet': [('webkit', '768x1024')],
 }
 STEPS = ('fixtures', 'authentication', 'responsive', 'patients', 'catalog',
-         'directory', 'family', 'scheduling', 'appointments', 'clinical', 'billing', 'security', 'cleanup')
+         'directory', 'family', 'scheduling', 'appointments', 'clinical', 'billing', 'dashboard', 'security', 'cleanup')
 
 
 def checkpoint():
@@ -84,7 +84,7 @@ def profile(workspace, device, engine, size, target, attempt):
                         ('Cannot connect to the Docker daemon', 'ECONNRESET while pulling'))
             failure = 'infrastructure' if infra else 'workflow'
             result.update(code=process.returncode,classification=failure)
-            line = re.search(r'browser\.mjs:(\d+):', output)
+            line = re.search(r'browser\.mjs:(\d{3,}):', output) or re.search(r'browser\.mjs:(\d+):', output)
             if line:
                 result['line'] = int(line[1])
             print(json.dumps(dict(group=group, **result)),flush=True)

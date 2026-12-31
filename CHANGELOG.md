@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.20.4 — Web Reports & Notifications
+
+- Added seven scoped reports, ICT trends and paged groups, aggregate text and PNG previews, Web Share and confirmed clipboard fallback.
+- Added home-clinic staff notifications with live audience checks and separate personal delivery state protection. No Web push or database migration.
+
 ### v0.20.3 — Web Billing & Payments
 
 - Added responsive internal invoices, item and invoice discounts, price controls, issuance, cancellation, replacement and audit.

@@ -345,6 +345,13 @@ try {
       );
       await b('/appointments/audit', {}, 403);
       await b('/billing/list', {}, 403);
+      await b('/reports', { view: 'management' }, 403);
+      await b('/reports', { view: 'personal' }, 201);
+      await a('/inbox/list', { clinicId: uuid() }, 400);
+      await a('/inbox/list', { before: uuid() }, 404);
+      await b('/inbox/' + uuid() + '/destination', {}, 404);
+      await b('/inbox/' + uuid() + '/read', {}, 404);
+      await a('/inbox/unread', {}, 201);
       const finance = '/billing/' + profile.id + '/finance/';
       await b(finance + 'summary', {}, 403);
       await b(
@@ -455,6 +462,54 @@ try {
       await b('link', { code: (await b('begin')).nonce, proof: admin }, 403);
       await b('link', { code: (await b('begin')).nonce, proof: uid });
       assert.equal((await b('status')).stage, 'active');
+      const submission = await fetch(base + 'patient-link-requests', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + uid,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          clinicCode: 'primary',
+          fullName: 'Hồ sơ kiểm thử',
+          birthDate: '2000-01-01',
+          phone: '0912345678',
+          relationship: 'SPOUSE',
+          acknowledged: true,
+        }),
+      });
+      assert.equal(submission.status, 201);
+
+      const review = (await a('/inbox/list', {}, 201)).items.find(
+        (x) => x.kind === 'review',
+      );
+      assert.ok(review);
+      const reviewTarget = await a(
+        '/inbox/' + review.id + '/destination',
+        {},
+        201,
+      );
+      await a(
+        '/access/' + reviewTarget.resourceId + '/reject',
+        { reason: 'NO_AUTHORITY' },
+        201,
+      );
+      const personal = await t.notification.findFirstOrThrow({
+        where: {
+          userId: patient.id,
+          requestId: reviewTarget.resourceId,
+          kind: 'rejected',
+        },
+      });
+      assert.equal((await b('/inbox/list', {}, 201)).items.length, 0);
+      for (const action of ['read', 'destination'])
+        await b('/inbox/' + personal.id + '/' + action, {}, 404);
+      await b('/inbox/read-all', {}, 201);
+      assert.equal(
+        (await t.notification.findUniqueOrThrow({ where: { id: personal.id } }))
+          .readAt,
+        null,
+      );
+
       const otherClinic = await t.clinic.findUniqueOrThrow({
         where: { code: 'OUTSIDE' },
       });

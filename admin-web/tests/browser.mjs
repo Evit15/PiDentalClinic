@@ -404,6 +404,25 @@ export async function checkBrowser({
     await expect(
       d.page.locator(".visits article").filter({ hasText: "Hoàn tất" }),
     ).toBeVisible();
+    await d.button("Báo cáo");
+    await expect(d.page.locator("[name=view] option")).toHaveCount(1);
+    await expect(d.page.locator(".report h2")).toContainText("Cá nhân");
+    await d.button("Thông báo");
+    await expect(
+      d.page.getByText("Chưa đọc · 3", { exact: true }),
+    ).toBeVisible();
+    await d.page.getByRole("button", { name: "Mở thông báo" }).first().click();
+    await expect(
+      d.page.getByRole("button", { name: "Mở hồ sơ khám" }),
+    ).toBeVisible();
+    await d.button("Về thông báo");
+    await expect(
+      d.page.getByText("Chưa đọc · 2", { exact: true }),
+    ).toBeVisible();
+    await d.button("Đọc tất cả");
+    await expect(
+      d.page.getByText("Chưa đọc · 0", { exact: true }),
+    ).toBeVisible();
     await d.button("Đăng xuất");
     metric("clinical");
     await a.button("Thu ngân");
@@ -470,6 +489,62 @@ export async function checkBrowser({
       a.page.locator(".workspace article").filter({ hasText: "Phát hành" }),
     ).toHaveCount(1);
     metric("billing");
+    await a.button("Thông báo");
+    await expect(a.page.locator(".workspace [role=status]")).toContainText(
+      "Chưa đọc",
+    );
+    await a.button("Báo cáo");
+    await a.page.evaluate(() => {
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", {
+        value: async (data) => {
+          window.testShare = [
+            data.text.startsWith("PiDental"),
+            data.files?.[0]?.type,
+          ];
+        },
+      });
+    });
+    for (const view of [
+      "operations",
+      "management",
+      "finance",
+      "doctors",
+      "services",
+      "outstanding",
+    ]) {
+      await a.page.locator("[name=view]").selectOption(view);
+      await a.button("Xem báo cáo");
+      await expect(a.page.locator(".report h2")).toBeVisible();
+      await a.button("Xem trước văn bản");
+      const text = a.page.locator(".report pre");
+      await expect(text).toContainText("pidental://reports/open?version=1");
+      await expect(text).toContainText("type=" + view + "&from=");
+      await expect(text).not.toContainText("Hồ sơ kiểm thử");
+      await expect(text).not.toContainText("Dịch vụ thử");
+      if (view === "finance") {
+        await a.button("Chia sẻ ngay");
+        await expect
+          .poll(() => a.page.evaluate(() => window.testShare?.[0]))
+          .toBe(true);
+      }
+      await a.button("Đóng xem trước");
+    }
+    await a.button("Xem trước PNG");
+    await expect
+      .poll(() =>
+        a.page.locator(".report img").evaluate((el) => el.naturalWidth),
+      )
+      .toBe(1080);
+    await a.button("Chia sẻ ngay");
+    await expect
+      .poll(() => a.page.evaluate(() => window.testShare?.[1]))
+      .toBe("image/png");
+    expect(
+      await a.page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await a.button("Đóng xem trước");
+    metric("dashboard");
     await a.button("Thêm nhân viên");
     await a.page.locator("select[name=role]").selectOption("ASSISTANT");
     await a.fill("name", "Nhân viên thử");

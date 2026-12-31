@@ -9845,6 +9845,128 @@
         ]
       }
     },
+    "/api/v1/staff/workspace/reports": {
+      "post": {
+        "operationId": "Dashboard_report_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/inbox/list": {
+      "post": {
+        "operationId": "Dashboard_list_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffCursor"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/inbox/unread": {
+      "post": {
+        "operationId": "Dashboard_unread_api/v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/inbox/read-all": {
+      "post": {
+        "operationId": "Dashboard_all_api/v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/inbox/{id}/read": {
+      "post": {
+        "operationId": "Dashboard_read_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/inbox/{id}/destination": {
+      "post": {
+        "operationId": "Dashboard_destination_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
     "/api/v1/staff": {
       "post": {
         "operationId": "StaffController_execute_api/v1",
@@ -15317,6 +15439,67 @@
             "type": "string"
           },
           "to": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportQuery": {
+        "type": "object",
+        "properties": {
+          "grouping": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ]
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "management",
+              "outstanding",
+              "operations",
+              "finance",
+              "services",
+              "doctors",
+              "personal"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "today",
+              "yesterday",
+              "seven",
+              "month",
+              "previous",
+              "custom"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "view"
+        ]
+      },
+      "StaffCursor": {
+        "type": "object",
+        "properties": {
+          "before": {
             "type": "string"
           }
         }

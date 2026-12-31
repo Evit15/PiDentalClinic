@@ -179,6 +179,7 @@ function Pager({
 }
 
 export function Appointments({
+  destination,
   roles,
   expired,
   savingChange,
@@ -284,7 +285,25 @@ export function Appointments({
   }
   useEffect(() => {
     void run(async () => {
-      await load();
+      if (destination?.kind === "assigned") {
+        const result = await api<Daily>("daily", {
+          date: destination.date,
+          view: "doctor",
+        });
+        const item = result.items.find(
+          (x) => walk(x) && x.id === destination.resourceId,
+        );
+        if (!item) throw 404;
+        setDaily(result);
+        setMode("Trong ngày");
+        setDate(destination.date);
+        setFilter({ view: "doctor" });
+        select(item);
+      } else if (destination) {
+        const item = await api<Visit>(destination.resourceId + "/detail");
+        setDate(day(new Date(item.start!)));
+        select(item);
+      } else await load();
       if (desk) setFilters(await choices("filter-doctors"));
     });
   }, []);

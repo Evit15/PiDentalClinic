@@ -43,7 +43,7 @@ const periods = [
   'previous',
   'custom',
 ] as const;
-class ReportQuery {
+export class ReportQuery {
   @ApiPropertyOptional({ enum: ['day', 'week'] })
   @IsOptional()
   @IsIn(['day', 'week'])
@@ -109,7 +109,7 @@ export function range(q: ReportQuery, now: Date) {
 @Controller('clinics/:clinicId/reports')
 @UseGuards(AuthGuard, ClinicGuard)
 @RequireRoles('ADMIN', 'RECEPTIONIST', 'DOCTOR')
-class Reports {
+export class Reports {
   constructor(private database: Database) {}
   @Get()
   @ApiOkResponse({

@@ -7,6 +7,8 @@ test("only active business grants contribute to workspace navigation", () => {
   for (const roles of [[], ["ASSISTANT"], ["PATIENT"], ["FAMILY"], ["UNKNOWN"]])
     assert.deepEqual(visibleSections(roles), []);
   assert.deepEqual(visibleSections(["DOCTOR", "ASSISTANT"]), [
+    "reports",
+    "inbox",
     "schedule",
     "appointments",
     "patients",
@@ -14,6 +16,8 @@ test("only active business grants contribute to workspace navigation", () => {
     "categories",
   ]);
   assert.deepEqual(visibleSections(["RECEPTIONIST", "DOCTOR"]), [
+    "reports",
+    "inbox",
     "schedule",
     "appointments",
     "billing",
@@ -95,4 +99,36 @@ test("whole VND remains exact across receipt and allocation boundaries", () => {
       requiresReference("BANK_TRANSFER") &&
       !requiresReference("CASH"),
   );
+});
+
+import { summary, permitted } from "../src/report.ts";
+test("report access and exact sharing projection exclude identity and detail", () => {
+  assert.deepEqual(permitted(["DOCTOR"]), ["personal"]);
+  assert.deepEqual(permitted(["RECEPTIONIST"]), ["operations"]);
+  assert.deepEqual(permitted(["ASSISTANT"]), []);
+  const id = "12345678-1234-4321-8123-123456789abc";
+  const r = {
+    clinicId: id,
+    view: "services",
+    grouping: "week",
+    from: "2027-01-01",
+    to: "2027-01-31",
+    generatedAt: new Date().toISOString(),
+    timeZone: "Asia/Ho_Chi_Minh",
+    items: [
+      { name: "private", code: "private", procedures: 1, unbilled: 2 },
+      { procedures: 98765432 },
+    ],
+  };
+  const q = { view: r.view, page: "3", serviceId: id };
+  const result = summary(r, q, "Clinic");
+  assert(!result.text.includes("private") && !result.text.includes("98765432"));
+  assert(result.caption.endsWith("&grouping=week&filter=" + id + "&page=3"));
+  for (const change of [
+    { clinicId: id + "#bad" },
+    { from: "2021-01-01" },
+    { view: "invalid" },
+    { items: [{ unbilled: 1, procedures: "private" }] },
+  ])
+    assert.throws(() => summary({ ...r, ...change }, q, "Clinic"));
 });

@@ -6,6 +6,8 @@ import { Lookup, Editor, Review, Membership, Revoke } from "./forms";
 
 type Page = { items: Row[]; page: number; hasMore: boolean };
 export type WorkspaceProps = {
+  clinic?: string;
+  destination?: { kind: string; resourceId: string; date: string };
   area: Area;
   roles: string[];
   dirtyChange: (v: boolean) => void;
@@ -114,6 +116,7 @@ const errors: Record<number, string> = {
   429: "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
 };
 export function Workspace({
+  destination,
   area,
   roles,
   dirtyChange,
@@ -190,7 +193,13 @@ export function Workspace({
   }
   useEffect(() => {
     mounted.current = true;
-    void run(() => load());
+    void run(async () => {
+      await load();
+      if (destination && access)
+        select(
+          await request<Row>("access/" + destination.resourceId + "/detail"),
+        );
+    });
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty.current) {
         e.preventDefault();

@@ -1,4 +1,6 @@
 export const sections = {
+  reports: "Báo cáo",
+  inbox: "Thông báo",
   schedule: "Lịch bác sĩ",
   appointments: "Lịch hẹn",
   billing: "Thu ngân",
