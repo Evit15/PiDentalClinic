@@ -78,8 +78,24 @@ class Journal(unittest.TestCase):
                        duration=10,devices=['a','b'],attempt=1)
         events = [dict(category='runtime',session='x',begin=a,end=b,device=d,group=d)
                   for a,b,d in [(1,6,'a'),(2,4,'a'),(4,8,'b')]]
-        row, = owner.android([attempt]+events)
+        host = dict(category='runtime',session='x',begin=0,end=10,duration=10)
+        self.assertEqual(report.concurrency(events+[host]),report.concurrency(events))
+        row, = owner.android([attempt,host]+events)
         self.assertEqual((row['union'],row['overlap'],row['busy']['a']),(7,2,5))
+
+    def test_forward_gap_keeps_result_without_crediting_unknown_intervals(self):
+        from datetime import datetime, timedelta
+        tr.finish(tr.start('backend'), 'FAIL')
+        rows = self.rows()
+        start = datetime.fromisoformat(rows[-2]['time'])
+        rows[-1].update(time=(start + timedelta(seconds=20)).isoformat(), seconds=3)
+        tasks, warnings = report.reconstruct(rows)
+        self.assertFalse(warnings)
+        self.assertEqual(tasks[-1]['status'], 'FAIL')
+        self.assertEqual(tasks[-1]['duration'], 3)
+        self.assertEqual(tasks[-1]['clock_gap_s'], 17)
+        self.assertEqual(report.ledger(tasks)['backend'], 0)
+        self.assertIn('clock_gap_s', report.render(rows))
 
     def test_clock(self):
         tr.finish(tr.start('backend'),'PASS')

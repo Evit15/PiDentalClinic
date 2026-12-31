@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### v0.19.0 — Notifications
+
+- Added the authenticated inbox, device and push preference APIs and transactional PostgreSQL fan-out.
+- Added an invocable reminder and FCM worker with personal offsets and synthetic PostgreSQL checks. Applied the approved notifications migration once on Neon Development and verified integrity.
+- Added a Vietnamese inbox, unread badge, read actions, appointment detail checks and personal notification settings.
+- Added Android permission handling, generic notifications, protected tap continuation, device registration and an isolated adaptive test workflow. Verified live FCM acceptance, receipt, presentation and protected taps on the registered isolated Android package in three lifecycle states.
+
+- Preserved measured outcomes across clock gaps, stabilized booking form taps and restored protected sharing destinations after login. All ten isolated Android groups passed.
+
 ### v0.18.0 — Report Sharing & Export
 
 - Added Vietnamese aggregate text and PNG previews, explicit confirmation, Android sharing and private cache cleanup.

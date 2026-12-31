@@ -320,6 +320,10 @@ def mobile_snapshot():
                           LINK_HMAC_KEY=secrets.token_hex(32),PORT='18081',
                           FIREBASE_PROJECT_ID=PROJECT,FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'))
     wait('Mobile readiness',lambda: request(API.replace('18080','18081')+'/health/ready')['status']=='ready')
+    for name in ('noticeguardian','noticedoctor','noticeother'):
+        request(API.replace('18080','18081')+'/auth/me',token=authenticate(name))
+    run('docker','exec',cid,'psql','-U','postgres','-d','auth_test','-v','ON_ERROR_STOP=1',
+        '-c',(ROOT/'scripts/notifications/mobile.sql').read_text())
     print('PASS independent mobile PostgreSQL and fixed clock')
 
 
@@ -405,6 +409,14 @@ def android_copy():
     module = app/'android/app'
     import sharing_checks
     sharing_checks.instrument(module)
+    kotlin = module/'src/main/kotlin/vn/pidental/pi_dental_clinic'
+    shutil.copy(ROOT/'scripts/notifications/NoticeProbe.kt',kotlin)
+    activity = kotlin/'MainActivity.kt'
+    activity.write_text(activity.read_text().replace('        notices.attach(',
+        '        installProbe(this, flutterEngine)\n        notices.attach('))
+    bridge = kotlin/'NoticeService.kt'
+    bridge.write_text(bridge.read_text().replace('FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->',
+        'syntheticToken().addOnCompleteListener { task ->'))
     gradle = module/'build.gradle.kts'
     original = 'applicationId = "vn.pidental.pi_dental_clinic"'
     check(gradle.read_text().count(original) == 1, 'Unexpected applicationId config')
@@ -466,6 +478,10 @@ def scenario(adb, key, markers, timeout):
     @tracker.timed('runtime', group=key, device=adb('get-serialno'))
     def phase(marker):
         adb('shell', 'am', 'force-stop', PACKAGE)
+        if marker == 'PI_NOTICES_OK':
+            adb('shell','pm','revoke',PACKAGE,'android.permission.POST_NOTIFICATIONS')
+        if marker == 'PI_NOTICE_LOGIN_OK':
+            adb('shell','pm','grant',PACKAGE,'android.permission.POST_NOTIFICATIONS')
         if key == 'sharing':
             from sharing_checks import ReportDriver
             driver = ReportDriver(adb, PACKAGE, report_clinics)
@@ -483,6 +499,10 @@ def scenario(adb, key, markers, timeout):
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
             if key == 'sharing':
                 driver.poll(lines)
+            if marker == 'PI_NOTICE_LOGIN_OK' and not captured and 'PI_NOTICE_BACKGROUND_OK' in lines:
+                captured = True
+                adb('shell','am','start','-W','-n',PACKAGE+'/vn.pidental.pi_dental_clinic.MainActivity')
+                print('PASS Android PI_NOTICE_BACKGROUND_OK')
             if marker=='PI_NO_GRANT_OK' and 'PI_REPORTS_OK' in lines and not reports_seen:
                 reports_seen=True
                 print('PASS Android PI_REPORTS_OK')
@@ -496,7 +516,7 @@ def scenario(adb, key, markers, timeout):
                 print('PASS Android PI_HISTORY_OK')
                 history_seen=True
             if 'EXCEPTION CAUGHT' in lines:
-                locations=re.findall(r'\b(?:booking_test|sharing_test|history)\.dart:\d+',lines)
+                locations=re.findall(r'\b(?:booking_test|sharing_test|notifications_test|history)\.dart:\d+',lines)
                 if locations:
                     print('Android source locations',', '.join(dict.fromkeys(locations))[:280])
             check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
@@ -515,6 +535,8 @@ def scenario(adb, key, markers, timeout):
             return marker in lines and 'All tests passed!' in lines
 
         wait('Android '+marker, finished, timeout or {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 900}.get(marker, 150))
+        if marker == 'PI_NOTICE_LOGIN_OK':
+            check(captured, 'Missing background notification')
         if marker=='PI_NO_GRANT_OK':
             check(reports_seen,'Missing Android report verification')
         if marker=='PI_SHARING_OK':
@@ -604,6 +626,11 @@ def verify(args, evidence):
             run('npm','run',task,cwd=BACKEND,timeout=240)
     else:
         release_backend()
+        checkpoint()
+        shutil.copytree(ROOT/'scripts/notifications', work/'scripts/notifications')
+        with tracker.timed('database-tests', scope='full'):
+            run('bash', 'scripts/notifications/verify.sh', cwd=work, timeout=120)
+        print('PASS notification upgrade, schedule and delivery checks')
     checkpoint()
     start = time.monotonic()
     stack()

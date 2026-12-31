@@ -151,7 +151,7 @@ A provider link connects a sign-in method to an account. A patient access permis
 | D-05 | Partially resolved | APT-01–04 | See v0.7 and v0.8 for scheduling, booking and reads. Walk-ins, status changes, late arrival and no-show handling remain open. |
 | D-06 | Reporting resolved | TRT-05, PLAN-01–02, HIST-01, RPT-01–02 | [Approved reporting rules](REPORT_METRICS.md). Preserve plan ownership below and prior clinical decisions. Reporting does not settle unrelated participation, draft visibility, correction, allergy, history or cardinality questions. |
 | D-07 | Catalog and invoices approved (see BUSINESS_RULES.md), payments approved | SVC-02, BILL-01–03 | When is the historical price fixed? How are deposits allocated and which discount rules apply? See [approved catalog permissions](PERMISSIONS.md). Decide duplicate and split billing, standalone lines and the process for incorrect financial entries. |
-| D-08 | OPEN | NTF-01–03 | Who configures offsets and receives appointment updates? How should the server handle reminder times already past at booking? Decide guardian eligibility, accounts without devices, shared devices and failed deliveries. |
+| D-08 | Approved | NTF-01–03 | Personal offsets and NTF-01 defaults per v0.19.0 contract. |
 | D-09 | Resolved | RPT-01–02 | [Approved reporting rules](REPORT_METRICS.md). Prior clinical and planning decisions remain in force. |
 | D-10 | OPEN | SEC-03–04 | What search audit detail is required, which actions require auditing, who can review logs and how long are they retained? What backup frequency, retention, acceptable data loss and restore time are required? |
 

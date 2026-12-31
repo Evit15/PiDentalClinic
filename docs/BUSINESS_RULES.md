@@ -74,7 +74,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Reporting resolved. [Approved reporting rules](REPORT_METRICS.md). Prior clinical and planning decisions remain in force. |
 | D-07 | Catalog permissions resolved below. Invoice policy approved below. Payments approved below |
-| D-08 | Reminder configuration, recipients and offsets already past when booked |
+| D-08 | Resolved under v0.19.0 notifications |
 | D-09 | Reporting resolved. [Approved reporting rules](REPORT_METRICS.md). Prior clinical and planning decisions remain in force. |
 | D-10 | Auditable actions, log readers, retention, backup frequency, acceptable loss and recovery time |
 
@@ -86,7 +86,7 @@ These are questions for the clinic, not additional release features. Leave undec
 - **D-05** Decide who may confirm, move, cancel and check in at each stage, including late arrival and missed visits. Define duration, past booking rules and patient overlaps. A reserved walk-in can use a doctor slot. If arrival must precede assignment, decide how to persist arrival independently of appointments and encounters before v0.9.
 - **D-06** One examination per source. Target dates have no appointment requirement. See treatment planning below for explicit completion rules.
 See approved D-07 internal invoices below. See D-07 payments below.
-- **D-08** Decide recipient and device rules, missing accounts, retry limits and late reminders. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
+- **D-08** See v0.19.0 notification decisions and execution contract. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
 - **D-09** Use gross issued lines linked to completed work. Never estimate unbilled work or distribute invoice discounts. Report invoice flows by event date and cash by ledger posting date. See [metric dictionary](REPORT_METRICS.md).
 
 ## v0.4.0 registration and maintenance
@@ -296,3 +296,19 @@ Owner approved. Applies to RPT-03 and the [sharing contract](releases/v0.18.md).
 - S23 Read current results, no snapshot. S24 Resolve relative dates explicitly. S25 Asia/Ho_Chi_Minh. S26 Vietnamese labels, dates and exact VND.
 - S27 Private temporary files with safe URI grants. S28 No storage permission. S29 No persistent migration by default. S30 No paid dependencies.
 - S31 Custom links may be plain text. S32 Separate external representation for future verified links. S33 Attach the link as text with PNG where supported. S34 Keep summaries usable alone. S35 Opening a chooser proves no delivery. S36 Preserve the complete canonical owner report.
+
+## Notifications · v0.19.0 · D-08
+
+Owner baseline. See [release gates and recipient matrix](releases/v0.19.md#execution-contract).
+
+- N01–04 In-app history is authoritative. Android FCM is optional. No other messaging, broadcasts or marketing.
+- N05–08 Only committed backend events generate entries. Flutter cannot create them. Scope by recipient and clinic using current assignments and exact grants.
+- N09–11 Notifications grant nothing. Authenticate and reauthorize every open, including suspension, revocation and reassignment.
+- N12–15 Use generic Vietnamese text. No identity, contact, clinical or financial details in payloads, logs, analytics or lock screens. No copied records.
+- N16–18 Asia/Ho_Chi_Minh, UTC storage, authoritative appointment start. Owner resolved N18 in favor of NTF-01. Patients default to 24 hours and 3 hours, Doctors to 15 minutes. Each user may replace personal offsets. Recompute pending work on preference changes, moves and cancellations. Never duplicate or send expired reminders.
+- N19–22 Suppress ineligible, cancelled, completed, no-show and expired reminders. Replace on move. Idempotent processing and unique logical notifications.
+- N23–26 Multiple devices. Protect tokens, rotate, atomically reassign on account change, deregister on logout and disable permanently invalid tokens. No fallback by phone.
+- N27–29 Commit durable work with the event. Provider failure cannot undo business writes. Bound retries with observable outcomes.
+- N30–33 Optional category push controls and separate Android consent never disable history. Idempotent read timestamps, stable pagination.
+- N34–36 Strict read-only destinations, no authorization tokens, public APIs or anonymous access.
+- N37–40 Isolated synthetic tests only. Never contact patients. Provider acceptance proves neither receipt nor read. Preserve tracking and canonical reporting.

@@ -213,8 +213,12 @@ class Planning(unittest.TestCase):
             self.assertCountEqual([k for wave in waves for lane in wave for k in lane],runner.MANIFEST)
             self.assertEqual(len(waves[0]),count)
             mobile = next(l for l in waves[0] if 'auth_emulator' in l)
-            self.assertEqual([k for k in mobile if k not in ('backend','booking')],
-                             [k for k in runner.MANIFEST if k not in ('backend','booking')])
+            shared = ['auth_emulator','patient','access','services','schedule','no_grant','sharing']
+            self.assertEqual([k for k in mobile if k in shared], shared)
+            self.assertIn('notifications', runner.MANIFEST)
+            self.assertTrue(runner.WRITES['notifications'].isdisjoint(
+                set().union(*(runner.WRITES[k] for k in runner.MANIFEST if k != 'notifications'))))
+            self.assertEqual(len(runner.plan(['auth_emulator','notifications'],count)[0]),count)
             if count == 2:
                 self.assertNotIn('booking',mobile)
         self.assertEqual(runner.plan(['services','schedule'],2,{'schedule':100}),[[['schedule'],['services']]])

@@ -1,3 +1,6 @@
+import '../features/notifications/inbox.dart';
+import '../features/notifications/push.dart';
+import '../features/notifications/settings.dart';
 import '../features/reports/reports.dart';
 import '../features/billing/billing.dart';
 import '../features/clinical/history.dart';
@@ -49,6 +52,13 @@ final _routerProvider = Provider((ref) {
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
+      if ((path == '/notifications' || path == '/notification-settings') &&
+          (state.uri.hasQuery ||
+              state.uri.hasFragment ||
+              state.extra != null &&
+                  (path != '/notifications' || !validNoticeId(state.extra)))) {
+        return '/denied';
+      }
       if (path == '/history' &&
           (ref.read(accessProvider).value?.role != Role.doctor ||
               state.extra is! (AppointmentRepository, String))) {
@@ -95,6 +105,17 @@ final _routerProvider = Provider((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/notifications',
+        builder: (_, state) => Inbox(
+          key: ValueKey(state.extra),
+          openId: validNoticeId(state.extra) ? state.extra as String : null,
+        ),
+      ),
+      GoRoute(
+        path: '/notification-settings',
+        builder: (_, _) => const NoticeSettings(),
+      ),
       GoRoute(
         path: '/history',
         builder: (_, state) => Consumer(
@@ -176,8 +197,13 @@ final _routerProvider = Provider((ref) {
       ),
       GoRoute(
         path: '/reports',
-        builder: (_, state) =>
-            ReportScreen(target: state.extra as ReportDestination?),
+        builder: (_, state) {
+          final link = state.extra;
+          if (link == null) return const ReportScreen();
+          final target = link is String ? ReportDestination.parse(link) : null;
+          if (target == null) return const ReportProblem();
+          return ReportScreen(target: target);
+        },
       ),
       GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
       GoRoute(
@@ -199,8 +225,36 @@ final _routerProvider = Provider((ref) {
     ],
   );
   links = ReportLinks(router, ref);
+  String? pending;
+  void openNotice() {
+    Future.microtask(() {
+      if (!ref.mounted || pending == null || ref.read(noticeScope) == null) {
+        return;
+      }
+      final id = pending;
+      pending = null;
+      router.push('/notifications', extra: id);
+    });
+  }
+
+  ref.listen(noticeScope, (_, _) => openNotice());
+  pushChannel.setMethodCallHandler((call) async {
+    if (!ref.mounted) return;
+    if (call.method == 'tap' && validNoticeId(call.arguments)) {
+      pending = call.arguments as String;
+      openNotice();
+    }
+    if (call.method == 'refresh' && ref.read(sessionProvider).value != null) {
+      await syncPush(ref.read(repositoryProvider));
+    }
+    if (call.method == 'received') ref.invalidate(inboxProvider);
+  });
   ref.listen(sessionProvider, (before, next) {
-    if (before?.value != null && next.value == null) links.reset();
+    if (before?.value != null && next.value == null) {
+      links.reset();
+      pending = null;
+    }
+    if (next.value != null) syncPush(ref.read(repositoryProvider));
     if (next.value != null && links.pending != null) {
       Future.microtask(() {
         if (ref.mounted) links.open();
@@ -209,9 +263,19 @@ final _routerProvider = Provider((ref) {
   });
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (ref.mounted) links.listen();
+    pushChannel
+        .invokeMethod<String>('initial')
+        .then((id) {
+          if (ref.mounted && validNoticeId(id)) {
+            pending = id;
+            openNotice();
+          }
+        })
+        .catchError((Object _) {});
   });
   ref.onDispose(() {
     links.reset();
+    pushChannel.setMethodCallHandler(null);
     reportChannel.setMethodCallHandler(null);
     router.dispose();
     refresh.dispose();

@@ -42,7 +42,7 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Read appointment details | See appointment permissions below | No family access by inference |
 | Read payment history | Receptionist or Admin | Limit to permitted patients. Reporting alone grants no detail access |
 | Register or unlink device | Signed-in account for its own device association | Never expose another account’s tokens. Dispatch is server-only |
-| Change reminder offsets | OPEN D-08 | Restrict to approved configuration scope |
+| Change reminder offsets | Active account | Own offsets only under D-08 |
 | Read audit trail | OPEN D-10 | No client role may alter or erase entries |
 
 ## Multi-role examples
@@ -204,3 +204,7 @@ Approved v0.17.0. Check active account, clinic membership and active assignments
 Admin has the full management dashboard. Receptionists have no aggregate finance, balance, doctor or service access. Doctor membership grants no clinic totals, financial, patient, service or peer activity access. Assistant, Patient and Family grants provide no reports. Existing patient-level finance and personal/family permissions remain unchanged. No clinical detail access through reports. Sharing inherits this matrix under [S01–S36](BUSINESS_RULES.md#report-sharing--v0180).
 
 Admin-only management combines the authorized clinic summaries. Admin-only outstanding pages may show patient codes, totals and counts. Use the separate existing billing workflow for patient-level detail. Only Admin may select an individual doctor's activity or filter historical services. Doctor personal scope is fixed by the server. No new financial access follows from appointment or family permissions.
+
+## Notification access
+
+Only the authenticated recipient can list, count, mark or resolve their own entries. Validate the clinic and current authority on every request and before push. Apply D-04 to personal users without membership. Deny inactive membership and disabled accounts. Bind devices to the authenticated account only. Preferences never confer authority. No send endpoint. See [recipient matrix](releases/v0.19.md#execution-contract).

@@ -15,6 +15,9 @@ enum AccountStatus {
 }
 
 model User {
+  notifications    Notification[]
+  devices          PushDevice[]
+  preferences      PushPreference[]
   records          Encounter[]
   additions        Addendum[]
   clinicalEvents   ClinicalEvent[]
@@ -288,6 +291,7 @@ model PatientLinkRequest {
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   access         PatientAccess?
   events         LinkEvent[]
+  notifications  Notification[]
 
   @@unique([clinicId, id, requesterId, patientId])
   @@unique([clinicId, id])
@@ -564,6 +568,7 @@ model Appointment {
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
   events          AppointmentEvent[]
+  notifications   Notification[]
 
   @@unique([clinicId, id, patientId, doctorId])
   @@unique([clinicId, id])
@@ -635,17 +640,18 @@ model WalkInArrival {
   completedAt DateTime?     @map("completed_at") @db.Timestamptz(3)
   events      WalkInEvent[]
 
-  id           String        @id @default(uuid()) @db.Uuid
-  clinicId     String        @map("clinic_id") @db.Uuid
-  patientId    String        @map("patient_id") @db.Uuid
-  patient      Patient       @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
-  actorId      String        @map("actor_id") @db.Uuid
-  actor        User          @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  submissionId String        @map("submission_id") @db.Uuid
-  arrivalCode  String        @map("arrival_code")
-  arrivedAt    DateTime      @map("arrived_at") @db.Timestamptz(3)
-  status       ArrivalStatus @default(WAITING)
-  cancellation WalkInVoid?
+  id            String         @id @default(uuid()) @db.Uuid
+  clinicId      String         @map("clinic_id") @db.Uuid
+  patientId     String         @map("patient_id") @db.Uuid
+  patient       Patient        @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  actorId       String         @map("actor_id") @db.Uuid
+  actor         User           @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  submissionId  String         @map("submission_id") @db.Uuid
+  arrivalCode   String         @map("arrival_code")
+  arrivedAt     DateTime       @map("arrived_at") @db.Timestamptz(3)
+  status        ArrivalStatus  @default(WAITING)
+  cancellation  WalkInVoid?
+  notifications Notification[]
 
   @@unique([clinicId, id, patientId, doctorId])
   @@unique([clinicId, id])
@@ -1190,4 +1196,67 @@ model FinancialEntry {
   @@index([invoiceId])
   @@index([originalId])
   @@map("financial_entries")
+}
+
+model Notification {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId      String              @map("clinic_id") @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  user          User                @relation(fields: [userId], references: [id])
+  kind          String
+  eventKey      String              @map("event_key")
+  appointmentId String?             @map("appointment_id") @db.Uuid
+  appointment   Appointment?        @relation(fields: [clinicId, appointmentId], references: [clinicId, id], onDelete: Restrict)
+  requestId     String?             @map("request_id") @db.Uuid
+  request       PatientLinkRequest? @relation(fields: [clinicId, requestId], references: [clinicId, id], onDelete: Restrict)
+  arrivalId     String?             @map("arrival_id") @db.Uuid
+  arrival       WalkInArrival?      @relation(fields: [clinicId, arrivalId], references: [clinicId, id], onDelete: Restrict)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt        DateTime?           @map("read_at") @db.Timestamptz(3)
+  deliveries    PushDelivery[]
+
+  @@unique([clinicId, userId, eventKey])
+  @@index([userId, clinicId, createdAt, id])
+  @@index([userId, clinicId, readAt])
+  @@map("notifications")
+}
+
+model PushDevice {
+  id           String         @id @default(uuid()) @db.Uuid
+  token        String         @unique
+  installation String         @unique @db.Uuid
+  userId       String         @map("user_id") @db.Uuid
+  user         User           @relation(fields: [userId], references: [id])
+  registeredAt DateTime       @default(now()) @map("registered_at") @db.Timestamptz(3)
+  deliveries   PushDelivery[]
+
+  @@index([userId])
+  @@map("push_devices")
+}
+
+model PushPreference {
+  offsets   Int[]    @default([])
+  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(3)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  category  String
+  enabled   Boolean
+
+  @@id([userId, category])
+  @@map("push_preferences")
+}
+
+model PushDelivery {
+  notificationId String       @map("notification_id") @db.Uuid
+  notification   Notification @relation(fields: [notificationId], references: [id])
+  deviceId       String       @map("device_id") @db.Uuid
+  device         PushDevice   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  attempts       Int          @default(0)
+  state          String       @default("pending")
+  due            DateTime     @default(now()) @db.Timestamptz(3)
+  lease          String?      @db.Uuid
+
+  @@id([notificationId, deviceId])
+  @@index([state, due])
+  @@map("push_deliveries")
 }

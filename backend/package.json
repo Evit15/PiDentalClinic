@@ -10,6 +10,7 @@
     "build": "npm run generate && npm run build:generated",
     "build:generated": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
+    "notifications": "node dist/notification-job.js",
     "lint": "npm run generate && npm run lint:generated",
     "lint:generated": "eslint src test prisma.config.ts && tsc --noEmit",
     "format": "prettier --write src test prisma.config.ts",

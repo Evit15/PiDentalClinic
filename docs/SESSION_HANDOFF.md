@@ -1,5 +1,7 @@
 # PiDental session handoff
 
-v0.18.0 Report Sharing & Export. [Progress](../PROGRESS.md), [inventory](INFRASTRUCTURE.md), [technical record](releases/v0.18.0-execution-report.md), [canonical summary](../.release-tracking/v0.18.0-final.md). Tracker start 2026-12-31 06:54:00.926429 UTC. Original HEAD 515a1ba. Full 90f94284 passed after the Booking retry, 9/9 Android. Stack removed, existing 5554/5556 retained. API 8080 absent at preflight. Both development targets matched, recovery not independently verified. No persistent migration authorized or applied.
+v0.19.0 Notifications verified locally. [Progress](../PROGRESS.md#v0190-notifications), [inventory](INFRASTRUCTURE.md), [technical report](releases/v0.19.0-execution-report.md), [canonical report](../.release-tracking/v0.19.0-final.md).
 
-Check Git and journal before any work. If interrupted, finish only missing [finalization steps](TESTING.md#release-execution) from verified release changes, then owned cleanup, complete, canonical report validation and canonical-only commit. Once both commits exist wait for explicit scope. No push, deployment or automatic v0.19.0.
+93a6a3a6 green including 10 Android groups and runtime logs. Live FCM 4fb93466 passed all three states. One matching active Firebase test app. Neon 17 current, 20261231150000_notifications applied once and verified. Both creation approvals consumed. Never repeat. No owned stack, existing 5554/5556 preserved.
+
+Check local history for implementation then canonical-only commit. If interrupted, finish only the missing finalization step using the existing journal. Once both commits exist, stop until explicit new scope. No push or deployment.

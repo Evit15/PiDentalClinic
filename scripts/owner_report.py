@@ -35,7 +35,7 @@ def android(tasks):
             continue
         parts = [t for t in tasks if t['session']==a['session'] and
                  a['begin'] <= t['begin'] < a.get('end',float('inf'))]
-        runs = [t for t in parts if t['category']=='runtime' and 'end' in t]
+        runs = [t for t in parts if t['category']=='runtime' and t.get('device') is not None and 'end' in t]
         slices = list(report.slices(runs))
         elapsed = union(runs)
         overlap = sum(n for n,live in slices if len({t['device'] for t in live})>1)
@@ -44,14 +44,14 @@ def android(tasks):
             if not items:
                 return None
             return union(items) if kind=='install' else sum(t['duration'] for t in items)
-        devices = a.get('devices',[])
+        devices = [] if 'clock_gap_s' in a else a.get('devices',[])
         wall = a.get('duration')
         busy = {d:union([t for t in runs if t['device']==d]) for d in devices}
         flows = []
         for shard in (t for t in parts if t['category']=='shard'):
             group = shard['group']
             own = [t for t in runs if t['group']==group]
-            peers = sorted({p['group'] for t in own for p in runs if t['device']!=p['device']
+            peers = sorted({p['group'] for t in own for p in runs if 'clock_gap_s' not in t and 'clock_gap_s' not in p and t['device']!=p['device']
                             and max(t['begin'],p['begin'])<min(t['end'],p['end'])})
             flows.append((group,shard['device'],a['attempt'],
                           sec(sum(t['duration'] for t in own) if own else None),

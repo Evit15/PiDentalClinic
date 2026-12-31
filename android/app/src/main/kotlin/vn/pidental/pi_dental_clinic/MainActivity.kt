@@ -7,9 +7,19 @@ import java.security.MessageDigest
 import java.util.UUID
 
 class MainActivity : FlutterActivity() {
+    private val notices = NoticeBridge(this)
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 190) notices.permissionResult()
+    }
+    override fun onResume() {
+        super.onResume()
+        NoticeBridge.active?.invokeMethod("refresh", null)
+    }
     private val reports = ReportBridge(this)
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        notices.receive(intent)
         reports.receive(intent)
     }
     override fun onPause() {
@@ -17,11 +27,13 @@ class MainActivity : FlutterActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        NoticeBridge.active = null
         reports.dispose()
         super.onDestroy()
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        notices.attach(MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pidental/notifications"))
         reports.attach(flutterEngine.dartExecutor.binaryMessenger)
         val store = getSharedPreferences("pending_payments", MODE_PRIVATE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pidental/payment")

@@ -135,11 +135,28 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
     '/api/v1/me/patient-access/{id}/relinquish',
     '/api/v1/me/patients',
     '/api/v1/me/patients/{clinicId}/{id}',
+    '/api/v1/notifications',
+    '/api/v1/notifications/devices',
+    '/api/v1/notifications/devices/remove',
+    '/api/v1/notifications/preferences',
+    '/api/v1/notifications/read-all',
+    '/api/v1/notifications/unread',
+    '/api/v1/notifications/{id}/destination',
+    '/api/v1/notifications/{id}/read',
     '/api/v1/patient-link-requests',
     '/api/v1/patient-link-requests/{id}',
     '/api/v1/patient-link-requests/{id}/cancel',
     '/api/v1/patient-link-requests/{id}/respond',
   ]);
+  for (const [path, methods] of Object.entries(document.paths)) {
+    if (!path.startsWith('/api/v1/notifications')) continue;
+    for (const method of Object.keys(methods)) {
+      const result = await fetch(url + path.replace('{id}', 'invalid'), {
+        method: method.toUpperCase(),
+      });
+      assert.equal(result.status, 401);
+    }
+  }
   const response = await fetch(url + '/api/v1/health');
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ok' });

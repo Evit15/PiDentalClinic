@@ -1,3 +1,5 @@
+import '../notifications/push.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -24,7 +26,9 @@ class Session extends AsyncNotifier<Profile?> {
   Future<void> signIn() => _run(ref.read(repositoryProvider).signIn);
   Future<void> retry() => _run(ref.read(repositoryProvider).restore);
   Future<void> signOut() => _run(() async {
-    await ref.read(repositoryProvider).signOut();
+    final api = ref.read(repositoryProvider);
+    await syncPush(api, logout: true);
+    await api.signOut();
     return null;
   });
 

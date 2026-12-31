@@ -62,3 +62,13 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 ## Future phases
 
 Web (FUT-01) follows Android and iOS (FUT-02) follows Web, each only on explicit request. Phone OTP (AUTH-04) is deferred without an assigned version. Verify additional provider linking under AUTH-03 when that provider is introduced. Camera and image storage, odontogram, PDF receipts, online payments and optional Zalo OA or ZBS integration (FUT-03 through FUT-07) remain outside this roadmap. v0.18 uses the Android share sheet only.
+
+## Owner proposals after v0.19.0 Notifications
+
+For review only. Keep two persistent environments, Development and Production. Isolated test resources are temporary.
+
+- v0.19.1 Production Authentication & Admin Bootstrap. Reconcile proposed default PATIENT onboarding with membership and personal grant policies before implementation.
+- v0.19.2 DEV/PROD Environment Isolation & Flutter Flavors. Separate Firebase projects, credentials and job targets.
+- v0.20.0 Security, QA & GCP Readiness.
+- v0.21.0 Real Device UAT on DEV & Production Deployment.
+- v1.0.0 Android Production Release.

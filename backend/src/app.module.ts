@@ -1,3 +1,4 @@
+import { NotificationModule } from './modules/notifications/controller.js';
 import { ReportModule } from './modules/reports/controller.js';
 import { BillingModule } from './modules/billing/controller.js';
 import { ClinicalModule } from './modules/clinical/controller.js';
@@ -38,6 +39,7 @@ export class AppModule {
         ClinicalModule.configure(identity),
         BillingModule.configure(identity),
         ReportModule.configure(identity),
+        NotificationModule.configure(identity),
       ],
     };
   }

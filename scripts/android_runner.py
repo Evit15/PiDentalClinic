@@ -27,6 +27,8 @@ MANIFEST = {
     'services': ('catalog', 50, ['PI_SERVICES_OK']),
     'schedule': ('doctor calendar', 45, ['PI_SCHEDULE_OK']),
     'no_grant': ('unlinked booking and report denial', 25, ['PI_NO_GRANT_OK']),
+    'notifications': ('A-L inbox, grants, schedule, devices and native taps', 95,
+                      ['PI_NOTICE_LOGIN_OK','PI_NOTICES_OK']),
     'sharing': ('report intents, cold restore and chooser', 65, ['PI_SHARE_LOGIN_OK','PI_SHARING_OK']),
     'booking': ('clock, appointments, clinical, history, invoices', 240, ['PI_BOOKING_OK']),
 }
@@ -40,6 +42,7 @@ WRITES = {
     'services': {'catalog'},
     'schedule': {'calendar'},
     'no_grant': {'unlinked'},
+    'notifications': {'notice-clinic','notice-clock','notice-accounts','notice-installation'},
     'sharing': {'report-cache','chooser','report-session'},
     'booking': {'clinic-db', 'clinic-clock'},
 }

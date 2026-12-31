@@ -555,7 +555,8 @@ class ReportLinks {
             clinic.roles.contains(role) &&
             Access([clinic], clinic, role).views.contains(target.view)) {
           ref.read(accessProvider.notifier).select(clinic.id, role);
-          router.go('/reports', extra: target);
+          // Preserve the validated destination across GoRouter state serialization.
+          router.go('/reports', extra: target.link);
           return;
         }
       }

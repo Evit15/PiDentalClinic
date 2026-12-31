@@ -96,6 +96,16 @@ void bookingWorkflow({required bool noGrant}) {
       await settle();
     }
 
+    // The keyboard can leave a submit button at the viewport edge.
+    Future<void> submitCentered(Finder button) async {
+      await wait(button);
+      await Scrollable.ensureVisible(t.element(button), alignment: 0.5);
+      await settle();
+      expect(button.hitTestable(), findsOneWidget);
+      await t.tap(button);
+      await settle();
+    }
+
     Future<void> press(String label) => tap(find.text(label));
     Future<void> back() => tap(find.byType(BackButton));
     Future<void> signIn(String name) async {
@@ -747,7 +757,7 @@ void bookingWorkflow({required bool noGrant}) {
     await wait(find.text('Bổ sung hồ sơ'));
     await enter('Lý do bổ sung', 'Synthetic reason');
     await enter('Nội dung bổ sung', 'Synthetic addition');
-    await press('Ký bổ sung');
+    await submitCentered(find.widgetWithText(FilledButton, 'Ký bổ sung'));
     await press('Xác nhận');
     await wait(find.text('Đã ký bổ sung'));
     final path = "$staff/clinical/${clinical['id']}";
@@ -983,7 +993,9 @@ void bookingWorkflow({required bool noGrant}) {
       await tap(last ? find.text(action).last : find.text(action));
       if (amount != null) await enter('Số tiền giao dịch (VND)', amount);
       if (admin) await enter('Lý do bắt buộc', 'Synthetic');
-      await press('Kiểm tra giao dịch');
+      await submitCentered(
+        find.widgetWithText(OutlinedButton, 'Kiểm tra giao dịch'),
+      );
       await press('Xác nhận giao dịch');
       await wait(find.textContaining('Đã ghi nhận PAY-'));
       await wait(find.text('Lịch sử bệnh nhân'));

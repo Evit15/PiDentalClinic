@@ -226,3 +226,9 @@ Every PiDental release must preserve its complete substantive final console comp
 ### v0.18 report sharing
 
 See [workflow and fixture ownership](releases/v0.18.md#native-lifecycle-and-verification). For focused development run `./scripts/run_android_tests.sh --debug-batch --groups sharing`. The first cold launch must emit PI_SHARE_LOGIN_OK. The restored process must pass both MIME and chooser checks, handle all package-scoped VIEW events, and emit PI_SHARING_OK. The native probe and sink are added only to the disposable project. Never select a recipient.
+
+### Notification PostgreSQL checks
+
+After the Nest build, run `bash scripts/notifications/verify.sh` at the repository root. The release runner uses its private copy. A disposable PostgreSQL 17 container on loopback receives migrations and an isolated synthetic fixture before the notification upgrade. SQL checks defaults, personal replacements and invalidation. The Node harness exercises Prisma, controller methods and concurrent processing with a deterministic provider. No real push or persistent database is involved.
+
+Run `TARGET_EMULATORS=2 ./scripts/run_android_tests.sh --debug-batch --groups notifications` for targeted device checks. The runner seeds only its private mobile copy, authenticates separate synthetic users and installs a disposable probe. It substitutes a synthetic registration token, grants POST_NOTIFICATIONS for the first launch and revokes it for the next. PI_NOTICE_BACKGROUND_OK requires a stopped activity and an active notification with a content intent in the access channel. PI_NOTICE_LOGIN_OK verifies a warm PendingIntent. PI_NOTICES_OK covers a restarted app with test-supplied cold intent extras and an expired session. These checks do not establish live FCM receipt. Never reuse the development installation or any real account as a test recipient.

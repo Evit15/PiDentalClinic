@@ -1,3 +1,4 @@
+import '../../notifications/inbox.dart';
 import '../../reports/reports.dart';
 import '../../billing/billing.dart';
 import '../../appointments/domain/booking.dart';
@@ -61,6 +62,7 @@ class HomeScreen extends ConsumerWidget {
                       style: theme.textTheme.titleLarge,
                     ),
                     Text(user.email),
+                    const NoticeBell(),
                     const RoleHome(),
                     if (ref.watch(accessProvider).value?.views.isNotEmpty ==
                         true)

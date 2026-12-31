@@ -53,4 +53,6 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     // Initialize the default Firebase app without enabling analytics or sign-in.
     implementation("com.google.firebase:firebase-common")
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-auth")
 }

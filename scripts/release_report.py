@@ -46,10 +46,14 @@ def reconstruct(rows):
                 continue
             wall = now-task['begin']
             elapsed = event.get('seconds',wall)
-            if wall < 0 or elapsed < 0 or abs(wall-elapsed)>1:
+            if wall < 0 or elapsed < 0 or elapsed-wall>1:
                 warnings.append('Clock mismatch '+event['id'])
                 task.update(status='CLOCK ERROR')
                 continue
+            # A suspended host can advance UTC while its monotonic clock stops.
+            # Preserve both observations without inventing a position for the gap.
+            if wall-elapsed>1:
+                task['clock_gap_s'] = wall-elapsed
             task.update(event, end=now,duration=elapsed)
             if task.get('reason')=='unspecified' and task.get('scope')=='full':
                 task['reason']='full verification'
@@ -69,7 +73,7 @@ def reconstruct(rows):
 def slices(tasks):
     edges = []
     for i,t in enumerate(tasks):
-        if t.get('end',0)>t['begin']:
+        if 'clock_gap_s' not in t and t.get('end',0)>t['begin']:
             edges.extend([(t['begin'],1,i),(t['end'],0,i)])
     live = {}
     previous = None
@@ -97,6 +101,8 @@ def ledger(tasks):
 
 
 def concurrency(tasks):
+    # Host API probes and provider calls stay in the ledger, outside device overlap.
+    tasks = [t for t in tasks if t.get('device') is not None]
     total = sum(t.get('duration',0) for t in tasks)
     union = overlap = peak = 0
     for seconds,live in slices(tasks):
@@ -128,7 +134,7 @@ def render(rows):
     gaps=[]
     cursor=first['begin']
     for t in tasks:
-        if 'end' not in t:
+        if 'end' not in t or 'clock_gap_s' in t:
             continue
         if t['begin']>cursor:
             gaps.append((cursor,t['begin']))
@@ -140,6 +146,7 @@ def render(rows):
              '', f"Start {stamp(first['begin'])} · Finish {stamp(last['begin']) if done else 'pending'} · Evidence through {stamp(last['begin'])}",
              '', f'Calendar {duration(calendar)} · Active {duration(active)} · Waiting {duration(waiting)} · Interruptions {duration(gap)} · Unknown {duration(unknown)}',
              '', 'Only closed spans count. Open or abandoned work has no inferred duration. Unmarked session gaps remain unknown. Elapsed phases do not measure inference or CPU time. Quotas are remaining percentages, not token counts. Missing fields are unknown.',
+             'clock_gap_s marks excess UTC time over measured duration. These spans retain outcomes and elapsed measurements but are excluded from interval totals. Independently measured nested spans still count.', '',
              *warnings, '', '## B. Timeline','',
              '|#|Session|Start ICT|End ICT|Duration|Activity|Description|Result|Evidence|',
              '|---|---|---|---|---|---|---|---|---|']
