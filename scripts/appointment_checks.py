@@ -395,6 +395,8 @@ def verify_appointments(api, request, tokens, check, sql, clock):
     start_body=body(2)
     race(*[lambda:walk(w5,'start',start_body,'doctor')]*2)
     later,_=snapshot('WALK_IN',w5,'UNKNOWN','Second')
+    snapshots=call('doctor',later+'/history?kind=VISIT&snapshots=medical')['entries']
+    check({(r['snapshot']['history'],r['snapshot']['allergyStatus']) for r in snapshots}=={('First','NONE'),('Second','UNKNOWN')},'Snapshot merge')
     old=call('doctor',prior+'/plans')
     check(not old['ongoing'] and old['plans']==call('doctor',later+'/plans')['plans'],'Longitudinal owner')
     body_plan=dict(title='Synthetic',rationale='Test',requestId=str(uuid4()),phases=[])
@@ -459,6 +461,9 @@ def verify_appointments(api, request, tokens, check, sql, clock):
     finished=detail_of(visit)
     check(len(finished['actual'])==3 and finished['start']==visit['start'] and finished['status']=='COMPLETED','Operational timestamps')
     check(sql("SELECT count(*) FROM appointment_events WHERE actor_id IS NULL")=='0','Missing actor')
+    from history_checks import other_doctor
+    prior_id=sql(f"SELECT id FROM encounters WHERE appointment_id='{visit['id']}'")
+    other_doctor(call,check,staff,register,walk,body,second,p,sid,prior_id)
     from plan_checks import verify_signed_plan
     verify_signed_plan(call,staff,race,check,register,walk,body,doc,patient('Plan Visits'),sid,prior)
     path=catalog+'/'+sid

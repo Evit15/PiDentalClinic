@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+
 import 'plans.dart';
 import '../services/data/service_repository.dart';
 import 'procedures.dart';
@@ -413,6 +415,18 @@ class _ClinicalState extends State<ClinicalScreen> {
       appBar: AppBar(
         title: Text(signed ? 'Hồ sơ khám · Đã ký' : 'Hồ sơ khám'),
         actions: [
+          if (record != null)
+            IconButton(
+              key: const ValueKey('history'),
+              tooltip: 'Lịch sử điều trị',
+              icon: const Icon(Icons.history),
+              onPressed: busy || dirty || operation != null
+                  ? null
+                  : () => context.push(
+                      '/history',
+                      extra: (widget.api, record!.id),
+                    ),
+            ),
           if (record != null && widget.catalog != null)
             IconButton(
               key: const ValueKey('plans'),

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.14.0 — Patient treatment history
+
+- Added a Doctor-only overview and paged clinical timeline with date, status, service, diagnosis and FDI filters.
+- Added read-only Vietnamese Android views for encounters, chart observations, historical allergy and medical snapshots, procedures, revisions, staff-recorded decisions and current progress.
+- Reused existing clinical data and D-06 ownership. No schema change. Full unattended checks and Android verification passed.
+
 ### v0.13.0 — Treatment plans
 
 - Added owner-only patient plans across consultations, ordered phases, planned dates, catalog snapshots, FDI surfaces and diagnosis references.

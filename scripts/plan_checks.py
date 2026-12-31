@@ -23,13 +23,15 @@ def verify_plans(call, race, check, sql, path, service, foreign, procedures):
     create(409, requestId=plan['requestId'])
     url = base+'/'+plan['id']
     for who in ['admin','receptionist','assistant','patient','outside','inactive','booking-owner','multi']:
-        for endpoint in [base, base+'/options', url]:
+        for endpoint in [base, base+'/options', url, path+'/history']:
             call(who, endpoint, status=404 if who=='multi' else 403)
 
+    from urllib.parse import urlencode
+    resume=path+"/history?"+urlencode(dict(cursor=call("doctor",path+"/history?limit=1")["next"]))
     member=plan['doctorId']
     for state in ['SUSPENDED','REVOKED']:
         sql(f"UPDATE clinic_memberships SET status='{state}' WHERE id='{member}'")
-        for endpoint in [url,base,base+'/options']:
+        for endpoint in [url,base,base+'/options',path+'/history',resume]:
             call('doctor',endpoint,status=403)
         create(403)
         sql(f"UPDATE clinic_memberships SET status='ACTIVE' WHERE id='{member}'")

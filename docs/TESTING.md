@@ -120,3 +120,7 @@ Run `flutter test --reporter failures-only test/procedures_test.dart` and, after
 Use the focused commands above with `dist/tests/test/plans.spec.js` and `test/plans_test.dart`. The full gate invokes `scripts/plan_checks.py` within the disposable appointment fixtures. It exercises real owner checks, suspension and revocation, protected SQL rows, concurrent decisions, allocation races, signed visits and completion. Synthetic role changes are confined to the disposable database.
 
 The isolated booking APK opens the Doctor examination, edits two phases, selects chart and diagnosis references, records acceptance, defers and resumes care, documents procedures, allocates explicit units, replaces the active revision and checks historical decisions. Refusal, cancellation and denials run before the booking success marker. Do not use development patient records for these scenarios.
+
+### Patient treatment history
+
+Run `python3 -B scripts/history_benchmark.py` from the repository root with Docker for the disposable [query plan fixture](DATABASE.md#history-query--v0140). The unattended runner checks synthetic clinical table digests, same-patient isolation, access loss between pages and signed snapshots. The isolated booking scenario must emit PI_HISTORY_OK and PI_BOOKING_OK. The first covers the Doctor history workflow. The second includes the subsequent account switches and denial checks. No manual Google login is involved.

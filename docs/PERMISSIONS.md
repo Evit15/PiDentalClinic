@@ -32,7 +32,7 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Read or enter encounter and procedure data | Responsible active Doctor only | See v0.11 below. Procedures deferred |
 | Confirm treatment | Doctor within clinical scope | An Assistant role alone cannot confirm |
 | Amend confirmed records | Original Doctor may append signed additions | No replacement signer |
-| View personal treatment history | Deferred | No general participant search |
+| View patient treatment history | Active responsible Doctor | Independently owned sources only |
 | Create and edit services, categories and prices | Doctor or Admin in clinic | See catalog matrix below |
 | Issue invoices, discount, receive or allocate payments | OPEN D-03/D-07 | Report access does not confer billing rights |
 | Generate and share daily report | Receptionist or Admin in clinic | Aggregate data only |
@@ -165,3 +165,7 @@ The examination matrix also governs every procedure, link, history entry and sig
 Creation requires the authenticated active Doctor's own ongoing appointment or walk-in consultation. Validate and audit its encounter even when the optional origin is omitted. Derive the responsible membership and user on the server. Only that original active user with that same active membership and active Doctor grant in the original clinic may list, read history, revise, record decisions or manage execution for that patient across visits. Later operations need no ongoing visit. Suspension or revocation denies access immediately. No inheritance, transfer or delegation.
 
 Each origin, diagnosis and procedure must independently belong to that doctor's authorized encounters for the same patient and clinic. Ownership adds no record access. No other staff, administrative, patient or family authority grants plan access.
+
+## Patient treatment history
+
+Apply the examination and D-06 rules independently on every history request. A qualifying encounter supplies only the patient scope. Check active account, membership and Doctor assignment again in the transaction. Match both original user and membership on every root. Filter linked plan references through the same owned plans. Never inherit authority from another visit, a plan, a directory record, a patient grant or administrative duties. No Assistant, Receptionist, Admin-only, Patient or family access. Do not project clinical history into directory, appointment or queue responses.

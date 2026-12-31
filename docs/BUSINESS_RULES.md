@@ -33,7 +33,7 @@ Save partial drafts with the current version. To sign, require complaint, assess
 
 Use FDI quadrants 1–4 with positions 1–8 for permanent teeth and 5–8 with positions 1–5 for primary teeth. Patient right appears on the left. Mixed mode permits both sets. Unrecorded teeth have no implied finding. SOUND, MISSING and NOT_ASSESSED each stand alone. Incisal applies to positions 1–3 and occlusal to posterior teeth. Findings describe observations only. Diagnoses can be uncertain or explicitly deferred, general or linked to one tooth per entry. Free-text classification codes have no terminology validation.
 
-A plan groups work over time. A planned date alone does not reserve a slot. A plan item can move from planned to completed or cancelled independently. Link performed work only to the matching plan, patient and service. One completed item does not close the entire plan. For personal history, select encounters by participant, then filter by local date and existence of a matching procedure. Return each encounter once.
+A plan groups work over time. A planned date alone does not reserve a slot. A plan item can move from planned to completed or cancelled independently. Link performed work only to the matching plan, patient and service. One completed item does not close the entire plan. For [patient history](releases/v0.14.md), filter the doctor's own encounters by clinic date and service existence once per visit. Keep conflicting snapshots dated separately. Missing information is distinct from explicitly unknown or negative findings. Never infer resolution, current tooth state or current allergies. Show signed corrections separately.
 
 ## Catalog and money · SVC, BILL
 

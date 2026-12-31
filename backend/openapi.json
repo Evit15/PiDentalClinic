@@ -4873,6 +4873,176 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinicId}/appointments/clinical/{id}/history": {
+      "get": {
+        "operationId": "ClinicalController_history_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "through",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VISIT",
+                "SIGNED",
+                "ADDENDUM",
+                "DIAGNOSIS",
+                "FINDING",
+                "PROCEDURE",
+                "PLAN",
+                "REVISION",
+                "PROPOSE",
+                "ACCEPT",
+                "DECLINE",
+                "PROGRESS",
+                "COMPLETE",
+                "CANCEL",
+                "WITHDRAW"
+              ]
+            }
+          },
+          {
+            "name": "tooth",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "surface",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MESIAL",
+                "DISTAL",
+                "OCCLUSAL",
+                "INCISAL",
+                "BUCCAL",
+                "LINGUAL"
+              ]
+            }
+          },
+          {
+            "name": "service",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "encounter",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "snapshots",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "procedure",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plan",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Clinical"
+        ]
+      }
+    },
     "/api/v1/clinics/{clinicId}/appointments/clinical/{id}": {
       "get": {
         "operationId": "ClinicalController_detail_api/v1",
@@ -6825,7 +6995,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.13.0",
+    "version": "0.14.0",
     "contact": {}
   },
   "tags": [],
@@ -7163,19 +7333,44 @@
       "HistoryPage": {
         "type": "object",
         "properties": {
-          "items": {
+          "patient": {
+            "type": "string"
+          },
+          "doctor": {
+            "type": "string"
+          },
+          "visits": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "number"
+          },
+          "latestVisit": {
+            "type": "string"
+          },
+          "lastSigned": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "entries": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/HistoryEvent"
+              "$ref": "#/components/schemas/Entry"
             }
           },
-          "hasMore": {
-            "type": "boolean"
+          "next": {
+            "type": "string"
           }
         },
         "required": [
-          "items",
-          "hasMore"
+          "patient",
+          "doctor",
+          "visits",
+          "completed",
+          "latestVisit",
+          "lastSigned",
+          "entries"
         ]
       },
       "CategoryView": {
@@ -9447,6 +9642,133 @@
           "signedAt",
           "status",
           "addenda"
+        ]
+      },
+      "MedicalSnapshot": {
+        "type": "object",
+        "properties": {
+          "allergyStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "allergyConfirmed": {
+            "type": "boolean"
+          },
+          "allergies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllergyRow"
+            }
+          },
+          "conditions": {
+            "type": "string",
+            "nullable": true
+          },
+          "history": {
+            "type": "string",
+            "nullable": true
+          },
+          "medication": {
+            "type": "string",
+            "nullable": true
+          },
+          "precautions": {
+            "type": "string",
+            "nullable": true
+          },
+          "historyNotes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "allergyStatus",
+          "allergyConfirmed",
+          "allergies",
+          "conditions",
+          "history",
+          "medication",
+          "precautions",
+          "historyNotes"
+        ]
+      },
+      "Entry": {
+        "type": "object",
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/MedicalSnapshot"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recorded": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "relatedPlans": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "revisionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "action": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "targets": {
+            "type": "string"
+          },
+          "encounter": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "at",
+          "recorded",
+          "source",
+          "entityId",
+          "relatedPlans",
+          "serviceId",
+          "revisionId",
+          "action",
+          "description",
+          "status",
+          "domain",
+          "targets",
+          "encounter"
         ]
       },
       "ProcedureChange": {

@@ -1,3 +1,4 @@
+import '../features/clinical/history.dart';
 import '../features/services/data/service_repository.dart';
 import '../features/clinical/screen.dart';
 import '../features/appointments/data/repository.dart';
@@ -44,6 +45,11 @@ final _routerProvider = Provider((ref) {
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
+      if (path == '/history' &&
+          (ref.read(accessProvider).value?.role != Role.doctor ||
+              state.extra is! (AppointmentRepository, String))) {
+        return '/denied';
+      }
       if (path == '/clinical' &&
           (ref.read(accessProvider).value?.role != Role.doctor ||
               state.extra is! DailyVisit)) {
@@ -77,6 +83,33 @@ final _routerProvider = Provider((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/history',
+        builder: (_, state) => Consumer(
+          builder: (_, ref, _) {
+            final scope = ref.watch(historyScopeProvider);
+            if (scope == null ||
+                state.extra is! (AppointmentRepository, String)) {
+              return const Denied();
+            }
+            final (api, id) = state.extra as (AppointmentRepository, String);
+            if (!identical(api, scope.api)) {
+              return const Denied();
+            }
+            return History(
+              api,
+              id,
+              key: ValueKey((scope, id)),
+              onDenied: () {
+                ref.read(accessProvider.notifier).refresh();
+                if (ref.context.mounted) {
+                  ref.context.go('/denied');
+                }
+              },
+            );
+          },
+        ),
+      ),
       GoRoute(
         path: '/clinical',
         builder: (_, state) {

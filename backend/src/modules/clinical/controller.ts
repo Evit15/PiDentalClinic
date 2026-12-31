@@ -1,3 +1,5 @@
+import { HistoryQuery, HistoryPage } from './history.js';
+import { Query } from '@nestjs/common';
 import { PlanController } from '../plans/controller.js';
 import { PlanService } from '../plans/service.js';
 import {
@@ -44,6 +46,15 @@ class ClinicalController {
   @ApiCreatedResponse({ type: ClinicalView })
   open(@Req() r: Request, @Body() body: OpenVisit) {
     return this.api.visit(r.clinic, undefined, body);
+  }
+  @Get(':id/history')
+  @ApiOkResponse({ type: HistoryPage })
+  history(
+    @Req() r: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: HistoryQuery,
+  ) {
+    return this.api.history(r.clinic, id, q);
   }
   @Get(':id')
   @ApiOkResponse({ type: ClinicalView })

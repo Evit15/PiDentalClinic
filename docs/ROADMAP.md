@@ -23,7 +23,7 @@ The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 2
 | [v0.11 Treatment Records and Dental Examination](releases/v0.11.md) | 20 | TRT-01 TRT-02 TRT-03 TRT-04 TRT-05 |
 | [v0.12 Treatment Procedures](releases/v0.12.md) | 10 | TRT-04 TRT-05 SVC-02 |
 | [v0.13 Treatment Plans](releases/v0.13.md) | 10 | PLAN-01 PLAN-02 |
-| [v0.14 Staff History](releases/v0.14.md) | 5 | HIST-01 |
+| [v0.14 Patient Treatment History](releases/v0.14.md) | 5 | HIST-01 |
 | [v0.15 Billing](releases/v0.15.md) | 15 | BILL-01 BILL-03 SVC-02 |
 | [v0.16 Payment History](releases/v0.16.md) | 15 | BILL-02 BILL-03 |
 | [v0.17 Daily Report](releases/v0.17.md) | 10 | RPT-01 RPT-02 |

@@ -73,6 +73,8 @@ def verify_procedures(call, race, check, sql, path, source, service, foreign, ac
     from plan_checks import verify_plans
     plan_url=verify_plans(call,race,check,sql,path,service,foreign,call("doctor",path)["procedures"])
     sql(f"UPDATE services SET name='Changed',status='ARCHIVED',archived_at=now(),archived_by='{actor}' WHERE id='{service}'")
+    from history_checks import verify_history
+    verify_history(call,check,sql,path,service,call('doctor',path)['procedures'])
     send(command('CREATE',11,**data),400)
     correction=command('EDIT',11,p,**data,outcomeNotes='Corrected')
     result=compete(lambda:send(correction,(201,409)),lambda:sign(11,(201,409)))

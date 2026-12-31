@@ -376,9 +376,17 @@ def android_tests(adb, app):
         check(pid.isdigit(), 'Test app failed to start')
 
         captured = False
+        history_seen = False
         def finished():
-            nonlocal captured
+            nonlocal captured, history_seen
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
+            if marker=='PI_BOOKING_OK' and 'PI_HISTORY_OK' in lines and not history_seen:
+                print('PASS Android PI_HISTORY_OK')
+                history_seen=True
+            if 'EXCEPTION CAUGHT' in lines:
+                locations=re.findall(r'\b(?:booking_test|history)\.dart:\d+',lines)
+                if locations:
+                    print('Android source locations',', '.join(dict.fromkeys(locations))[:280])
             check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
                   'Android runtime error: '+marker)
             capture = {'PI_ACCESS_OK':'family', 'PI_SERVICES_OK':'catalog','PI_SCHEDULE_OK':'schedule','PI_BOOKING_OK':'booking'}.get(marker)
@@ -395,6 +403,8 @@ def android_tests(adb, app):
             return marker in lines and 'All tests passed!' in lines
 
         wait('Android '+marker, finished, {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 660}.get(marker, 150))
+        if marker=='PI_BOOKING_OK':
+            check(history_seen,'Missing Android history verification')
         print('PASS Android', marker)
 
     install('backend_test.dart')

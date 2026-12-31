@@ -78,7 +78,7 @@ const kinds = [
   'IMPACTED',
   'OTHER',
 ];
-const surfaces = [
+export const surfaces = [
   'MESIAL',
   'DISTAL',
   'OCCLUSAL',

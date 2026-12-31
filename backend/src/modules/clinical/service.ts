@@ -1,3 +1,4 @@
+import { history, type HistoryQuery } from './history.js';
 import { procedureQuery, procedureView, mutate, event } from './procedures.js';
 import { ProcedureChange, validateTooth } from './dto.js';
 import {
@@ -62,6 +63,10 @@ const numbered = <T>(rows: T[]) =>
 @Injectable()
 export class ClinicalService {
   constructor(private db: Database) {}
+  history(c: Context, id: string, q: HistoryQuery) {
+    if (!this.db.client) throw new ServiceUnavailableException();
+    return this.db.client.$transaction((tx) => history(tx, c, id, q));
+  }
   visit(
     c: Context,
     id?: string,

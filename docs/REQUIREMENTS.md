@@ -96,11 +96,11 @@ A provider link connects a sign-in method to an account. A patient access permis
 | BILL-02 | Core | Record cash and bank transfers, including deposits and partial payments. Preserve payment history. No online gateway is required initially. | A cash deposit and a later bank transfer remain separately identifiable by amount, method and date. Neither requires an online payment. |
 | BILL-03 | Core | Distinguish invoice totals, actual receipts and outstanding balances. Count applied deposits only once. | For an invoice of 270, an applied deposit of 50 and a partial payment of 100 yield receipts of 150 and a balance of 120. The invoice total remains 270. |
 
-## 10. Staff history
+## 10. Patient treatment history
 
 | ID | Priority | Business rule | Acceptance criteria |
 | --- | --- | --- | --- |
-| HIST-01 | Core | Doctors and Assistants can view encounters they participated in and filter by date and service. | Each role can filter independently or combine both filters. The result excludes encounters without that staff member's participation. |
+| HIST-01 | Core | Doctors can review authorized patient history across visits and owned treatment plans. | Filter by clinic day, service, event, status or FDI target. Apply [independent source authorization](PERMISSIONS.md#patient-treatment-history) before projection and paging. |
 
 ## 11. Notifications
 

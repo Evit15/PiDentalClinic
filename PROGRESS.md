@@ -389,11 +389,22 @@ scripts/test-all.sh exited 0. Backend 40 and Flutter 91 passed, lint, formatting
 - Development API PID 85808 on 8080 returned 200 ok and 200 ready. Normal debug PID 27312 showed “Đã kết nối máy chủ và cơ sở dữ liệu.” Both app requests returned 200 with no app-scoped Flutter or fatal errors. Left running for manual review.
 - Main c119c50 before local release commit. Only v0.13 changes selected. [Operational limits](docs/releases/v0.13.md#operational-limits) apply. Stop after commit. No push or deployment.
 
-## [v0.14 Staff History](docs/releases/v0.14.md)
+## [v0.14 Patient Treatment History](docs/releases/v0.14.md)
 
-- [ ] v0.14-T1 · A · 1.5h — Select history by authenticated participant
-- [ ] v0.14-T2 · A · 2h — Combine date and service filters
-- [ ] v0.14-T3 · A · 1.5h — Connect filters and reset state
+- [x] v0.14-T1 — Authorize patient history independently per encounter and owned plan
+- [x] v0.14-T2 — Provide bounded overview, timeline, snapshots, source links, search, date, status, service and FDI filters
+- [x] v0.14-T3 — Connect Vietnamese Doctor workflow, reset sensitive state and verify on Android
+
+### Release evidence · 2026-12-31
+
+- Started on clean main 506a676 after confirming all v0.13 gates. Both development connections matched [inventory](docs/INFRASTRUCTURE.md) and reported 14 successful migrations. Recovery not independently verified. No new migration, approval, database synchronization, restore or settings change. Prior checksums and migration files untouched.
+- Approved release scope supersedes the earlier Assistant scenario. The original active Doctor membership and user must own each source. Independent synthetic records for another Doctor on the same patient did not change results. Tests exercised denied roles, foreign clinic, suspended and revoked memberships with an existing cursor, related records and clinical source digests before and after reads.
+- [Query fixture and limits](docs/DATABASE.md#history-query--v0140) measured 15.189 ms execution across 3,800 candidates in PostgreSQL 17 with copied indexes. No clinical history table. See [reading rules](docs/releases/v0.14.md).
+- Fixed the initial patient relation lookup. Targeted Node validation, contract, Flutter provider, widget and isolated API checks passed. A focused helper needed the SDK path. Android replay exposed inconsistent widget key types. The first full gate stopped at a tooth finding beyond page one. Explicit String keys and paging to the original finding passed focused replays. No test removed.
+- Final scripts/test-all.sh exited 0. All 42 backend and 94 Flutter tests passed. Format, lint, static analysis, schema, OpenAPI, Docker and APK builds passed. Isolated PostgreSQL replay, populated upgrades, authorization, rollback, races, clinical immutability, plan continuity, snapshots, service archive, date boundaries and deterministic paging passed. All 15 usage checker tests passed.
+- Emulator-5554 passed probes, automated authentication and switching, patients, family, services, schedules, appointment lifecycle, walk-ins, queue, signed visits, procedures and plan revisions. PI_HISTORY_OK and PI_BOOKING_OK covered the multi-visit overview, two timeline pages, combined date range, snapshots, signed read-only chart, diagnoses, completed/cancelled services, tooth 18 across pages, effective and superseded revisions, two decisions, reused 2/2 progress, other Doctor and Receptionist denial and no stale visible history. Runtime log checks passed. Disposable stack removed.
+- Normal debug run exited 0 on emulator-5554, app PID 7873 showed “Đã kết nối máy chủ và cơ sở dữ liệu.” API PID 94658 on 8080 returned 200 ok and ready, both app requests 200, no app-scoped Flutter or fatal errors. Left running. No real sign-in change.
+- Only v0.14 release files selected for local commit. Stop after commit. No push, tag or deployment.
 
 ## [v0.15 Billing](docs/releases/v0.15.md)
 

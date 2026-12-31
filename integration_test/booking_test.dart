@@ -707,12 +707,95 @@ void main() {
     final updated = await get(path);
     expect(updated['addenda'].length, 1);
     expect({...updated, 'addenda': []}, clinical);
+    final history = '$path/history';
+    final page = await get('$history?limit=10');
+    expect(page['visits'], greaterThanOrEqualTo(2));
+    expect(page['completed'], 2);
+    expect((await get('$history?search=PrivateVisit'))['entries'], isEmpty);
+    final firstPage = page['entries'] as List;
+    final nextPage =
+        (await get(
+              '$history?limit=10&cursor=${Uri.encodeComponent(page['next'])}',
+            ))['entries']
+            as List;
+    final combined = [...firstPage, ...nextPage];
+    final keys = combined.map((e) => "${e['at']}|${e['key']}").toList();
+    expect(keys, keys.toSet().toList()..sort((a, b) => b.compareTo(a)));
+    await tap(find.byKey(const ValueKey('history')));
+    await wait(find.text("${page['visits']} lần khám · 2 thủ thuật hoàn tất"));
+    expect(find.textContaining('PrivateVisit'), findsNothing);
+    expect(find.textContaining('Test A'), findsOneWidget);
+    await wait(find.byKey(ValueKey<String>(firstPage.first['key'])));
+    await press('Trang tiếp');
+    await wait(find.byKey(ValueKey<String>(nextPage.first['key'])));
+    await press('Bộ lọc');
+    await enter('Từ ngày (YYYY-MM-DD)', '2000-01-01');
+    await enter('Đến ngày (YYYY-MM-DD)', '2099-12-31');
+    await press('Áp dụng');
+    await wait(find.byKey(ValueKey<String>(firstPage.first['key'])));
+    Future<void> section(String label, String kind) async {
+      await tap(find.widgetWithText(ActionChip, label));
+      await wait(find.textContaining('$label · ').first);
+      final data = (await get('$history?kind=$kind'))['entries'] as List;
+      await wait(find.byKey(ValueKey<String>(data.first['key'])));
+    }
+
+    await press('Tiền sử và dị ứng theo lần khám');
+    await wait(find.textContaining('Synthetic history'));
+    expect(find.textContaining('Dị ứng tại lần khám'), findsAtLeastNWidgets(2));
+    await section('Lần khám', 'VISIT');
+    await tap(find.byKey(ValueKey("VISIT:${clinical['id']}:0")));
+    await wait(find.textContaining('Ký lúc'));
+    expect(find.textContaining('Synthetic history'), findsOneWidget);
+    expect(find.textContaining('Test A'), findsOneWidget);
+    expect(find.text('18\n•'), findsOneWidget);
+    expect(find.text('Lưu bản nháp'), findsNothing);
+    await back();
+    await section('Chẩn đoán', 'DIAGNOSIS');
+    expect(find.textContaining('Synthetic diagnosis'), findsWidgets);
+    await section('Thủ thuật', 'PROCEDURE');
+    expect(find.textContaining(service), findsNWidgets(3));
+    expect(find.textContaining('Đã hủy'), findsOneWidget);
+    await press('Chọn răng');
+    await press('18\n–');
+    await wait(find.text('Răng 18'));
+    await wait(find.textContaining(service));
+    // Newer plan and procedure events can push the original finding past page one.
+    final finding = find.byKey(ValueKey("FINDING:${clinical['id']}:0"));
+    for (
+      var pageIndex = 0;
+      pageIndex < 5 && finding.evaluate().isEmpty;
+      pageIndex++
+    ) {
+      await press('Trang tiếp');
+      await wait(find.text('Răng 18'));
+    }
+    expect(finding, findsOneWidget);
+    expect(
+      find.descendant(of: finding, matching: find.textContaining('Sâu răng')),
+      findsOneWidget,
+    );
+    await press('Xóa bộ lọc');
+    await wait(find.text('Synthetic plan'));
+    await press('Synthetic plan');
+    await wait(find.textContaining('Hiện tại · Hoàn tất 2/2'));
+    expect(find.textContaining('Có hiệu lực'), findsOneWidget);
+    expect(find.textContaining('Đã thay thế'), findsOneWidget);
+    expect(
+      find.textContaining('Bác sĩ ghi nhận · Đã đồng ý'),
+      findsNWidgets(2),
+    );
+    await back();
+    await back();
+    debugPrint('PI_HISTORY_OK');
     await back();
     await back();
     await back();
     await signIn('receptionist');
     await expectLater(get(path), throwsA(AuthFailure.forbidden));
     await expectLater(get('$path/plans'), throwsA(AuthFailure.forbidden));
+    await expectLater(get(history), throwsA(AuthFailure.forbidden));
+    expect(find.textContaining('Synthetic history'), findsNothing);
     expect((await arrival())['status'], 'COMPLETED');
     expect(
       (await get(daily)).toString(),
@@ -721,6 +804,8 @@ void main() {
     await signIn('multi');
     await expectLater(get(path), throwsA(AuthFailure.missing));
     await expectLater(get('$path/plans'), throwsA(AuthFailure.missing));
+    await expectLater(get(history), throwsA(AuthFailure.missing));
+    expect(find.textContaining('Synthetic history'), findsNothing);
     expect(
       ((await get(daily))['items'] as List).any((i) => i['id'] == walkId),
       isFalse,

@@ -64,10 +64,21 @@ def examine(call, staff, source, source_id, blocked, race, check, sql):
     addition.update(version=original['version'])
     call('doctor', path+'/addenda', dict(addition, reason=' '), 400)
 
+    from urllib.parse import urlencode
+    timeline=path+'/history'
+    old=call('doctor',timeline+'?limit=1')
+    cursor=timeline+'?'+urlencode(dict(limit=1,cursor=old['next']))
+    following=call('doctor',cursor)['entries']
+
     def append():
         return call('doctor', path+'/addenda', addition, (201,409))
 
     check(sorted(x[0] for x in race(append, append)) == [201,409], 'Duplicate addendum')
+    check(call('doctor',cursor)['entries']==following, 'Later addition disturbed page boundary')
+    additions=call('doctor',timeline+'?kind=ADDENDUM')['entries']
+    check(any(e['source']==a['id'] for e in additions),'Missing new signed addition')
+    check(call('doctor',timeline+'?kind=FINDING&tooth=55&surface=OCCLUSAL')['entries'],'Missing primary finding')
+    check(call('doctor',timeline+'?kind=DIAGNOSIS&tooth=11&encounter=SIGNED')['entries'],'Missing permanent diagnosis')
     signed = start()
     check(len(signed['addenda']) == 1 and dict(signed, addenda=[]) == original, 'Original changed')
     check('Synthetic complaint' not in str(call('receptionist', staff+'/daily-schedule')), 'Clinical leak')
