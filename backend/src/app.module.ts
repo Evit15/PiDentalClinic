@@ -1,3 +1,4 @@
+import { WebScheduleModule } from './modules/staff/schedule.js';
 import { WorkspaceModule } from './modules/staff/workspace.js';
 import { NotificationModule } from './modules/notifications/controller.js';
 import { ReportModule } from './modules/reports/controller.js';
@@ -42,6 +43,7 @@ export class AppModule {
         ReportModule.configure(identity),
         NotificationModule.configure(identity),
         WorkspaceModule,
+        WebScheduleModule,
       ],
     };
   }

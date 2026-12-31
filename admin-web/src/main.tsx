@@ -1,3 +1,5 @@
+import { Appointments } from "./appointments";
+import { SchedulePanel } from "./schedule";
 import { api } from "./api";
 import { sections, visibleSections, type Area } from "./domain";
 import { Workspace } from "./workspace";
@@ -298,6 +300,12 @@ function App() {
   ) : (
     button("Thiết lập MFA", "enroll")
   );
+  const Panel =
+    screen === "appointments"
+      ? Appointments
+      : screen === "schedule"
+        ? SchedulePanel
+        : Workspace;
   const active = user?.stage === "active";
   return (
     <>
@@ -347,7 +355,7 @@ function App() {
             </>
           )}
           {active && Object.hasOwn(sections, screen) ? (
-            <Workspace
+            <Panel
               key={screen}
               area={screen as Area}
               roles={user.businessRoles}

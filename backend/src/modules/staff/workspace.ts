@@ -52,7 +52,7 @@ import {
 } from '../services/dto.js';
 
 type Scoped = Request & { home: Context; recent: boolean };
-const Clinic = createParamDecorator(
+export const Clinic = createParamDecorator(
   (sensitive: unknown, ctx: ExecutionContext) => {
     const req = ctx.switchToHttp().getRequest<Scoped>();
     if (sensitive && !req.recent) return deny();
@@ -61,7 +61,7 @@ const Clinic = createParamDecorator(
 );
 
 @Injectable()
-class HomeGuard implements CanActivate {
+export class HomeGuard implements CanActivate {
   constructor(private readonly database: Database) {}
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest<Scoped>();

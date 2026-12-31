@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 export async function checkBrowser({
   metric,
+  doctor,
   base,
   initial,
   uid,
@@ -170,6 +171,7 @@ export async function checkBrowser({
       .locator("select[name=categoryId]")
       .selectOption({ label: "Nhóm thử" });
     await a.fill("currentPrice", "150000");
+    await a.fill("estimatedDurationMinutes", "30");
     await a.button("Lưu");
     await a.page.locator(".record").filter({ hasText: "Dịch vụ thử" }).click();
     await a.button("Lịch sử giá");
@@ -199,6 +201,107 @@ export async function checkBrowser({
     await a.button("Thu hồi quyền");
     await expect(patient).toBeVisible();
     metric("family");
+    await a.button("Thêm nhân viên");
+    await a.page.locator("select[name=role]").selectOption("DOCTOR");
+    await a.fill("name", "Bác sĩ thử");
+    await a.fill("username", "testdoctor");
+    await a.page.locator("form button").click();
+    const invitation = await a.page.locator("aside code").innerText();
+    await a.button("Đã lưu an toàn");
+    const d = await visit(doctor);
+    await d.onboard("testdoctor", invitation);
+    await d.button("Lịch bác sĩ");
+    await d.heading("Lịch bác sĩ");
+    const selector = d.page.getByRole("combobox", {
+      name: "Bác sĩ",
+      exact: true,
+    });
+    await expect(
+      selector.locator("option").filter({ hasText: "Tôi" }),
+    ).toHaveCount(1);
+    const own = await selector
+      .locator("option")
+      .filter({ hasText: "Tôi" })
+      .getAttribute("value");
+    await selector.selectOption(own);
+    await d.fill("date", "2035-01-01");
+    await d.button("Xem lịch");
+    await d.button("Sửa lịch tuần");
+    await d.button("Thêm ca");
+    await d.button("Lưu lịch");
+    await expect(d.page.getByText("08:00 – 12:00")).toBeVisible();
+    await d.button("Ngoại lệ 2035-01-01");
+    await d.button("Lưu lịch");
+    await expect(d.page.getByText("Nghỉ cả ngày")).toBeVisible();
+    await d.button("Ngoại lệ 2035-01-01");
+    await d.button("Xóa ngoại lệ");
+    await expect(d.page.getByText("08:00 – 12:00")).toBeVisible();
+    await d.button("Xem khung giờ");
+    await expect(d.page.getByText(/08:00–08:30/)).toBeVisible();
+    await expect(d.page.getByText("Lưu cấu hình")).toHaveCount(0);
+    expect(
+      await d.page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await a.button("Lịch bác sĩ");
+    await a.button("Nhật ký lịch");
+    await expect(
+      a.page.getByText(/DOCTOR_WEEKLY_SCHEDULE_UPDATED/),
+    ).toBeVisible();
+    metric("scheduling");
+    await a.button("Lịch hẹn");
+    await a.button("Đặt lịch");
+    const choosePatient = () =>
+      a.page.getByRole("button", { name: /Hồ sơ kiểm thử/ }).click();
+    await choosePatient();
+    await a.page.locator("[name=serviceId]").selectOption({ index: 1 });
+    await a.page.locator("[name=doctorId]").selectOption(own);
+    const monday = new Date(Date.now() + 7 * 3600000);
+    monday.setUTCDate(monday.getUTCDate() + 8 - monday.getUTCDay());
+    await a.fill("date", monday.toISOString().slice(0, 10));
+    await a.button("Tìm giờ trống");
+    await a.page.locator("[name=start]").selectOption({ index: 1 });
+    await a.button("Lưu lịch hẹn");
+    const visitCard = a.page
+      .locator(".visits article")
+      .filter({ hasText: "Hồ sơ kiểm thử" });
+    await expect(visitCard).toBeVisible();
+    await a.button("Tuần");
+    await visitCard.locator("button").click();
+    await a.button("Lịch sử lượt");
+    await a.heading("Lịch sử");
+    await a.button("Đổi lịch");
+    await a.button("Tìm giờ trống");
+    await a.page.locator("[name=start]").selectOption({ index: 2 });
+    await a.page.locator("[name=reason]").selectOption("PATIENT_REQUEST");
+    await a.button("Lưu · Đổi lịch");
+    await expect(visitCard).toBeVisible();
+    await a.button("Đến trực tiếp");
+    await choosePatient();
+    await visitCard.locator("button").click();
+    await a.button("Phân công");
+    await a.page.locator("[name=doctorId]").selectOption(own);
+    await a.button("Lưu · Phân công");
+    await expect(visitCard).toContainText("Đã phân công");
+    await d.button("Lịch hẹn");
+    await expect(d.page.getByText("Đặt lịch", { exact: true })).toHaveCount(0);
+    await d.button("Trong ngày");
+    await d.button("Đang chờ");
+    await d.page.locator(".visits article button").click();
+    await d.button("Lịch sử lượt");
+    await d.heading("Lịch sử");
+    await expect(
+      d.page.getByText("Bắt đầu khám", { exact: true }),
+    ).toBeVisible();
+    expect(
+      await d.page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await d.button("Đăng xuất");
+    await visitCard.locator("button").click();
+    await a.button("Hủy lượt");
+    await a.page.locator("[name=reason]").selectOption("OTHER");
+    await a.button("Lưu · Hủy lượt");
+    await expect(visitCard).toContainText("Đã hủy lượt");
+    metric("appointments");
     await a.button("Thêm nhân viên");
     await a.page.locator("select[name=role]").selectOption("ASSISTANT");
     await a.fill("name", "Nhân viên thử");

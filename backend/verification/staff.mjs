@@ -123,7 +123,8 @@ try {
   const { configureHttp } = await import('../dist/common/http.js');
   const initial = opaque(),
     hash = await hashPassword(initial),
-    admin = uuid();
+    admin = uuid(),
+    doctor = uuid();
   const bootstrap = () =>
     t.$transaction((tx) =>
       firstAdmin(tx, 'primary', 'Test', 'operator', 'Test', hash),
@@ -145,7 +146,7 @@ try {
     .overrideProvider(FirebaseVerifier)
     .useValue({
       verify: async (proof) => {
-        assert.ok([uid, admin].includes(proof));
+        assert.ok([uid, admin, doctor].includes(proof));
         return {
           uid: proof,
           projectId,
@@ -187,6 +188,7 @@ try {
         initial,
         uid,
         admin,
+        doctor,
         totp: (key) => factor(Secret.fromBase32(key), 'test').generate(),
       });
     } else {
@@ -252,6 +254,12 @@ try {
       }
       await onboard(a, 'OPERATOR', initial, admin);
       assert.equal((await a('status')).force, false);
+      const settings = await a('/schedule/settings', {}, 201);
+      assert.equal(settings.timeZone, 'Asia/Ho_Chi_Minh');
+      await a('/schedule/doctors', { clinicId: uuid() }, 400);
+      await a('/appointments/list', { actorId: uuid() }, 400);
+      await a('/appointments/list', {}, 403, 'https://invalid.example');
+      await a('/appointments/audit', {}, 201);
       await a('force', {}, 403);
       await a('/patients/list', {}, 403, 'https://invalid.example');
       await a('/patients/list', { clinicId: uuid() }, 400);
@@ -320,6 +328,50 @@ try {
       assert.equal(brief.fullName, 'Test Patient Updated');
       assert(!('administrativeNotes' in brief));
       await b('/patients/create', { fullName: 'Denied' }, 403);
+      const doctors = await b('/schedule/doctors', {}, 201);
+      const own = doctors.items.find((d) => d.own);
+      assert.ok(own);
+      await b('/schedule/audit', {}, 403);
+      await b(
+        '/schedule/settings/save',
+        { version: settings.version, slotIntervalMinutes: 15 },
+        403,
+      );
+      await b('/appointments/audit', {}, 403);
+      const schedule = await b(
+        '/schedule/' + own.id + '/read',
+        { date: '2035-01-01' },
+        201,
+      );
+      assert.equal(schedule.days.length, 7);
+      const weekly = {
+        version: schedule.version,
+        intervals: [{ weekday: 1, startMinute: 480, endMinute: 720 }],
+      };
+      await b('/schedule/' + own.id + '/week', weekly, 201);
+      await b('/schedule/' + own.id + '/week', weekly, 409);
+      const preview = await a(
+        '/schedule/' + own.id + '/preview',
+        { date: '2035-01-01', durationMinutes: 30 },
+        201,
+      );
+      assert.ok(preview.slots.length);
+      await b(
+        '/schedule/' + own.id + '/2035-01-01/exception',
+        { kind: 'FULL_DAY_OFF', intervals: [], version: preview.version },
+        201,
+      );
+      const off = await a(
+        '/schedule/' + own.id + '/preview',
+        { date: '2035-01-01', durationMinutes: 30 },
+        201,
+      );
+      assert.equal(off.slots.length, 0);
+      await b(
+        '/schedule/' + own.id + '/2035-01-01/remove',
+        { version: off.version },
+        201,
+      );
       await b('/members/list', {}, 403);
       await b('/access/list', {}, 403);
       await b('/patients/' + profile.id + '/history', {}, 403);

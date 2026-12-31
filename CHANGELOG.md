@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.20.1 — Web Scheduling & Appointments
+
+- Added home-clinic scheduling, appointment and walk-in session adapters. Existing Android paths and schema definitions remain unchanged.
+- Added responsive doctor working hours, dated exceptions, previews, interval settings and schedule audit. Added day and week appointments, booking, history, walk-ins, assignment and daily queues. Real UAT remains mandatory at v0.23.0.
+
 ### v0.20.0 — Web Patient & Clinic Management
 
 - Added responsive Vietnamese staff workflows for patient records, family access decisions, service categories, prices and clinic membership.

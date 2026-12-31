@@ -369,3 +369,32 @@ dd {
     height: auto;
   }
 }
+.agenda {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+.agenda article {
+  margin: 0;
+  background: #f4faf9;
+}
+form.shifts {
+  max-width: 100%;
+}
+.visits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.visits article {
+  padding: 1rem;
+  border: 1px solid #ccdeda;
+  border-radius: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.workspace fieldset {
+  min-inline-size: 0;
+}
+.workspace select {
+  max-width: 100%;
+}

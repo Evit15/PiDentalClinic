@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Lookup, Editor, Review, Membership, Revoke } from "./forms";
 
 type Page = { items: Row[]; page: number; hasMore: boolean };
-type Props = {
+export type WorkspaceProps = {
   area: Area;
   roles: string[];
   dirtyChange: (v: boolean) => void;
@@ -119,7 +119,7 @@ export function Workspace({
   dirtyChange,
   savingChange,
   expired,
-}: Props) {
+}: WorkspaceProps) {
   const admin = roles.includes("ADMIN"),
     patients = area === "patients",
     access = area === "access",

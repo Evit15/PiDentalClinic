@@ -1,4 +1,6 @@
 export const sections = {
+  schedule: "Lịch bác sĩ",
+  appointments: "Lịch hẹn",
   patients: "Bệnh nhân",
   access: "Liên kết hồ sơ",
   services: "Dịch vụ",

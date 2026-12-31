@@ -7,11 +7,15 @@ test("only active business grants contribute to workspace navigation", () => {
   for (const roles of [[], ["ASSISTANT"], ["PATIENT"], ["FAMILY"], ["UNKNOWN"]])
     assert.deepEqual(visibleSections(roles), []);
   assert.deepEqual(visibleSections(["DOCTOR", "ASSISTANT"]), [
+    "schedule",
+    "appointments",
     "patients",
     "services",
     "categories",
   ]);
   assert.deepEqual(visibleSections(["RECEPTIONIST", "DOCTOR"]), [
+    "schedule",
+    "appointments",
     "patients",
     "access",
     "services",

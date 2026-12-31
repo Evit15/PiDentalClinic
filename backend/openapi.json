@@ -7848,6 +7848,1130 @@
         ]
       }
     },
+    "/api/v1/staff/workspace/schedule/doctors": {
+      "post": {
+        "operationId": "WebSchedule_doctors_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/audit": {
+      "post": {
+        "operationId": "WebSchedule_audit_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/settings": {
+      "post": {
+        "operationId": "WebSchedule_settings_api/v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/settings/save": {
+      "post": {
+        "operationId": "WebSchedule_settingsSave_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/{id}/read": {
+      "post": {
+        "operationId": "WebSchedule_read_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Range"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/{id}/preview": {
+      "post": {
+        "operationId": "WebSchedule_preview_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/{id}/week": {
+      "post": {
+        "operationId": "WebSchedule_week_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Week"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/{id}/{date}/exception": {
+      "post": {
+        "operationId": "WebSchedule_exception_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleExceptionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/schedule/{id}/{date}/remove": {
+      "post": {
+        "operationId": "WebSchedule_remove_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Revision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebSchedule"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/services": {
+      "post": {
+        "operationId": "WebAppointments_services_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Choices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/doctors": {
+      "post": {
+        "operationId": "WebAppointments_doctors_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Choices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/availability": {
+      "post": {
+        "operationId": "WebAppointments_availability_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Availability"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/create": {
+      "post": {
+        "operationId": "WebAppointments_create_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Booking"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/list": {
+      "post": {
+        "operationId": "WebAppointments_list_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentSearch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/detail": {
+      "post": {
+        "operationId": "WebAppointments_detail_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/history": {
+      "post": {
+        "operationId": "WebAppointments_history_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/reschedule-doctors": {
+      "post": {
+        "operationId": "WebAppointments_rescheduleDoctors_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/reschedule-availability": {
+      "post": {
+        "operationId": "WebAppointments_rescheduleAvailability_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveSlots"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/audit": {
+      "post": {
+        "operationId": "WebAppointments_audit_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/daily": {
+      "post": {
+        "operationId": "WebAppointments_daily_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/{id}/history": {
+      "post": {
+        "operationId": "WebAppointments_walkInsHistory_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/list": {
+      "post": {
+        "operationId": "WebAppointments_walkInsList_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/create": {
+      "post": {
+        "operationId": "WebAppointments_walkInsCreate_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Arrival"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/{id}/void": {
+      "post": {
+        "operationId": "WebAppointments_walkInsVoid_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidArrival"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/filter-doctors": {
+      "post": {
+        "operationId": "WebAppointments_filterDoctors_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/cancel": {
+      "post": {
+        "operationId": "WebAppointments_cancel_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/reschedule": {
+      "post": {
+        "operationId": "WebAppointments_reschedule_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/confirm": {
+      "post": {
+        "operationId": "WebAppointments_confirm_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/reject": {
+      "post": {
+        "operationId": "WebAppointments_reject_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/check-in": {
+      "post": {
+        "operationId": "WebAppointments_checkIn_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/start": {
+      "post": {
+        "operationId": "WebAppointments_start_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/complete": {
+      "post": {
+        "operationId": "WebAppointments_complete_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/{id}/no-show": {
+      "post": {
+        "operationId": "WebAppointments_noShow_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/{id}/assign": {
+      "post": {
+        "operationId": "WebAppointments_walkInsAssign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/{id}/reassign": {
+      "post": {
+        "operationId": "WebAppointments_walkInsReassign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/{id}/unassign": {
+      "post": {
+        "operationId": "WebAppointments_walkInsUnassign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/{id}/start": {
+      "post": {
+        "operationId": "WebAppointments_walkInsStart_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/appointments/walk-ins/{id}/complete": {
+      "post": {
+        "operationId": "WebAppointments_walkInsComplete_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "WebAppointments"
+        ]
+      }
+    },
     "/api/v1/staff": {
       "post": {
         "operationId": "StaffController_execute_api/v1",
@@ -13009,6 +14133,189 @@
         "required": [
           "role"
         ]
+      },
+      "Range": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "object",
+            "default": 7
+          }
+        },
+        "required": [
+          "date",
+          "days"
+        ]
+      },
+      "Preview": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "durationMinutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "durationMinutes"
+        ]
+      },
+      "ScheduleExceptionInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FULL_DAY_OFF",
+              "BLOCK_INTERVALS",
+              "REPLACE_DAY_SCHEDULE"
+            ]
+          },
+          "intervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "kind",
+          "intervals"
+        ]
+      },
+      "Choices": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "object"
+          },
+          "pageSize": {
+            "type": "object"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "search": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "patientId"
+        ]
+      },
+      "Availability": {
+        "type": "object",
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "patientId",
+          "serviceId",
+          "doctorId",
+          "date"
+        ]
+      },
+      "AppointmentSearch": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "object"
+          },
+          "pageSize": {
+            "type": "object"
+          },
+          "code": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "CHECKED_IN",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED",
+              "REJECTED",
+              "NO_SHOW"
+            ]
+          },
+          "period": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "MoveSlots": {
+        "type": "object",
+        "properties": {
+          "doctorId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "doctorId",
+          "date"
+        ]
+      },
+      "DailyQuery": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "search": {
+            "type": "string"
+          }
+        }
       },
       "StaffCommand": {
         "type": "object",
