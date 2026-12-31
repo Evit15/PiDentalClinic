@@ -50,3 +50,9 @@ scripts/node_modules/
 /.test-logs/
 /.release-tracking/*
 !/.release-tracking/v[0-9]*.[0-9]*.[0-9]*-final.md
+
+/admin-web/.env*.local
+/admin-web/node_modules/
+/admin-web/dist/
+/admin-web/test-results/
+/admin-web/playwright-report/

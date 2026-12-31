@@ -20,6 +20,7 @@ import android_devices as devices
 # Each entry is indivisible, including both launches of auth and all billing transitions.
 # A shared mutable resource binds groups to one device in manifest order.
 MANIFEST = {
+    'staff': ('Web onboarding, linked Google accounts and revoked access', 38, ['PI_STAFF_OK']),
     'backend': ('health', 5, ['Android reaches both NestJS probes']),
     'auth_emulator': ('memberships', 55, ['PI_TEST_AUTHENTICATED','PI_TEST_SWITCHED']),
     'patient': ('registration', 40, ['PI_PATIENTS_OK']),
@@ -35,6 +36,7 @@ MANIFEST = {
 # Precondition for every entry is the verified stack snapshot. The two
 # namespaces share only immutable provider claims. Sessions are device local.
 WRITES = {
+    'staff': {'staff-clinic','staff-accounts','staff-sessions'},
     'backend': set(),
     'auth_emulator': {'roles'},
     'patient': {'patients'},

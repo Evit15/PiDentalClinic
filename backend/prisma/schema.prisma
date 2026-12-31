@@ -15,6 +15,10 @@ enum AccountStatus {
 }
 
 model User {
+  credential      StaffCredential?  @relation("owner")
+  invitations     StaffCredential[] @relation("issuer")
+  securityActions SecurityEvent[]
+
   notifications    Notification[]
   devices          PushDevice[]
   preferences      PushPreference[]
@@ -85,6 +89,10 @@ enum AssignmentStatus {
 }
 
 model Clinic {
+  credentials    StaffCredential[]
+  securityEvents SecurityEvent[]
+  policy         LocalPolicy?
+
   counters            InvoiceCounter[]
   arrivalSequence     Int                  @default(0) @map("arrival_sequence")
   appointmentSequence Int                  @default(0) @map("appointment_sequence")
@@ -1259,4 +1267,91 @@ model PushDelivery {
   @@id([notificationId, deviceId])
   @@index([state, due])
   @@map("push_deliveries")
+}
+
+model StaffCredential {
+  pausedRoles    Role[]          @default([])
+  id             String          @id @default(uuid()) @db.Uuid
+  username       String          @unique
+  name           String
+  passwordHash   String
+  confirmOwner   Boolean         @default(false)
+  temporaryUntil DateTime?       @db.Timestamptz(3)
+  disabled       Boolean         @default(false)
+  activatedAt    DateTime?       @db.Timestamptz(3)
+  clinicId       String          @db.Uuid
+  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  userId         String?         @unique @db.Uuid
+  owner          User?           @relation("owner", fields: [userId], references: [id], onDelete: Restrict)
+  issuerId       String?         @db.Uuid
+  issuer         User?           @relation("issuer", fields: [issuerId], references: [id], onDelete: Restrict)
+  intendedRole   Role
+  encryptedTotp  Bytes?
+  lastStep       BigInt?
+  recovery       RecoveryCode[]
+  sessions       WebSession[]
+  events         SecurityEvent[]
+
+  @@index([clinicId])
+  @@map("staff_credentials")
+}
+
+model RecoveryCode {
+  digest       String          @id
+  credentialId String          @db.Uuid
+  credential   StaffCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@index([credentialId])
+  @@map("recovery_codes")
+}
+
+model WebSession {
+  digest          String          @id
+  credentialId    String          @db.Uuid
+  credential      StaffCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  started         DateTime        @default(now()) @db.Timestamptz(3)
+  seen            DateTime        @default(now()) @db.Timestamptz(3)
+  verified        DateTime?       @db.Timestamptz(3)
+  enrollment      Bytes?
+  enrollmentUntil DateTime?       @db.Timestamptz(3)
+  linkStarted     DateTime?       @db.Timestamptz(3)
+  linkNonce       String?
+
+  @@index([credentialId])
+  @@index([seen])
+  @@map("web_sessions")
+}
+
+model SecurityEvent {
+  id       String           @id @default(uuid()) @db.Uuid
+  time     DateTime         @default(now()) @db.Timestamptz(3)
+  clinicId String?          @db.Uuid
+  clinic   Clinic?          @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  actorId  String?          @db.Uuid
+  actor    User?            @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  targetId String?          @db.Uuid
+  target   StaffCredential? @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  action   String
+  success  Boolean
+  reason   String?
+
+  @@index([clinicId, time])
+  @@map("security_events")
+}
+
+model AuthThrottle {
+  key      String   @id
+  until    DateTime @db.Timestamptz(3)
+  attempts Int
+
+  @@index([until])
+  @@map("auth_throttle")
+}
+
+model LocalPolicy {
+  clinicId      String  @id @db.Uuid
+  clinic        Clinic  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  forceLocalMfa Boolean @default(false)
+
+  @@map("local_policies")
 }

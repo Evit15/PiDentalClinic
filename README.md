@@ -81,19 +81,7 @@ Run `npm run lint && npm test` in backend. For the concurrency integration test,
 
 ## Clinic roles and first administrator
 
-v0.3.0 keeps new accounts unassigned. Sign in to the normal Android build and use **Xem mã tài khoản** to obtain the internal application UUID. Confirm the intended administrator independently before setup. Do not use an email, a Firebase UID or a membership ID in the command.
-
-Only a trusted operator with explicit authorization for that account should run the following from the repository root. Check the server environment, database and branch before applying reviewed migrations. Keep the direct migration connection separate from the runtime role.
-
-```sh
-cd backend
-npm run build
-npm run db:deploy
-npx prisma migrate status
-npm run bootstrap:admin -- '<approved-application-user-uuid>' '<clinic-name>' --confirm-initial-admin
-```
-
-The command creates the single primary clinic and first grant atomically. An identical retry leaves existing rights unchanged, even if the original grant has since ended. Changing the UUID or clinic name is refused. There is no HTTP bootstrap. Do not use this command for recovery or regular administration.
+From v0.19.1 follow the [staff identity runbook](docs/releases/v0.19.1.md). Only a separately authorized operator may bootstrap a new primary clinic. The old immediate grant command is restricted to isolated test fixtures. Do not use migration commands to start the app. Unaffiliated Google accounts receive no automatic chart or clinic access.
 
 Refresh with **Cập nhật quyền**. Under **Quản lý thành viên**, add an authenticated account by its UUID, search existing members by name or email, then open **Quản lý vai trò** and confirm changes. The administration screen can suspend and reactivate membership. Review changes under **Lịch sử phân quyền**. Clinic and role selection only control navigation. See [permissions](docs/PERMISSIONS.md), [REST endpoints](docs/ARCHITECTURE.md) and [unattended tests](docs/TESTING.md).
 

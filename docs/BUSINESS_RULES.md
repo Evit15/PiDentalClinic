@@ -312,3 +312,7 @@ Owner baseline. See [release gates and recipient matrix](releases/v0.19.md#execu
 - N30–33 Optional category push controls and separate Android consent never disable history. Idempotent read timestamps, stable pagination.
 - N34–36 Strict read-only destinations, no authorization tokens, public APIs or anonymous access.
 - N37–40 Isolated synthetic tests only. Never contact patients. Provider acceptance proves neither receipt nor read. Preserve tracking and canonical reporting.
+
+## Staff identity · v0.19.1
+
+The operator creates only a pending initial invitation. Its recipient must complete onboarding to receive the first assignment. Google sign-in alone establishes patient-level identity without the clinic PATIENT assignment or any connection to a record. Staff suspension via the Web revokes staff assignments while keeping unrelated patient grants. D-04 still applies to whole-membership suspension or revocation. See [staff permissions](PERMISSIONS.md#staff-web-access--v0191).

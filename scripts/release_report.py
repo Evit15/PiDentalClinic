@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 ICT = ZoneInfo('Asia/Ho_Chi_Minh')
 WAIT = {'approval','user','external'}
-CODE = {'database','schema','migration-design','backend','flutter','infrastructure'}
+CODE = {'database','schema','migration-design','backend','web','flutter','infrastructure'}
 FIX = {'fix','backend-fix','flutter-fix'}
 BACKEND = {'backend-tests','integration','concurrency','database-tests','upgrade','replay'}
 TESTS = BACKEND | {'android-tests','flutter-tests','widget-tests','verification','regression'}

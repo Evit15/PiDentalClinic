@@ -128,3 +128,7 @@ From v0.17.1 follow [release execution](docs/TESTING.md#release-execution) autom
 ## Canonical owner report
 
 Every PiDental release must preserve its complete substantive final console completion summary in the committed canonical file .release-tracking/vX.Y.Z-final.md. This is mandatory release documentation. Follow [the A–Q contract](docs/RELEASE_REPORTING.md) and [tracker workflow](docs/TESTING.md#release-execution) automatically. Maintain the separate technical report. Generate and validate the self-contained Vietnamese report from existing evidence after Stage A and cleanup. Commit only the reviewed Markdown in Stage B. Present the same substantive content in chat, adding only unavailable post-commit metadata. Never amend to include a report's own hash.
+
+## Staff identity from v0.19.1
+
+Web authorization covers staff administration and personal security only. Keep server-side local sessions separate from Firebase bearer authorization. Never grant staff access on email match, role intent or first Google sign-in. Follow the [identity runbook](docs/releases/v0.19.1.md). Require separate operator authorization for persistent bootstrap and recovery. Reuse the registered Development Web app and both Android registrations per [inventory](docs/INFRASTRUCTURE.md). Keep client settings environment-specific and all server keys out of frontend builds. Include Web build, browser and adaptive staff tests and report their measured times.

@@ -21,7 +21,8 @@
     "db:check": "node dist/database/check.js",
     "db:validate": "prisma validate",
     "db:deploy": "prisma migrate deploy",
-    "bootstrap:admin": "node dist/bootstrap-admin.js"
+    "bootstrap:admin": "node dist/bootstrap-admin.js",
+    "bootstrap:clinic-admin": "node dist/clinic-admin.js"
   },
   "dependencies": {
     "@nestjs/common": "12.7.6",
@@ -34,6 +35,7 @@
     "class-validator": "0.15.1",
     "dotenv": "18.0.10",
     "firebase-admin": "14.7.0",
+    "otpauth": "9.6.0",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"

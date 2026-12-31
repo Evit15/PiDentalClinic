@@ -132,7 +132,7 @@ A provider link connects a sign-in method to an account. A patient access permis
 
 | ID | Priority | Business rule | Acceptance criteria if commissioned |
 | --- | --- | --- | --- |
-| FUT-01 | Future | Web is the second platform. Wait for an explicit request. | Agreed workflows run in a browser using shared business logic. |
+| FUT-01 | Future | Web is the second platform. The [v0.19.1 scope](releases/v0.19.1.md) permits staff identity administration only. | Agreed workflows run in a browser using shared business logic. |
 | FUT-02 | Future | iOS follows Web. Wait for an explicit request. | Agreed workflows run on iOS using shared business logic. |
 | FUT-03 | Future | Add camera capture, image upload and storage. | An authorized user can capture, upload and retrieve an image for the intended record. Unauthorized access fails. |
 | FUT-04 | Future | Add an odontogram. | An authorized clinician can record and revisit tooth-specific findings on a dental chart. |

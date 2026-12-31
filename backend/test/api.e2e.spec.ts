@@ -147,6 +147,7 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
     '/api/v1/patient-link-requests/{id}',
     '/api/v1/patient-link-requests/{id}/cancel',
     '/api/v1/patient-link-requests/{id}/respond',
+    '/api/v1/staff',
   ]);
   for (const [path, methods] of Object.entries(document.paths)) {
     if (!path.startsWith('/api/v1/notifications')) continue;

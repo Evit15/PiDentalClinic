@@ -4,6 +4,7 @@ import { runtimeSettings } from './common/environment.js';
 import { bootstrap } from './modules/roles/bootstrap.js';
 
 async function run() {
+  if (runtimeSettings().mode !== 'test') throw new Error();
   const [id, name, confirm, ...rest] = process.argv.slice(2);
   if (
     !isUUID(id) ||

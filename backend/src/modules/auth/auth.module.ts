@@ -1,3 +1,4 @@
+import { StaffController } from '../staff/controller.js';
 import {
   Controller,
   Get,
@@ -71,7 +72,7 @@ class AuthController {
 
 @Module({
   exports: [AuthGuard, ClinicGuard, RolesService, Accounts, FirebaseVerifier],
-  controllers: [AuthController, MembersController],
+  controllers: [StaffController, AuthController, MembersController],
   providers: [Accounts, AuthGuard, ClinicGuard, RolesService],
 })
 export class AuthModule {

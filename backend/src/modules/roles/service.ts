@@ -178,6 +178,23 @@ export class RolesService {
         include: { user: { select: { status: true } } },
       });
       if (!target) throw new NotFoundException();
+      const local = await tx.staffCredential.findFirst({
+        where: { clinicId, userId: target.userId },
+      });
+      const localAdmin =
+        local?.activatedAt &&
+        !local.disabled &&
+        (await tx.assignment.findFirst({
+          where: { memberId, role: 'ADMIN', status: 'ACTIVE' },
+        }));
+      if (
+        local &&
+        'grant' in change &&
+        change.grant &&
+        change.role !== 'PATIENT' &&
+        (local.pausedRoles.length || !local.activatedAt)
+      )
+        throw new ConflictException();
       if ('status' in change) {
         if (
           target.status === change.status ||
@@ -226,6 +243,42 @@ export class RolesService {
         select: { id: true },
       });
       if (!admin) throw new ConflictException();
+      if (
+        localAdmin &&
+        !(await tx.membership.findFirst({
+          where: {
+            clinicId,
+            status: 'ACTIVE',
+            user: {
+              status: 'ACTIVE',
+              credential: {
+                clinicId,
+                disabled: false,
+                activatedAt: { not: null },
+              },
+            },
+            assignments: { some: { role: 'ADMIN', status: 'ACTIVE' } },
+          },
+        }))
+      )
+        throw new ConflictException();
+      if (local) {
+        await tx.webSession.deleteMany({ where: { credentialId: local.id } });
+        await tx.securityEvent.create({
+          data: {
+            clinicId,
+            actorId,
+            targetId: local.id,
+            action:
+              'status' in change
+                ? 'MEMBERSHIP_' + change.status
+                : change.grant
+                  ? 'GRANT'
+                  : 'REVOKE',
+            success: true,
+          },
+        });
+      }
       return view(
         await tx.membership.findUniqueOrThrow({
           where: { id: memberId },

@@ -53,6 +53,7 @@ try {
   db = new Database(url);
   const t = db.client;
   const { id: clinicId } = await t.clinic.create({
+    select: { id: true },
     data: { code: 'TEST', name: 'Test' },
   });
   async function account(role) {
@@ -460,6 +461,26 @@ try {
     "UPDATE financial_entries SET audit='{}'",
   ])
     await assert.rejects(sql(statement), /IMMUTABLE_ENTRY/);
+  await sql(migration('20261231150000_notifications'));
+  const oldTables = await sql(
+    "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
+  );
+  const digestTables = async () => {
+    const result = [];
+    for (const { tablename } of oldTables)
+      result.push(
+        await sql(
+          `SELECT count(*),md5(string_agg(h,'' order by h)) FROM (SELECT md5(to_jsonb(r)::text) h FROM "${tablename}" r) z`,
+        ),
+      );
+    return result;
+  };
+  const before = await digestTables();
+  await sql(migration('20261231193000_staff_identity'));
+  assert.deepEqual(await digestTables(), before);
+  console.log(
+    'PASS identity migration preserves populated financial and report fixtures',
+  );
   console.log(
     'PASS concurrent commands, replay after revocation, SQL immutability and balances',
   );

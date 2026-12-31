@@ -98,7 +98,7 @@ export class FirebaseVerifier implements OnApplicationShutdown {
     this.app = initializeApp({ projectId, credential });
   }
 
-  async verify(raw: string): Promise<Identity> {
+  async verify(raw: string, after?: Date): Promise<Identity> {
     if (!this.app || !this.project) throw new ServiceUnavailableException();
     let token: DecodedIdToken;
     try {
@@ -119,6 +119,14 @@ export class FirebaseVerifier implements OnApplicationShutdown {
         throw new UnauthorizedException();
       throw new ServiceUnavailableException();
     }
+    if (
+      after &&
+      !(
+        token.auth_time >= Math.floor(after.getTime() / 1000) &&
+        token.auth_time <= Date.now() / 1000
+      )
+    )
+      throw new UnauthorizedException();
     return googleIdentity(token, this.project);
   }
 

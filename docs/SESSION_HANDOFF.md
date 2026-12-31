@@ -1,7 +1,7 @@
 # PiDental session handoff
 
-v0.19.0 Notifications verified locally. [Progress](../PROGRESS.md#v0190-notifications), [inventory](INFRASTRUCTURE.md), [technical report](releases/v0.19.0-execution-report.md), [canonical report](../.release-tracking/v0.19.0-final.md).
+v0.19.1 local verification complete on main. [Progress](../PROGRESS.md), [inventory](INFRASTRUCTURE.md), [technical evidence](releases/v0.19.1-execution-report.md), [canonical report](../.release-tracking/v0.19.1-final.md).
 
-93a6a3a6 green including 10 Android groups and runtime logs. Live FCM 4fb93466 passed all three states. One matching active Firebase test app. Neon 17 current, 20261231150000_notifications applied once and verified. Both creation approvals consumed. Never repeat. No owned stack, existing 5554/5556 preserved.
+Full b27dbca7 passed 11 groups, backend 60, Flutter 120, Web and Chrome. Additional HTTP reset and multi-clinic assertions passed. Reuse valid evidence. Stack removed, existing 5554 and 5556 preserved. Reuse PiDental Admin DEV. 20261231193000_staff_identity applied once and verified. Both approvals consumed. Never reapply or bootstrap.
 
-Check local history for implementation then canonical-only commit. If interrupted, finish only the missing finalization step using the existing journal. Once both commits exist, stop until explicit new scope. No push or deployment.
+Owner deferred successful real Google authentication only for local v0.19.1. Window and cancellation passed. [Mandatory pre-production UAT](releases/v0.21.md) remains NOT RUN. Verify both local commits in history. If interrupted finish only the missing finalization stage using the journal. Otherwise await explicit new scope. No push or deployment.

@@ -208,3 +208,17 @@ Admin-only management combines the authorized clinic summaries. Admin-only outst
 ## Notification access
 
 Only the authenticated recipient can list, count, mark or resolve their own entries. Validate the clinic and current authority on every request and before push. Apply D-04 to personal users without membership. Deny inactive membership and disabled accounts. Bind devices to the authenticated account only. Preferences never confer authority. No send endpoint. See [recipient matrix](releases/v0.19.md#execution-contract).
+
+## Staff Web access · v0.19.1
+
+The [identity decision](releases/v0.19.1.md) supersedes the v0.3 first setup rule. PATIENT is a ceiling before assignment. A new Google UUID has zero clinic memberships, roles, grants and chart access. FAMILY is a verified grant relationship. No new role is introduced.
+
+| Local state | Permitted scope |
+| --- | --- |
+| Pending | Status, logout and current onboarding step only |
+| Challenge or required enrollment | Status, logout and required challenge or enrollment |
+| Active ADMIN | Home clinic staff accounts, staff roles, audit, local policy and personal settings |
+| Active DOCTOR, RECEPTIONIST or ASSISTANT | Personal security and sessions only |
+| Patient or family only, disabled user, suspended or revoked home membership | No protected staff Web access |
+
+The local account has one home clinic. Any active staff clinic requiring MFA makes it mandatory across that local credential. Only the home clinic is administered from that credential. Revoke staff grants separately from patient rights. No self-grant, administrator reset by peer, cross-tenant credential reset or loss of the last usable local administrator. Existing clinical and billing permissions still apply on Mobile.

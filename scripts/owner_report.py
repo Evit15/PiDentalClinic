@@ -74,7 +74,7 @@ def timing(tasks):
             ('Chưa phân loại',sec(max(0,calendar-active-gap-wait)))]
     for label, keys in [
         ('Kho mã','repository'),('Yêu cầu và kiến trúc','decisions architecture'),
-        ('Backend','backend'),('Flutter','flutter'),('Hạ tầng','infrastructure'),
+        ('Backend','backend'),('Web','web'),('Build Web','web-build'),('Trình duyệt','browser-tests'),('Flutter','flutter'),('Hạ tầng','infrastructure'),
         ('Cơ sở dữ liệu','database migration-design'),('Điều tra','investigation android-investigation'),
         ('Sửa lỗi','fix backend-fix flutter-fix'),('Xác minh backend','backend-tests lint integration'),
         ('Xác minh Flutter','flutter-tests flutter-analysis widget-tests'),
@@ -132,9 +132,9 @@ def render(rows, notes, generated):
         f"Lập báo cáo {generated} ICT.")
     add('C',timing(tasks))
     ledger = report.ledger(tasks)
-    dev = sum(ledger[k] for k in ('backend','flutter','infrastructure','database','migration-design'))
+    dev = sum(ledger[k] for k in ('backend','web','flutter','infrastructure','database','migration-design'))
     verification = union([t for t in tasks if t['category'] in report.TESTS |
-                          {'flutter-analysis','lint','post-migration','docker-build','backend-build'}])
+                          {'web-build','browser-tests','flutter-analysis','lint','post-migration','docker-build','backend-build'}])
     add('C',f"Tổng các nhãn triển khai {sec(dev) if dev else NA} s. "
         f"Hợp các khoảng kiểm tra và build {sec(verification) if verification else NA} s. "
         "Đây là hai góc nhìn có thể chồng nhau, không cộng với bảng trên.")

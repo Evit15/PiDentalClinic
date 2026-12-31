@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### v0.19.1 — Unified Identity, Web Administration, Google Sign-In & MFA
+
+- Added staff-only React administration in Vietnamese, server-side sessions, mandatory password replacement, Firebase Google proof and clinic-scoped activation.
+- Added operator bootstrap and administrator recovery, optional or enforced TOTP, recovery codes, staff role changes, session revocation and immutable security events.
+- Kept Android Google authentication and canonical UUIDs. Added isolated PostgreSQL upgrades, Playwright and Web-to-Android tests.
+- Applied the approved additive identity migration once and verified 18 checksums and zero drift on Neon Development. No bootstrap or persistent local accounts created.
+- Real Google popup and cancellation passed. Successful provider authentication remains [mandatory pre-production UAT](docs/releases/v0.21.md).
+- Registered the authorized Development Web app once. See the [runbook](docs/releases/v0.19.1.md) and [inventory](docs/INFRASTRUCTURE.md).
+
 ### v0.19.0 — Notifications
 
 - Added the authenticated inbox, device and push preference APIs and transactional PostgreSQL fan-out.

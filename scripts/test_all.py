@@ -317,6 +317,7 @@ def mobile_snapshot():
     clock.chmod(0o400)
     service('mobile-api','node','dist/tests/test/server.js',cwd=BACKEND,
             settings=dict(env,DATABASE_URL=url,TEST_BOOKING_CLOCK=str(clock),
+                          STAFF_ORIGIN='http://127.0.0.1:5173',STAFF_TOTP_KEY=secrets.token_hex(32),
                           LINK_HMAC_KEY=secrets.token_hex(32),PORT='18081',
                           FIREBASE_PROJECT_ID=PROJECT,FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'))
     wait('Mobile readiness',lambda: request(API.replace('18080','18081')+'/health/ready')['status']=='ready')
@@ -324,6 +325,12 @@ def mobile_snapshot():
         request(API.replace('18080','18081')+'/auth/me',token=authenticate(name))
     run('docker','exec',cid,'psql','-U','postgres','-d','auth_test','-v','ON_ERROR_STOP=1',
         '-c',(ROOT/'scripts/notifications/mobile.sql').read_text())
+    with tracker.timed('integration',group='staff'):
+        env['TEST_DATABASE_URL']=url
+        try:
+            run('node','verification/mobile-staff.mjs',cwd=BACKEND)
+        finally:
+            del env['TEST_DATABASE_URL']
     print('PASS independent mobile PostgreSQL and fixed clock')
 
 
@@ -625,9 +632,19 @@ def verify(args, evidence):
         for task in ('generate','build:generated','test:compile'):
             run('npm','run',task,cwd=BACKEND,timeout=240)
     else:
-        release_backend()
-        checkpoint()
         shutil.copytree(ROOT/'scripts/notifications', work/'scripts/notifications')
+        release_backend()
+        web = work/'admin-web'
+        shutil.copytree(ROOT/'admin-web', web, ignore=shutil.ignore_patterns(
+            'node_modules','dist','.env*','test-results','playwright-report'))
+        run('npm','ci','--ignore-scripts','--no-audit','--no-fund',cwd=web,timeout=240)
+        with tracker.timed('web-build',scope='full'):
+            run('npm','run','build',cwd=web)
+        checkpoint()
+        with tracker.timed('browser-tests',scope='full'):
+            run('npm','test',cwd=web,timeout=120)
+        print('PASS staff Web build and Playwright')
+        checkpoint()
         with tracker.timed('database-tests', scope='full'):
             run('bash', 'scripts/notifications/verify.sh', cwd=work, timeout=120)
         print('PASS notification upgrade, schedule and delivery checks')
@@ -674,6 +691,8 @@ def release_backend():
     run("node", "verification/payments.mjs", cwd=BACKEND, timeout=120)
     checkpoint()
     print("PASS populated payment upgrade and concurrent transactions")
+    run("node", "verification/staff.mjs", cwd=BACKEND, timeout=120)
+    checkpoint()
 
 
 def release_flutter():

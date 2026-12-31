@@ -1,12 +1,12 @@
-# Android roadmap
+# PiDental roadmap
 
-**Complete through v0.13.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**Notifications complete through v0.19.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
 
 ## Estimates and order
 
-The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 270 hours including v0.1. The new foundation adds 20 hours and backend identity verification adds five hours to the existing authentication estimate. Later estimates remain provisional. Milestones retain their version numbers across one to four sessions (A–D). Reassess estimates after v0.3. Each session ends with its listed tests. Use fixtures to test tasks before downstream screens exist. Keep incomplete workflows inaccessible until integrated. Estimates assume decisions and test credentials are available. If work exceeds a session, record remaining checks and split the task further without dropping security or testing.
+The original Android estimate covered 82 tasks across 54 five-hour sessions, approximately 270 hours including v0.1. New milestones without estimates are outside this total. The new foundation adds 20 hours and backend identity verification adds five hours to the existing authentication estimate. Later estimates remain provisional. Milestones retain their version numbers across one to four sessions (A–D). Reassess estimates after v0.3. Each session ends with its listed tests. Use fixtures to test tasks before downstream screens exist. Keep incomplete workflows inaccessible until integrated. Estimates assume decisions and test credentials are available. If work exceeds a session, record remaining checks and split the task further without dropping security or testing.
 
-| Android milestone | Hours | Primary requirements |
+| Milestone | Hours | Primary requirements |
 | --- | ---: | --- |
 | [v0.1 Project Foundation](releases/v0.1.md) | 5 | SCP-01 SCP-02 SEC-05 |
 | [v0.1.1 Google Cloud Ready Architecture](releases/v0.1.1.md) | 20 | SCP-01 SCP-02 SEC-01 SEC-02 SEC-05 (foundation) |
@@ -30,8 +30,12 @@ The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 2
 | [v0.17.1 Android test isolation and parallel execution](releases/v0.17.1.md) | — | Engineering infrastructure |
 | [v0.18.0 — Report Sharing & Export](releases/v0.18.md) | 5 | RPT-03 |
 | [v0.19.0 — Notifications](releases/v0.19.md) | 20 | NTF-01 NTF-02 NTF-03 |
+| [v0.19.1 — Unified Identity, Web Administration, Google Sign-In & MFA](releases/v0.19.1.md) | — | Shared identity and staff administration |
+| v0.19.2 — DEV/PROD Isolation & Flutter Flavors | — | Separate credentials and projects |
 | [v0.20.0 — Security, QA & GCP Readiness](releases/v0.20.md) | 20 | SEC-01 SEC-02 SEC-03 SEC-04 SEC-05 |
-| [v1.0.0 — Android Production Release](releases/v1.0.md) | 10 | SCP-01 SCP-02 SEC-05 |
+| v0.20.1 — Automated Product Videos & User Guides | — | Subject to roadmap confirmation |
+| [v0.21.0 — Real Device UAT & Production Deployment](releases/v0.21.md) | — | Separate approval |
+| [v1.0.0 — Production Release](releases/v1.0.md) | 10 | SCP-01 SCP-02 SEC-05 |
 
 ## Before starting a session
 
@@ -63,12 +67,12 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 
 Web (FUT-01) follows Android and iOS (FUT-02) follows Web, each only on explicit request. Phone OTP (AUTH-04) is deferred without an assigned version. Verify additional provider linking under AUTH-03 when that provider is introduced. Camera and image storage, odontogram, PDF receipts, online payments and optional Zalo OA or ZBS integration (FUT-03 through FUT-07) remain outside this roadmap. v0.18 uses the Android share sheet only.
 
-## Owner proposals after v0.19.0 Notifications
+## Approved sequence from v0.19.0
 
-For review only. Keep two persistent environments, Development and Production. Isolated test resources are temporary.
-
-- v0.19.1 Production Authentication & Admin Bootstrap. Reconcile proposed default PATIENT onboarding with membership and personal grant policies before implementation.
-- v0.19.2 DEV/PROD Environment Isolation & Flutter Flavors. Separate Firebase projects, credentials and job targets.
-- v0.20.0 Security, QA & GCP Readiness.
-- v0.21.0 Real Device UAT on DEV & Production Deployment.
-- v1.0.0 Android Production Release.
+- v0.19.0 — Notifications
+- [v0.19.1 — Unified Identity, Web Administration, Google Sign-In & MFA](releases/v0.19.1.md)
+- v0.19.2 — DEV/PROD Isolation & Flutter Flavors
+- v0.20.0 — Security, QA & GCP Readiness
+- v0.20.1 — Automated Product Videos & User Guides (subject to roadmap confirmation)
+- [v0.21.0 — Real Device UAT & Production Deployment](releases/v0.21.md)
+- v1.0.0 — Production Release

@@ -6720,6 +6720,30 @@
         ]
       }
     },
+    "/api/v1/staff": {
+      "post": {
+        "operationId": "StaffController_execute_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/clinics": {
       "get": {
         "operationId": "AuthController_clinics_api/v1",
@@ -11589,6 +11613,41 @@
         },
         "required": [
           "installation"
+        ]
+      },
+      "StaffCommand": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "proof": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action"
         ]
       },
       "MembershipDto": {
