@@ -82,6 +82,12 @@ After committing, report the commit hash and message, verification results and r
 - Never create Git tags without explicit approval.
 - Never merge branches without explicit approval.
 
+## Permanent impact-based testing and approved Web campaign
+
+Read the [approved decisions and execution boundaries](docs/releases/v0.20-campaign.md) and [permanent test selection policy](docs/TESTING.md#permanent-impact-based-testing). Approval alone does not start implementation. Wait for MASTER ALL-IN. After explicit launch, DEC-01–14 govern v0.20.0 through v0.20.5, including home-clinic Web business, restricted manual UAT deferral and sequential transitions only after both local stages. Stop at v0.20.5. Existing v0.19.1 limits describe the baseline until launch. Separate approvals remain mandatory.
+
+DEC-11 permanently qualifies unconditional full-suite and platform instructions below. Require final impact evidence, all affected checks and escalation for uncertainty. Full milestone regression remains mandatory, including backend, Web, Android and cross-platform at v0.20.5. No Android builds, emulators or unrelated backend regression for proven Web-only work. Record reused and no-impact dispositions separately from executed passes. Runner changes await the implementation prompt.
+
 ## Test selection and output
 
 - During development, select changed test files or cases and affected dependencies. Start with the failing case after a fix. Expand to its module and any affected callers. Reuse passing results while their inputs and environment remain unchanged.

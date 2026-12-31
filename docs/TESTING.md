@@ -1,4 +1,44 @@
-# Unattended Android verification
+# PiDental verification
+
+## Permanent impact-based testing
+
+Approved DEC-10 and DEC-11 in the [campaign record](releases/v0.20-campaign.md#approved-decisions). Permanent across PiDental beyond the campaign. This documents the policy only. Implementation of impact selection and reporting belongs to the forthcoming MASTER ALL-IN work. The current scripts/test-all.sh still invokes Android unconditionally. Preserve full unattended capability and the existing adaptive Android runner. Apply the full-run instructions below when that scope is required.
+
+Before selection and again on the final diff against the last verified release, inspect changed files including staged and relevant untracked work, direct/transitive dependencies, shared libraries, lockfiles, DTOs, API contracts, generated clients, schema, business rules, identity, permissions, clinical and financial integrity, notifications, Android callers, runtime and build configuration. Classify by evidence, never release title. Combine all applicable rows. Run the smallest failing case first, then affected callers and complete selected final gates. Reuse only identifiable current evidence with unchanged inputs and environment. Preserve all tests and security-sensitive assertions.
+
+| Classification | Required selection |
+|---|---|
+| WEB_ONLY | Applicable Web lint, type-check, unit, build, desktop/mobile/tablet browser, responsive and accessibility tests. Reuse valid backend/Android evidence. No unrelated backend regression, APK, emulator, install or Android fixtures. |
+| BACKEND_WEB_ADDITIVE | Web plus affected backend, authorization, contract comparison and backward compatibility. Omit Android only with demonstrated unchanged behavior and dependencies. Target Android if uncertain. |
+| BACKEND_SHARED | Affected backend and Web regression and targeted Android dependencies. |
+| DATABASE_SCHEMA | Isolated clean replay, populated upgrade, drift, integrity, transactions and affected backend/clients. Persistent approval rules unchanged. |
+| AUTHENTICATION_SHARED | Identity, linking, MFA, session, backend, Web and affected Android regression. |
+| AUTHORIZATION_SHARED | RBAC, direct resource, cross-clinic, suspension, revocation and affected clients. |
+| ANDROID_ONLY | Affected Flutter and adaptive Android verification plus dependencies. |
+| CROSS_PLATFORM | Integrated bidirectional E2E where behavior changes. For unchanged contracts document whether prior integration and Web E2E suffice. |
+| INFRASTRUCTURE | Runner, isolation, environment, build and affected runtime verification. |
+| DOCUMENTATION_ONLY | Validate documentation and references without application regression. |
+
+Escalate to full Android for broad, security-sensitive or unbounded impact, central guards/identity, widespread API/schema/build changes, unexpected regression or insufficient evidence to bound risk. Never omit applicable clinical, financial, notification, identity or authorization integrity tests. Preserve mandatory full milestone and operator-requested regressions. No automatic Android work just because Web changed.
+
+| Release | Potential Web-only work | Potential shared impact and targeted tests |
+|---|---|---|
+| v0.20.0 | Shell, directory, forms, catalog | Session adapters, roles, staff, RBAC, patients, access, catalog and runner. Prove adapter isolation before omitting Android. |
+| v0.20.1 | Calendar, agenda and queue | Range queries, booking, schedule, management, daily, conflict and version tests. Reuse if contracts unchanged. |
+| v0.20.2 | Chart, clinical forms and workspace | Ownership, signing, procedures, plans, history. Reuse Android only for unchanged behavior. |
+| v0.20.3 | Invoice and payment UI | Commands, allocation, rounding, reversal, concurrency and idempotency. Reuse Android for unchanged finance contracts. |
+| v0.20.4 | Charts, sharing and inbox | Report projection, sharing, notification audience, recipient and destination checks. Assess shared queries. |
+| v0.20.5 | Parity and responsive fixes | Mandatory full backend, Web, Android, desktop/mobile/tablet, responsive, comprehensive cross-platform E2E, authentication, authorization, clinical, financial and notification regression. No exemption. |
+
+Track per release the classification, affected modules, dependencies, mandatory selection, actual executions and durations, prior evidence references and validity, exclusions with reasons, targeted scope and escalation decisions. Use distinct dispositions in tracker, acceptance matrix and canonical reports. PASS — EXECUTED, VALID PRIOR EVIDENCE — REUSED, NOT REQUIRED — NO IMPACT, NOT RUN, FAIL, BLOCKED, INCOMPLETE, DEFERRED TO MANDATORY UAT and NOT APPLICABLE. Separate execution results from dispositions. Never mark unexecuted tests as executed passes.
+
+### Approved Web runner design
+
+Extend admin-web/tests/browser.mjs and backend/verification/staff.mjs with Playwright, not a second harness. Proposed scripts/run_web_tests.sh with --feature patients/scheduling/clinical/billing/reports/notifications, --desktop, --mobile, --tablet, --responsive, engine/viewport selection and full regression. Proposed scripts/run_cross_platform_tests.sh for integrated work. These interfaces are pending implementation. Use existing release tracker. Measure Web implementation, build, lint/type-check, unit and browser attempts, engine, viewport, requested and actual concurrency, fixture/auth setup, workflow durations, responsive/device classes, cross-platform runs, failures, bounded infrastructure retries, debugging, fallback and resume. Preserve assertion failures. Sanitize structured results. Disable screenshots, traces and failure videos where credentials, codes, QR, sessions or protected data could appear. Never commit operational artifacts.
+
+Desktop Chrome/Chromium full applicable regression for all roles and denials, mobile Chromium meaningful mutations in every module, mobile WebKit auth, navigation, dialogs and representative scheduling, clinical and finance, tablet workflows, desktop WebKit smoke. Optional Firefox/Edge where available. Layout checks at 320×568, 360×800, 390×844, 430×932, 768×1024, 1280×800, 1440×900, 1920×1080 CSS px plus relevant landscape. Do not repeat every E2E at every size. Distinguish viewport, emulation, engine, actual browser and physical device. WebKit does not prove iPhone Safari. Target supported stable Chrome, Edge, Safari, Android Chrome, iPhone Safari and tablet browsers.
+
+Use disposable loopback PostgreSQL 17, Nest harness, Firebase Auth Emulator, isolated Android package, per-run/worker synthetic clinics, identities, ports, contexts and clocks. Only a dedicated cross-platform workflow shares its own fixture across barriers. No shared mutable resets, persistent Neon testing or production bypass. Recheck memory pressure, swap, CPU, disk and existing processes. TARGET_WEB_WORKERS=2 and TARGET_EMULATORS=2 are conditional targets. Start serial under pressure. Avoid simultaneous heavy workloads. Reuse healthy runner-owned emulators across active Android batches, release them before extended Web-only work with no Android scheduled, preserve operator resources. Record actual fallback and concurrency. Keep all coverage.
 
 ## Focused development checks
 

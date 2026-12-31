@@ -1,6 +1,8 @@
 # Android development progress
 
-**Local verification through v0.19.1. Successful real Google authentication deferred to mandatory v0.21.0 UAT. See the release evidence below for completed milestones.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Local verification through v0.19.1. Successful real Google authentication deferred to mandatory v0.23.0 UAT under the revised roadmap. See the release evidence below for completed milestones.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+
+Current [approved Web campaign handoff](#web-campaign-handoff) · [resume pointer](docs/SESSION_HANDOFF.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -746,3 +748,14 @@ Development runtime check group 31791 started and removed. Health 200 ok, readin
 Full b27dbca7a1cf48f4a704f3672988f5d0 exited 0. 897.643s regression, 741.491s Android, 11/11 with no skips, no retries, both existing devices, 437.299s simultaneous of 567.974s union. Installation preserved, runtime logs checked and disposable stack removed. No implementation change after full gate. Supplemental isolated HTTP assertions passed for cross-clinic policy combination, reset denial, same-owner password reset, absolute expiration, duplicate linking and direct access. Web build 1.684s and Playwright 8.015s in full run. Google popup cancellation 7.670s, no genuine Google login claimed. Awaiting owner UAT disposition. No staged changes.
 
 Owner approved a v0.19.1-only section 39 exception for local finalization. Successful real Google provider authentication **NOT RUN — deferred to mandatory UAT**. The real window and cancellation succeeded. Success requires an account holder. All [ten v0.21.0 checks](docs/releases/v0.21.md) remain required before production. No permanent policy change. All mandatory local implementation gates passed. [Technical evidence](docs/releases/v0.19.1-execution-report.md) and [canonical report](.release-tracking/v0.19.1-final.md). Finalize in two stages and confirm with local history. No push, deployment or future implementation.
+
+## Web campaign handoff
+
+2026-12-31 · MASTER PRE-FLIGHT APPROVAL AUDIT complete. Operator approved all DEC-01–14 including the supplemental permanent impact-based policy. Documentation only. **Waiting for separate MASTER ALL-IN implementation prompt.** No campaign release started, no journal initialized, no tests of v0.20.x executed. All six releases remain pending. No unresolved approval conflict.
+
+- [Verified preflight and conditional blockers](docs/releases/v0.20-campaign.md#preflight-evidence) · [complete approval record](docs/releases/v0.20-campaign.md#approved-decisions) · [authorized operations and exclusions](docs/releases/v0.20-campaign.md#operational-boundaries).
+- [Scope, API inventory and acceptance](docs/releases/v0.20-campaign.md#feature-inventory-and-gates) · [roadmap](docs/ROADMAP.md#approved-sequence-from-v0190) · [permanent impact selection](docs/TESTING.md#permanent-impact-based-testing) · [mandatory v0.23.0 UAT](docs/releases/v0.20-campaign.md#mandatory-uat) · [tracking and resume](docs/releases/v0.20-campaign.md#execution-and-continuity).
+- Git main tracking origin/main, clean before this documentation task. Stage A 5167142 and Stage B c982509 completed v0.19.1 locally. [Technical](docs/releases/v0.19.1-execution-report.md) and [canonical](.release-tracking/v0.19.1-final.md) evidence supersede earlier pending notes. Full b27dbca7 passed. Real Google success NOT RUN. Stack removed, pre-existing 5554/5556 preserved. No services started here.
+- Audit verified both Development targets and 18 SQL checksums. 20261231193000_staff_identity already applied once. Registration and migration approvals consumed. No pending migration, no bootstrap. Recovery currently unverified. See [inventory](docs/INFRASTRUCTURE.md). No operational changes in this handoff.
+- The operator authorized one local handoff documentation commit outside release tracking. It counts toward neither Stage A nor Stage B. Usage checkpoint 86% five-hour, 56% weekly, 63.35255417956656% context, effective 56% NORMAL. Recheck on resume.
+- Next action before launch is to wait. After explicit MASTER ALL-IN, initialize or resume v0.20.0 per tracker workflow, verify baseline and current preflight, then begin the foundation and permanent impact-based tooling. Do not resume v0.19.1 finalization.

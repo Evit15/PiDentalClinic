@@ -1,6 +1,6 @@
 # PiDental roadmap
 
-**Notifications complete through v0.19.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. A completed milestone does not authorize the next one.
+**Local releases complete through v0.19.1.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. After separate MASTER ALL-IN launch only, DEC-13 authorizes sequential transitions through v0.20.5.
 
 ## Estimates and order
 
@@ -31,10 +31,16 @@ The original Android estimate covered 82 tasks across 54 five-hour sessions, app
 | [v0.18.0 — Report Sharing & Export](releases/v0.18.md) | 5 | RPT-03 |
 | [v0.19.0 — Notifications](releases/v0.19.md) | 20 | NTF-01 NTF-02 NTF-03 |
 | [v0.19.1 — Unified Identity, Web Administration, Google Sign-In & MFA](releases/v0.19.1.md) | — | Shared identity and staff administration |
-| v0.19.2 — DEV/PROD Isolation & Flutter Flavors | — | Separate credentials and projects |
-| [v0.20.0 — Security, QA & GCP Readiness](releases/v0.20.md) | 20 | SEC-01 SEC-02 SEC-03 SEC-04 SEC-05 |
-| v0.20.1 — Automated Product Videos & User Guides | — | Subject to roadmap confirmation |
-| [v0.21.0 — Real Device UAT & Production Deployment](releases/v0.21.md) | — | Separate approval |
+| v0.20.0 — Web Patient & Clinic Management | — | Staff Web campaign |
+| v0.20.1 — Web Scheduling & Appointments | — | Staff Web campaign |
+| v0.20.2 — Web Clinical & Treatment Management | — | Staff Web campaign |
+| v0.20.3 — Web Billing & Payments | — | Staff Web campaign |
+| v0.20.4 — Web Reports & Notifications | — | Staff Web campaign |
+| v0.20.5 — Web/Mobile Feature Parity | — | Staff Web campaign |
+| v0.21.0 — DEV/PROD Isolation & Environment Configuration | — | Future, separate scope |
+| v0.22.0 — Security, QA & GCP Readiness | — | Future, separate scope |
+| v0.22.1 — Automated Product Videos & User Guides | — | Future, separate scope |
+| v0.23.0 — Real Device UAT & Production Deployment | — | Future, separate scope |
 | [v1.0.0 — Production Release](releases/v1.0.md) | 10 | SCP-01 SCP-02 SEC-05 |
 
 ## Before starting a session
@@ -49,30 +55,38 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 | --- | --- |
 | v0.1.1 | Confirm free Neon development access or use disposable PostgreSQL to test locally. Review Cloud Run, Cloud SQL, Secret Manager and backup costs before any deployment. |
 | v0.2.0 | Verify Firebase Authentication project boundaries. Defer phone SMS billing and quota decisions until OTP is requested. |
-| v0.15–v0.20 | Agree Cloud SQL recovery targets before billing. Review Scheduler and FCM costs and quotas before notifications. Rehearse restoration in v0.20. |
+| v0.15–v0.20 | Agree Cloud SQL recovery targets before billing. Review Scheduler and FCM costs and quotas before notifications. Rehearse restoration in v0.22.0. |
 | v1.0 | Review hosting, backup and distribution costs. [Google Play registration](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) carries a fee if that channel is selected. |
 
 ## Shared release checks
 
-- Run [scripts/test-all.sh](TESTING.md) unattended before every release. Keep provider smoke testing separate.
+- Apply [permanent impact-based selection](TESTING.md#permanent-impact-based-testing) to all checks below. Keep provider smoke testing separate.
 
 - Match the [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md). Resolve applicable OPEN decisions with the clinic before implementing dependent behavior. Keep unapproved permissions denied. Reporting D-06 and D-09 are resolved in the [metric dictionary](REPORT_METRICS.md).
 - Follow the [architecture](ARCHITECTURE.md). Use Flutter feature folders, Riverpod, GoRouter and a NestJS REST API with OpenAPI. Keep domain logic platform-independent, identifiers English and Android UI Vietnamese. Store structured data only, monetary values in whole VND and instants in UTC. Use Asia/Ho_Chi_Minh for business dates.
-- Apply [database](DATABASE.md), [permission](PERMISSIONS.md) and [security](SECURITY.md) rules from the first affected task. Version every database change as a Prisma SQL migration. Check clean migration and upgrade where applicable. Test backend RBAC, resource checks and REST denial across two synthetic clinics, transactional rollback and sensitive access auditing as relevant. v0.20 verifies protections already built.
+- Apply [database](DATABASE.md), [permission](PERMISSIONS.md) and [security](SECURITY.md) rules from the first affected task. Version every database change as a Prisma SQL migration. Check clean migration and upgrade where applicable. Test backend RBAC, resource checks and REST denial across two synthetic clinics, transactional rollback and sensitive access auditing as relevant. v0.22.0 verifies protections already built.
 - From v0.16 use the [v0.15.1 adaptive runner](releases/v0.15.1.md) through scripts/test-all.sh for mandatory Android verification.
 - Run Dart formatting, Flutter analysis, tests and Android debug build. For backend changes also run TypeScript formatting, lint, type checking, tests, container build and OpenAPI contract checks. Record results for task scenarios and an Android smoke check. Use synthetic data only. Never commit secrets or expose backend credentials.
-- Update [PROGRESS.md](../PROGRESS.md) and [CHANGELOG.md](../CHANGELOG.md) with actual outcomes and remaining issues. No commit, push or deployment without explicit approval.
-
-## Future phases
-
-Web (FUT-01) follows Android and iOS (FUT-02) follows Web, each only on explicit request. Phone OTP (AUTH-04) is deferred without an assigned version. Verify additional provider linking under AUTH-03 when that provider is introduced. Camera and image storage, odontogram, PDF receipts, online payments and optional Zalo OA or ZBS integration (FUT-03 through FUT-07) remain outside this roadmap. v0.18 uses the Android share sheet only.
+- Update [PROGRESS.md](../PROGRESS.md) and [CHANGELOG.md](../CHANGELOG.md) with actual outcomes and remaining issues. Follow the approved two-stage local commit rules. No push or deployment.
 
 ## Approved sequence from v0.19.0
 
+[Campaign approval and audit](releases/v0.20-campaign.md) · [Mandatory v0.23.0 UAT](releases/v0.20-campaign.md#mandatory-uat)
+
 - v0.19.0 — Notifications
-- [v0.19.1 — Unified Identity, Web Administration, Google Sign-In & MFA](releases/v0.19.1.md)
-- v0.19.2 — DEV/PROD Isolation & Flutter Flavors
-- v0.20.0 — Security, QA & GCP Readiness
-- v0.20.1 — Automated Product Videos & User Guides (subject to roadmap confirmation)
-- [v0.21.0 — Real Device UAT & Production Deployment](releases/v0.21.md)
+- v0.19.1 — Unified Identity, Web Administration, Google Sign-In and MFA
+- v0.20.0 — Web Patient & Clinic Management
+- v0.20.1 — Web Scheduling & Appointments
+- v0.20.2 — Web Clinical & Treatment Management
+- v0.20.3 — Web Billing & Payments
+- v0.20.4 — Web Reports & Notifications
+- v0.20.5 — Web/Mobile Feature Parity
+- v0.21.0 — DEV/PROD Isolation & Environment Configuration
+- v0.22.0 — Security, QA & GCP Readiness
+- v0.22.1 — Automated Product Videos & User Guides
+- v0.23.0 — Real Device UAT & Production Deployment
 - v1.0.0 — Production Release
+
+The former v0.19.2 environment scope, including Flutter flavors and separate projects, moves to v0.21.0. The [legacy security plan](releases/v0.20.md) including D-10 and restoration now belongs to v0.22.0. The [legacy provider checklist](releases/v0.21.md) now belongs to v0.23.0. v1.0.0 depends on these revised milestones. Preserve historical evidence. Deployment always requires separate authorization.
+
+FUT-01 staff Web expansion approved pending launch. FDI odontogram already exists on Android. Native iOS, phone OTP, camera/image storage, PDF receipts, online payments and messaging integrations stay outside this campaign.
