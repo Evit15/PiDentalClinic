@@ -180,6 +180,9 @@ def verify_booking_upgrade():
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Procedure upgrade changed visits')
     run_upgrade(next(p for p in migrations if p.parent.name == '20261230130000_treatment_plans').read_text())
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Planning upgrade changed visits')
+    run_upgrade(next(p for p in migrations if p.parent.name == '20261231090000_internal_invoices').read_text())
+    check(run_upgrade(evidence).splitlines()[-2:]==original,'Billing upgrade changed visits')
+    print('PASS populated billing upgrade')
     print('PASS populated clinical and procedure upgrade')
     print('PASS populated v0.9 appointment and walk-in upgrade')
 
@@ -376,10 +379,13 @@ def android_tests(adb, app):
         check(pid.isdigit(), 'Test app failed to start')
 
         captured = False
-        history_seen = False
+        history_seen = billing_seen = False
         def finished():
-            nonlocal captured, history_seen
+            nonlocal captured, history_seen, billing_seen
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
+            if marker=='PI_BOOKING_OK' and 'PI_BILLING_OK' in lines and not billing_seen:
+                print('PASS Android PI_BILLING_OK')
+                billing_seen=True
             if marker=='PI_BOOKING_OK' and 'PI_HISTORY_OK' in lines and not history_seen:
                 print('PASS Android PI_HISTORY_OK')
                 history_seen=True
@@ -404,6 +410,7 @@ def android_tests(adb, app):
 
         wait('Android '+marker, finished, {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 660}.get(marker, 150))
         if marker=='PI_BOOKING_OK':
+            check(billing_seen,'Missing Android billing verification')
             check(history_seen,'Missing Android history verification')
         print('PASS Android', marker)
 
@@ -443,6 +450,8 @@ def android_tests(adb, app):
         del env['TEST_DATABASE_URL']
     print('PASS appointment rollback')
     verify_booking_upgrade()
+    from billing_checks import verify as verify_billing
+    verify_billing(API, request, booking_tokens, check, sql)
     install('booking_test.dart')
     phase('PI_BOOKING_OK')
     check(sql("""SELECT count(*) FROM appointments a JOIN services s ON a.service_id=s.id

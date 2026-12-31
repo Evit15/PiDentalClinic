@@ -1,3 +1,4 @@
+import '../../billing/billing.dart';
 import '../../appointments/domain/booking.dart';
 import '../../doctor_schedule/domain/schedule.dart';
 import '../../services/domain/catalog.dart';
@@ -60,6 +61,11 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     Text(user.email),
                     const RoleHome(),
+                    if (ref.watch(accessProvider).value?.billing == true)
+                      TextButton(
+                        onPressed: () => context.go('/billing'),
+                        child: const Text('Hóa đơn nội bộ'),
+                      ),
                     if (ref.watch(accessProvider).value?.schedule == true)
                       TextButton.icon(
                         onPressed: () => context.go('/schedule'),

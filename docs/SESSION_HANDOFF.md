@@ -1,9 +1,9 @@
 # PiDental session handoff
 
-**v0.14.0 complete on main.** All three tasks and the full unattended gate passed. See [progress](../PROGRESS.md#v014-patient-treatment-history) and [release limits](releases/v0.14.md). Confirm local commit and status at resume. Only release files selected. No push or deployment.
+v0.15.0 complete on main. [Acceptance and verification](../PROGRESS.md#final-v0150-acceptance--2026-12-31) passed. Local release only. No push or deployment. Check git log and status at resume.
 
-Both development connections matched [inventory](INFRASTRUCTURE.md), with 14 finished migrations through 20261230130000_treatment_plans. No v0.14 migration or approval. Recovery not independently verified.
+[Development inventory](INFRASTRUCTURE.md) verified on both connections. Owner-approved 20261231090000_internal_invoices applied once. All 15 migration checksums matched. Do not reapply. Current recovery not independently verified.
 
-Development API PID 94658 on port 8080 returned 200 ok and ready. Emulator-5554 connected, normal debug app PID 7873 running. Disposable stack removed.
+Disposable stack removed. Development API PID 11082 and normal debug app PID 18366 on emulator-5554 left running. Recheck before reuse. Preserve [financial roles](PERMISSIONS.md) and [BILL-01–20](BUSINESS_RULES.md#d-07--internal-invoices).
 
-**Next action** — Wait for explicit scope. Do not begin v0.15.0 automatically.
+Wait for explicit scope. Adaptive Parallel Android Test Infrastructure is deferred to v0.15.1. Neither that work nor v0.16.0 has started.

@@ -1,6 +1,6 @@
 # Android development progress
 
-**Complete through v0.13.0. 51 tasks verified, 31 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**Complete through v0.15.0. 58 roadmap tasks verified, 24 open.** [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 **Testing workflow (2026-12-30).** Updated [session rules](AGENTS.md) and [focused commands](docs/TESTING.md). Verified command failure and timeout status propagation. One final `scripts/test-all.sh` run exited 0 with 21 backend and 40 Flutter tests, static and build checks, isolated API and database scenarios, Android workflows on emulator-5554, runtime logs and cleanup. No application version or release change.
 
@@ -408,10 +408,81 @@ scripts/test-all.sh exited 0. Backend 40 and Flutter 91 passed, lint, formatting
 
 ## [v0.15 Billing](docs/releases/v0.15.md)
 
-- [ ] v0.15-T1 · A · 5h — Build server total and discount validation
-- [ ] v0.15-T2 · B · 5h — Issue and persist immutable lines
-- [ ] v0.15-T3 · C · 2h — Display itemized invoice and outstanding amount
-- [ ] v0.15-T4 · C · 3h — Protect invoice retries and procedure billing limits
+- [x] v0.15-T1 · A · 5h — Build server total and discount validation
+- [x] v0.15-T2 · B · 5h — Issue and persist immutable lines
+- [x] v0.15-T3 · C · 2h — Display itemized invoice and patient history
+- [x] v0.15-T4 · C · 3h — Protect invoice retries and procedure billing limits
+
+### v0.15 verification log
+
+v0.15.0 incomplete on fd8a358 (v0.14.0 complete). Owner approved [D-07 BILL-01–20](BUSINESS_RULES.md#d-07--internal-invoices) and [D-03 billing](PERMISSIONS.md). Both [inventory](INFRASTRUCTURE.md) targets matched 14 finished checksums at 01:18 UTC. Management recovery not independently verified. No new migration, approval or application. Emulator-5554 connected, API listener unconfirmed. No services started. Unstaged documentation only. Usage fallback. Next implement T1 exact arithmetic, then schema, API, isolated rehearsals, migration gate, Flutter, Android and full verification.
+
+T1 arithmetic implemented, four focused Node tests passed. Usage resumed NORMAL. Unstaged only. Next generate schema and guards. No migration applied.
+
+Prisma generated for candidate 20261231090000_internal_invoices. SQL guards drafted, unreviewed and unapplied. Next implement scoped REST commands and isolated populated tests. No staging or runtime changes.
+
+REST module compiled, focused lint and OpenAPI generation successful. Next run synthetic HTTP and populated upgrade checks. No persistent actions.
+
+Isolated clean replay, zero drift, legacy populated upgrade and prior HTTP domain fixtures passed. First harness exited before new billing checks (test module still being written). Rerun with completed module. No persistent execution.
+
+Initial populated billing API and guard checks passed including concurrent reservations and issue. Hardened candidate for event authority, same-transaction audit and sequence enforcement. Repeat rehearsal on final SQL before approval. No persistent writes.
+
+2026-12-31 01:25:23 UTC baseline both inventory connections, 14 finished matching checksums, no v0.14 drift, 45 tables / 2 rows aggregate SHA-256 ea4c0fbdf4d5644bdcb0842b842650170f86f3276a3509c89f13c079b68aea3a, 27 trigger definitions and functions 740858d4f50fa384fc8ddc1eae6647313c0fd219a2ab28535285fa78db0c7383.
+
+20261231090000_internal_invoices SHA-256 f55f33f4711e9dd5eb2d375bffb381fd4777a91444dce8fc67654f84a3600008 passed clean isolated PostgreSQL replay, zero drift, populated prior visit upgrade, HTTP regressions and scripts/billing_checks.py including audit, cancellation, concurrent issuance, reservation and numbering. Stack removed. Explicit approval and recovery coverage for 08:25:23 ICT requested together, pending. Recheck before applying. Next Flutter and Android tests. All changes unstaged.
+
+Flutter home, patient route, list, item and financial actions implemented. Nine analyzer style findings corrected. Focused analysis clean. Next add tests and run isolated Android. Approval still pending. No staging or persistent writes.
+
+2026-12-31 · Owner explicitly authorized only 20261231090000_internal_invoices SHA-256 f55f33f4711e9dd5eb2d375bffb381fd4777a91444dce8fc67654f84a3600008 on Neon Development gentle-band-38891252 / br-quiet-recipe-br6bc6e1 / neondb. Refreshed Console for pi-dental-clinic production (default and source) at approximately 08:27 ICT displayed 08:27 Asia/Saigon (01:27 UTC), Restore from history available for six hours covering 01:25:23 UTC. Minute precision, exact endpoints unverified, no restore tested. Recheck before execution.
+
+01:28:54 UTC both targets, 14 checksums, 45 table and 27 trigger digests unchanged, no drift. Approved SQL matches only pending migration. Recovery baseline covered. Check actual status if interrupted.
+
+Authorized 20261231090000_internal_invoices applied once 2026-12-31 01:29:13.304 UTC at 19% usage. Both inventory connections verified 15 checksums, Prisma current and zero drift, prior 45 tables and 27 clinical and other trigger digests unchanged, four empty billing tables, 63 validated constraints, seven enabled triggers, six matching function bodies, unique reservation, replacement and clinic number indexes. Populated lifecycle, immutability and concurrency tested on identical isolated SQL only. No restore, setting change or corrective migration. Never reapply.
+
+v0.15.0+17 Android and 0.15.0 API metadata and OpenAPI generated. Six focused Flutter tests passed, changed files analyze clean. Synthetic device scenario added to booking_test.dart. Firebase application ID verified. Next full suite including device marker. No commit. Migration verified.
+
+Usage checker 15/15 passed. First unattended run failed exact OpenAPI path assertion. Added four invoice paths to expected contract. Focused production health/OpenAPI case passed. Rerun scripts/test-all.sh. No staged changes.
+
+API, database and changelog updated. Second full run backend lint, format, schema, build, OpenAPI and 46 tests passed. Await Android and full result.
+
+Docker build, isolated backend fixtures, Flutter format, analysis and 100 tests passed. Emulator-5554 ready. Development API started PID 7440 port 8080, 200 ok and ready. Prior debug app PID 7873. Wait for runner cleanup before updating normal debug app.
+
+Actual Android isolated probes, authentication, identity switching and patient checks passed. Billing marker and final cleanup pending.
+
+Android access, catalog and schedule passed. Legacy populated upgrade and all isolated HTTP regressions including billing authorization, calculation, audit, procedure and issue races passed. Booking device workflow active. Check PI_HISTORY_OK and PI_BILLING_OK, then final exit.
+
+HANDOFF_PREPARATION at 9% five-hour remaining. Full run 2 exited 1. Backend lint/build/format/OpenAPI/schema, 46 Node tests, Docker build, isolated migrations, regressions and billing HTTP races, Flutter format/analysis and 100 tests passed. Checker 15/15. Android emulator-5554 passed probes, authentication, switching, patient, access, catalog, schedule and PI_HISTORY_OK. During billing after quantity edit booking_test.dart:848 read items from a summary. Fixed latest() near line 826 to GET detail by id. Reformat and targeted analysis passed. Device fix unverified. No PI_BILLING_OK, PI_BOOKING_OK or final log pass. Disposable stack and automated package removed. Normal package remains installed. Development API PID 7440 on port 8080 returned 200 ok/ready.
+
+Next after usage permits large runs: check actual state, run scripts/test-all.sh from root for the corrected booking scenario (depends on preceding disposable fixtures). Require both device markers and clean exit. Check outstanding acceptance including broader price, discount, cancellation and replacement race coverage, D-06 reference authorization, sensitive state clearing and clinical privacy. Verify normal debug build on emulator-5554 with config/development.example.json after runner cleanup. Finalize docs, review diff, secrets and staging, check usage and commit locally only after green gates. No staging, no release commit, no push or deployment.
+
+Resume 08:58 ICT. Both development targets matched 15 successful migration checksums. No migration reapplied. Recovery not independently verified. Prior API no longer listening. Emulator-5554 connected, Firebase package matched. Runner uses ordered single-device fixtures. Added isolated price, discount, cancellation, replacement, retry, link denial and repricing checks. Next run full suite, then normal debug verification. Changes unstaged.
+
+Run 3 passed backend 46, Docker, disposable migrations, Flutter analysis, format and 100 tests. Development API restarted PID 11082 with HTTP 200 ok and ready. Continue isolated device suite on emulator-5554. No staging or persistent database changes.
+
+Run 3 Android probes, authentication, account switching, patients and access passed. Await catalog, schedule, populated upgrade, expanded HTTP checks and booking markers. Development API PID 11082, same device and database state.
+
+Run 3 exited 1 after passing Android through scheduling and populated upgrades. New fixture attempted Receptionist addition after Admin override. Corrected to assert 403 and use Admin for the addition. Rerun scripts/test-all.sh with dependent fixtures. No persistent change or staging.
+
+Focused corrected HTTP billing fixture passed with isolated dependencies, including admin-only addition, concurrent edits, issue retry, immutable repricing, allocation, cancellation and replacement. Begin complete run 4 on emulator-5554. API PID 11082. Unstaged.
+
+Run 4 passed backend 46, Docker, isolated migration and API checks, Flutter 100 and Android through access. Continue listening for catalog, schedule, HTTP billing, history, billing, booking and runtime log completion. No staging or development changes.
+
+Run 4 Android catalog and scheduling, populated upgrade and isolated HTTP checks including expanded billing passed. Waiting for booking device workflow and runtime logs. No staging. Development migration remains applied once.
+
+Run 4 scripts/test-all.sh exited 0. PI_HISTORY_OK, PI_BILLING_OK, PI_BOOKING_OK, unchanged development installation, runtime logs and stack removal passed. Next normal debug verification then review, stage and commit.
+
+### Final v0.15.0 acceptance · 2026-12-31
+
+- T1 passed. Exact 100000 + 200000 less 30000 returned 270000 VND. Excess discount rejected. Bounds and half-up calculations passed.
+- T2 passed. Invalid procedure returned 400 with identical before and after digests for all four isolated billing tables. A two-line issued invoice remained identical after catalog repricing. No payment state or receipt created.
+- T3 passed. Real Android Admin and Receptionist workflows verified itemization, discounts, locked issuance, reopening, cancellation, replacement, zero total and Doctor isolation.
+- T4 passed. Concurrent identical issue requests returned the same invoice. Competing procedure reservations and stale edits were rejected. Release and rebilling passed.
+- Full run 4 exited 0 with 46 backend and 100 Flutter tests, formatting, lint, analysis, OpenAPI, schema, builds, isolated upgrades, Android markers, log checks and cleanup. Reused 15 checker tests. Normal debug app PID 18366 on ARM64 emulator-5554 showed Vietnamese connected state, no app-scoped runtime exceptions. Development API PID 11082 returned HTTP 200 ok and ready. Left running for manual review.
+- Both [inventory](docs/INFRASTRUCTURE.md) connections matched all 15 checksums. No persistent operation on resume. Release files only for local commit. Stop here, no push or deployment.
+
+## Deferred v0.15.1 — Adaptive Parallel Android Test Infrastructure
+
+- [ ] Evaluate isolated parallel scenarios on Apple M3 Pro, 18 GB. Prefer two ARM64 emulators, cap at two, preserve dependent ordering and fall back to one under pressure. Separate authorization required to begin.
 
 ## [v0.16 Payment History](docs/releases/v0.16.md)
 

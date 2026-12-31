@@ -117,7 +117,7 @@ Keep invoice settlement derived from allocations. Do not store a second mutable 
 
 ### Controlled values
 
-Use text with named check constraints for these logical enums. No additional lifecycle is needed for a grant or invoice.
+Use text with named check constraints for these logical enums. Invoices use DRAFT, ISSUED and CANCELLED per D-07.
 
 | Field | Values |
 | --- | --- |
@@ -171,7 +171,7 @@ Each row below describes one NestJS service transaction through Prisma per actio
 
 NestJS derives the actor and authorized clinic. Scope every Prisma read and mutation by clinic and resource, then apply [operation-specific permissions](PERMISSIONS.md). Exclude direct client access as described in [security](SECURITY.md). Protect clinical revisions like the underlying clinical data, keep linking evidence in restricted review history and keep generic audit records free of clinical payloads. No client may rewrite history.
 
-**OPEN modeling assumptions**. An encounter can qualify several plans. A logical item can receive several procedures across encounters. Decide whether a procedure can be billed across invoices before implementing billing. D-06 and D-07 govern completion and pricing.
+**OPEN modeling assumptions**. An encounter can qualify several plans. A logical item can receive several procedures across encounters. D-07 permits one active invoice per completed procedure. D-06 and D-07 govern completion and pricing.
 
 ## Relationship and retry checks
 
@@ -283,3 +283,14 @@ Triggers guard owner identity, revision freezing, scoped clinical references, al
 No migration or new index. Existing patient and owner indexes, encounter foreign keys and composite keys support the read model. The timeline uses one parameterized PostgreSQL statement with bounded output, independent of page length. The service makes nine fixed database operations including the role lock, membership check, anchor, patient, latest visit, latest signing and two counts plus timeline. The optional medical section adds a batched encounter query. Prisma can issue additional SQL for relations. The guard and separate detail reads are outside the timeline benchmark.
 
 On 2026-12-31, `python3 -B scripts/history_benchmark.py` replayed migrations in disposable PostgreSQL 17. Temporary synthetic tables copied column types and indexes without write guards. One patient had 500 signed visits, 500 diagnoses, 2,000 procedures with tooth associations and 100 accepted plans with 500 items and 300 events. EXPLAIN ANALYZE on the first 15 plus lookahead measured 15.189 ms executor time. Append produced 3,800 candidates, with hash joins, indexed procedure tooth lookups and a 29 kB top-N heapsort. This single sample excludes HTTP, network, authorization and Flutter. Growth in candidate count and revision size increases work, especially for substring search. No production latency guarantee.
+
+## v0.15 internal invoices
+
+The implemented schema supersedes the earlier financial sketch. See [approved rules](BUSINESS_RULES.md#d-07--internal-invoices) and [migration record](INFRASTRUCTURE.md). PostgreSQL bigint and TypeScript bigint represent whole VND. Catalog and override unit prices range from zero to 999,999,999,999. Allow at most 100 lines, quantity 1–999,999 and subtotal at most 999,999,999,999,999,999. Percentage values are integer basis points (0–10,000). For each base B and rate R use integer division of (B × R + 5,000) by 10,000. SQL widens the intermediate to numeric. Fixed discounts must fit the current base.
+
+- invoices stores immutable patient association, replacement origin, optional owner-authorized plan reference, issue identity, version, totals and lifecycle metadata. A replacement starts empty for explicit reselection. No settlement flag.
+- invoice_items stores ordered service snapshots, provenance, discounted amounts and optional completed procedure. A partial unique index reserves the procedure while released is false. Cancellation sets released in the same transaction and keeps the historical reference. The immutable event retains removed draft lines.
+- invoice_counters allocates the next local-year number with a transactional upsert. Reject exhaustion after 999999. Cancellation never decrements the counter.
+- invoice_events binds a clinic request UUID, actor and command fingerprint to one version. Before/after financial snapshots include item IDs and allocation changes. Version one has no prior version. Deferred triggers check totals, reservation state and same-transaction audit. Triggers protect closed invoices, audit history and sequence progression. No clinical writes.
+
+Catalog current_price is required and bounded by the existing schema, including archived services. There is no nullable legacy price path. Reject broken catalog invariants instead of manufacturing a zero. Manual delivery confirmation attests separate work only. It cannot independently establish that a real-world service occurred.

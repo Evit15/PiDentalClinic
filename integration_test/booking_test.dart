@@ -791,6 +791,165 @@ void main() {
     await back();
     await back();
     await back();
+    final invoices = 'clinics/$clinic/invoices';
+    await expectLater(get(invoices), throwsA(AuthFailure.forbidden));
+    expect(find.text('Hóa đơn nội bộ'), findsNothing);
+    await signIn('receptionist');
+    final procedure = clinical['procedures'].first['id'];
+    final projection =
+        await repo.request('GET', '$invoices/procedures/$pid') as List;
+    expect(
+      projection.any((p) => p['id'] == procedure && p['eligible'] == true),
+      isTrue,
+    );
+    expect(projection.toString(), isNot(contains('clinicalNotes')));
+    Future<Map> command(
+      String kind,
+      Map? row, [
+      Map<String, dynamic> fields = const {},
+    ]) async => await repo.request('POST', invoices, {
+      'kind': kind,
+      'requestId': const Uuid().v4(),
+      if (row != null) ...{'invoiceId': row['id'], 'version': row['version']},
+      ...fields,
+    }) as Map;
+    Future<void> homeBilling() async {
+      await press('Hóa đơn nội bộ');
+      await wait(find.text('Tạo hóa đơn'));
+    }
+
+    Future<void> leaveBilling() async {
+      await back();
+      await back();
+    }
+
+    Future<Map> latest() async {
+      final summaries =
+          await repo.request('GET', '$invoices?patientId=$pid') as List;
+      return get("$invoices/${summaries.first['id']}");
+    }
+
+    await homeBilling();
+    await press('Tạo hóa đơn');
+    await enter('Tìm bệnh nhân', parent);
+    await press('Tìm kiếm');
+    await tap(find.widgetWithText(ListTile, parent));
+    await press('Xác nhận');
+    await press('Thêm thủ thuật');
+    await tap(find.widgetWithText(ListTile, service).first);
+    await press('Xác nhận');
+    await press('Thêm dịch vụ');
+    await enter('Tìm dịch vụ', 'No Duration');
+    await press('Tìm kiếm');
+    await tap(find.widgetWithText(ListTile, 'No Duration'));
+    await press('Xác nhận');
+    await press('Số lượng');
+    await enter('Số lượng', '2');
+    await press('Xác nhận');
+    await wait(find.text('Phát hành'));
+    final bill = await latest();
+    final line = bill['items'].first;
+    expect(line['quantity'], 1);
+    expect(line['serviceName'], service);
+    expect(bill['items'].last['quantity'], 2);
+    expect(find.text('Đổi đơn giá'), findsNothing);
+    expect(find.text('Giảm toàn hóa đơn'), findsNothing);
+    final priceChange = {
+      'itemId': line['id'],
+      'value': '10',
+      'reason': 'Synthetic',
+    };
+    await expectLater(
+      command('OVERRIDE', bill, priceChange),
+      throwsA(AuthFailure.forbidden),
+    );
+    await expectLater(
+      command('DISCOUNT', bill, {...priceChange, 'discountKind': 'FIXED'}),
+      throwsA(AuthFailure.forbidden),
+    );
+    await leaveBilling();
+    Future<void> reopen() async {
+      await homeBilling();
+      await tap(find.widgetWithText(ListTile, 'Bản nháp').first);
+    }
+
+    await signIn('admin');
+    await reopen();
+    await tap(find.text('Giảm theo dòng').first);
+    await enter('Số tiền (VND)', '1.2');
+    await enter('Lý do', 'Synthetic');
+    await press('Xác nhận');
+    await wait(find.textContaining('Nhập giá trị hợp lệ'));
+    await enter('Số tiền (VND)', '100');
+    await press('Xác nhận');
+    await press('Giảm toàn hóa đơn');
+    await press('Phần trăm');
+    await enter('Điểm cơ bản (100 = 1%)', '1000');
+    await enter('Lý do', 'Synthetic');
+    await press('Xác nhận');
+    await wait(find.text('Phát hành'));
+    final reduced = await latest();
+    final net = int.parse(bill['total']) - 100;
+    expect(reduced['total'], '${net - (net + 5) ~/ 10}');
+    await expectLater(
+      command('OVERRIDE', bill, priceChange),
+      throwsA(AuthFailure.conflict),
+    );
+    await leaveBilling();
+    await signIn('receptionist');
+    await reopen();
+    await press('Phát hành');
+    await press('Xác nhận');
+    await wait(find.textContaining('Nội dung đã khóa'));
+    final issued = await latest();
+    expect(issued['number'], matches(r'^INV-\d{4}-\d{6}$'));
+    expect(issued.containsKey('paymentStatus'), isFalse);
+    expect(find.text('Hủy hóa đơn'), findsNothing);
+    expect(find.text('Thêm dịch vụ'), findsNothing);
+    const cancelFields = {'confirmed': true, 'reason': 'Synthetic'};
+    await expectLater(
+      command('CANCEL', issued, cancelFields),
+      throwsA(AuthFailure.forbidden),
+    );
+    final spare = await command('CREATE', null, {'patientId': pid});
+    final selection = {'procedureId': line['procedureId']};
+    await expectLater(
+      command('PROCEDURE', spare, selection),
+      throwsA(AuthFailure.conflict),
+    );
+    await command('CANCEL', spare, cancelFields);
+    await leaveBilling();
+    await signIn('admin');
+    await homeBilling();
+    await press(issued['number']);
+    await press('Hủy hóa đơn');
+    await enter('Lý do', 'Synthetic');
+    await press('Xác nhận');
+    await press('Tạo bản thay thế');
+    await press('Xác nhận');
+    await wait(find.text('Xem hóa đơn gốc'));
+    final original = await get("$invoices/${bill['id']}");
+    expect(original['total'], issued['total']);
+    expect(original['number'], issued['number']);
+    expect(original['items'].first['released'], true);
+    final replacement = await command('PROCEDURE', await latest(), selection);
+    final free = await command('DISCOUNT', replacement, {
+      'discountKind': 'BPS',
+      'value': '10000',
+      'reason': 'Synthetic',
+    });
+    final newBill = await command('ISSUE', free, {'confirmed': true});
+    expect(newBill['number'], isNot(issued['number']));
+    expect(newBill['total'], '0');
+    expect(newBill['replacementFor'], issued['id']);
+    final audit =
+        await repo.request('GET', "$invoices/${issued['id']}/audit") as List;
+    expect(audit.first['kind'], 'CANCEL');
+    await leaveBilling();
+    await signIn('doctor');
+    expect(find.textContaining(issued['number']), findsNothing);
+    expect(await get(path), updated);
+    debugPrint('PI_BILLING_OK');
     await signIn('receptionist');
     await expectLater(get(path), throwsA(AuthFailure.forbidden));
     await expectLater(get('$path/plans'), throwsA(AuthFailure.forbidden));

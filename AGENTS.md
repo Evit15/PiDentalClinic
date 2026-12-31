@@ -104,3 +104,5 @@ After committing, report the commit hash and message, verification results and r
 - Prefer Firebase Auth Emulator and synthetic accounts for automated authentication. Run device tests only in the isolated test package. Never require manual Google account selection or emulator interaction during routine checks.
 - Never bypass security checks or report skipped tests as passed. Fix failures, rerun and report any blockers before committing.
 - Keep real Google Sign-In smoke testing separate. Require manual verification when authentication changes affect the real sign-in path, credentials or OAuth configuration. Ask for interaction only when genuinely necessary.
+
+For v0.15.0 onward reuse owner-approved [billing decisions](docs/BUSINESS_RULES.md#d-07--internal-invoices) and [financial roles](docs/PERMISSIONS.md).

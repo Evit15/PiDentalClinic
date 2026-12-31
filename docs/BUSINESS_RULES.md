@@ -37,7 +37,7 @@ A plan groups work over time. A planned date alone does not reserve a slot. A pl
 
 ## Catalog and money · SVC, BILL
 
-Use integer VND throughout. Validate amounts and calculate totals on the server. Proposed D-07 default is to copy the catalog price when recording a procedure and carry that price into its invoice line. For a standalone line, snapshot the price at issue. Never reprice old work or issued lines on catalog edit.
+See approved D-07 internal invoices below. Payment rules remain separate.
 
 | Measure | Calculation |
 | --- | --- |
@@ -69,11 +69,11 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | ID | Decision needed before affected implementation |
 | --- | --- |
 | D-02 | Session lifetime, Firebase phone OTP configuration, shared phones and conflicting identities |
-| D-03 | Billing roles, clinical duty evidence and future patient onboarding |
+| D-03 | Clinical duty evidence and future patient onboarding |
 | D-04 | Personal access resolved below. See explicit appointment grants below |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Clinical and planning decisions below. Future reporting timestamp remains open |
-| D-07 | Catalog permissions resolved below. Open billing lock point, discount rules, deposit allocation and split billing |
+| D-07 | Catalog permissions resolved below. Invoice policy approved below. Deposit allocation open |
 | D-08 | Reminder configuration, recipients and offsets already past when booked |
 | D-09 | Counted appointment statuses, gross or discounted service value and balance population at cutoff |
 | D-10 | Auditable actions, log readers, retention, backup frequency, acceptable loss and recovery time |
@@ -85,7 +85,7 @@ These are questions for the clinic, not additional release features. Leave undec
 - **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. The last active Admin is protected by a transactional check. Resolve outstanding work on departure before clinical workflows. Patient search and duplicate handling are specified below. Shared numbers remain valid.
 - **D-05** Decide who may confirm, move, cancel and check in at each stage, including late arrival and missed visits. Define duration, past booking rules and patient overlaps. A reserved walk-in can use a doctor slot. If arrival must precede assignment, decide how to persist arrival independently of appointments and encounters before v0.9.
 - **D-06** One examination per source. Target dates have no appointment requirement. See treatment planning below for explicit completion rules.
-- **D-07** Decide if standalone lines and split billing are permitted. Until resolved, do not bill a procedure twice. Define the authorized correction process for incorrect invoices, payments and applications before use. Preserve original entries and agree how corrections affect reports. Void, reversal and refund features require separate approval.
+See approved D-07 internal invoices below. Payment rules remain separate.
 - **D-08** Decide recipient and device rules, missing accounts, retry limits and late reminders. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
 - **D-09** Example for reconciliation assuming confirmed work counts on the service day and balances are cumulative. Monday’s services total 300,000 VND before a 30,000 discount. A 50,000 deposit received Sunday is applied Monday. Monday closes with 220,000 due and no new receipts. Tuesday’s 100,000 payment yields 100,000 receipts, zero new service value and 120,000 due. Agree whether Monday reports 300,000 gross or 270,000 net and how to attribute discounts across dates.
 
@@ -116,7 +116,7 @@ A parent must prove current authority. Marriage or kinship alone grants nothing.
 
 Admin and Doctor maintain the catalog under the [role matrix](PERMISSIONS.md). Trim names and collapse whitespace. Preserve display accents. Fold case, combining marks and Đ for search and category uniqueness, including archived categories. Names require 1–150 characters, descriptions allow 1000 and category order is 0–999999. Ties sort by folded name then UUID. Service names may repeat. Identify services by UUID, with DV codes for staff.
 
-Require an active category and a whole price between 0 and 999,999,999,999 VND. Optional estimates of 1–1440 minutes are informational. They do not reserve or guarantee a slot. A new list price takes effect at commit. Retain the initial price and every actual change. A change from 100 to 120 leaves an existing copy at 100. Future procedures and invoice lines must store their own service and price snapshots. Exact billing lock points and discounts remain open.
+Require an active category and a whole price between 0 and 999,999,999,999 VND. Optional estimates of 1–1440 minutes are informational. They do not reserve or guarantee a slot. A new list price takes effect at commit. Retain the initial price and every actual change. A change from 100 to 120 leaves an existing copy at 100. Future procedures and invoice lines must store their own service and price snapshots. See D-07 below.
 
 Archive preserves history and blocks edits. Move or archive active services before archiving their category. Restore the category first, then restore individual services. Repeating the current status makes no change. Stale conflicting writes require a reload.
 
@@ -198,3 +198,28 @@ Draft → proposed → accepted → in progress → completed. Initial refusal e
 Planned items can start, defer or cancel. Deferred work resumes into execution. Only an effective item in progress can receive a completed procedure with matching service, teeth and surfaces. One procedure supports one logical item at a time. The doctor explicitly records whole units, including zero for an intermediate step. The sum cannot exceed planned quantity. Completion requires the full quantity and a separate clinical action. Linking leaves the encounter untouched. Correct an erroneous link before completion with an audited unlink. Cancellation retains all prior units.
 
 Count completed items over all non-cancelled items in the effective revision or phase. Deferred items remain unfinished. Zero actionable items yield no ratio and cannot complete. Report all status counts, planned units and performed units including work on cancelled items. Plan completion requires at least one completed item, no remaining actionable work, no pending revision and an explicit action. No financial interpretation applies.
+
+## D-07 · Internal invoices
+
+Product owner approved these release-local BILL labels and [D-03 financial permissions](PERMISSIONS.md) for v0.15.0 on 2026-12-31. They supersede earlier billing proposals. Carry forward until explicitly changed.
+
+1. BILL-01 Use exact bounded whole nonnegative VND. Reject overflow and excess precision.
+2. BILL-02 Round each percentage half up to whole VND. Apply line discounts first, then invoice discount on remaining net. Server totals govern previews.
+3. BILL-03 Allocate INV-YYYY-000001 transactionally per clinic and Asia/Ho_Chi_Minh calendar year at issue only. Never reuse cancelled numbers or promise gaplessness.
+4. BILL-04 Snapshot service ID, code, name, catalog unit price and source on addition. No automatic refresh.
+5. BILL-05 Admin alone may override or refresh draft prices with reason. Audit old and new values, actor and time and recalculate.
+6. BILL-06 Admin alone may add, change or remove fixed or percentage discounts at either level with reason and immutable change history. Maximum 100% or eligible amount. Never clamp.
+7. BILL-07 Issue zero only with eligible items and authorized free pricing or discounts with applicable evidence. Reject empty issue. No synthetic receipt.
+8. BILL-08 Reserve each COMPLETED procedure once across active drafts and issued invoices using transactional database uniqueness. Leave clinical records intact.
+9. BILL-09 One unit per procedure regardless of teeth or surfaces. No splits. Manual quantities are positive integers.
+10. BILL-10 Inactive historical procedures retain original service code and name. Use configured billing price or require reasoned Admin price confirmation if absent. Never substitute.
+11. BILL-11 Distinguish manual charges. Require active catalog selection and recorded confirmation of separate delivered work. No free text, fabricated procedures or duplicate allocation bypass. Confirmation cannot prove real-world delivery.
+12. BILL-12 No advance billing. Plans and clinical completion create no automatic liability.
+13. BILL-13 Receptionist or Admin may cancel drafts with reason. Preserve invoice and audit and release reservations atomically.
+14. BILL-14 Only Admin may explicitly confirm issued cancellation with reason. Preserve number, lines, discounts, amounts, snapshots and issuance metadata. Record actor and time. No refund.
+15. BILL-15 Admin may start a new draft linked to a cancelled original for the same clinic and patient. Revalidate eligibility, reservations, prices and discounts. No cycles, conflicting active replacements or automatic issuance. Number independently.
+16. BILL-16 Release allocations on cancellation transactionally with immutable association and release history. Permit eligible rebilling without clinical edits.
+17. BILL-17 Allow multiple encounters for one patient and clinic. No mandatory appointment.
+18. BILL-18 Freeze patient code and name at issue. Avoid other identity copies.
+19. BILL-19 Allow only opaque procedure and patient references, service code and name, completion date, billing price, eligibility and allocation status. Exclude clinical content, teeth, diagnoses, findings, histories, allergies, notes, addenda and plan details from all financial surfaces including errors, logs and audit. Preserve D-06.
+20. BILL-20 Internal clinic documents only. No tax compliance or exemption claim, VAT, electronic tax invoices, printing, PDF, delivery, insurance or accounting. Defer payments, deposits, refunds and balances to separate future scope (payments v0.16, reporting v0.17).

@@ -52,3 +52,11 @@ At approximately 15:39 ICT (08:39 UTC) the owner observed Backup & Restore for p
 The owner explicitly approved only `20261230130000_treatment_plans` with SHA-256 `a3b8f3f48f239be699b067ca2845be9456cc266b576fa2a3a7a2bde133f7a9bc` on gentle-band-38891252 / br-quiet-recipe-br6bc6e1 / neondb. See [execution record](../PROGRESS.md#v013-treatment-plans). This approval cannot be reused.
 
 Applied once at 08:41:07.411 UTC on 2026-12-30. Both connections verified 14 successful checksums, unchanged data and prior guards, 13 new enabled triggers and exact function bodies. Prisma status current and zero drift. No restore, snapshot or setting changes. Populated execution tests used isolated PostgreSQL only.
+
+## v0.15.0 owner observation · 2026-12-31
+
+At approximately 08:11 ICT the owner saw pi-dental-clinic, production (default and source), Restore from history available with six hours configured, displayed point 08:11 Asia/Saigon GMT+07 (01:11 UTC). No IDs, database or exact boundaries shown. No restore tested. Both SQL connections independently matched inventory at 01:18 UTC. Revalidate live coverage of the actual baseline before migration.
+
+2026-12-31 · Owner explicitly authorized only 20261231090000_internal_invoices SHA-256 f55f33f4711e9dd5eb2d375bffb381fd4777a91444dce8fc67654f84a3600008 on Neon Development gentle-band-38891252 / br-quiet-recipe-br6bc6e1 / neondb. Refreshed Console for pi-dental-clinic production (default and source) at approximately 08:27 ICT displayed 08:27 Asia/Saigon (01:27 UTC), Restore from history available for six hours covering 01:25:23 UTC. Minute precision, exact endpoints unverified, no restore tested. Recheck before execution.
+
+Authorized 20261231090000_internal_invoices applied once 2026-12-31 01:29:13.304 UTC at 19% usage. Both inventory connections verified 15 checksums, Prisma current and zero drift, prior 45 tables and 27 clinical and other trigger digests unchanged, four empty billing tables, 63 validated constraints, seven enabled triggers, six matching function bodies, unique reservation, replacement and clinic number indexes. Populated lifecycle, immutability and concurrency tested on identical isolated SQL only. No restore, setting change or corrective migration. Never reapply.

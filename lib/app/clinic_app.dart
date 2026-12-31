@@ -1,3 +1,4 @@
+import '../features/billing/billing.dart';
 import '../features/clinical/history.dart';
 import '../features/services/data/service_repository.dart';
 import '../features/clinical/screen.dart';
@@ -61,6 +62,10 @@ final _routerProvider = Provider((ref) {
       }
       if (path == '/schedule' &&
           ref.read(accessProvider).value?.schedule != true) {
+        return '/denied';
+      }
+      if (path == '/billing' &&
+          ref.read(accessProvider).value?.billing != true) {
         return '/denied';
       }
       if (path == '/services' &&
@@ -132,6 +137,10 @@ final _routerProvider = Provider((ref) {
       for (final path in ['/book', '/my-appointments', '/appointments'])
         GoRoute(path: path, builder: (_, _) => AppointmentScreen(path)),
       GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
+      GoRoute(
+        path: '/billing',
+        builder: (_, state) => BillingScreen(patient: state.extra as Patient?),
+      ),
       GoRoute(path: '/services', builder: (_, _) => const CatalogScreen()),
       GoRoute(path: '/personal', builder: (_, _) => const AccessScreen()),
       GoRoute(

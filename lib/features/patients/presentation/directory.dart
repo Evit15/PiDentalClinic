@@ -1,3 +1,4 @@
+import '../../billing/billing.dart';
 import '../../patient_access/screens.dart';
 
 import 'dart:async';
@@ -310,6 +311,11 @@ class _DirectoryState extends ConsumerState<_Directory> {
         Wrap(
           spacing: 8,
           children: [
+            if (widget.access.billing)
+              OutlinedButton(
+                onPressed: () => context.go('/billing', extra: p),
+                child: const Text('Lịch sử hóa đơn'),
+              ),
             if (writer && !p.archived)
               FilledButton(
                 onPressed: () => setState(() => editing = true),

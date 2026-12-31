@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.15.0 — Internal billing and invoices (2026-12-31)
+
+- Added clinic and patient invoice history, catalog and completed procedure charges, exact VND totals and historical snapshots.
+- Added Admin discounts, repricing, financial audit, cancellation and replacement. Receptionists can maintain ordinary drafts and issue invoices.
+- Added PostgreSQL reservation and numbering guards and Vietnamese Android billing workflows. No payment, tax invoice or settlement functionality.
+
 ### v0.14.0 — Patient treatment history
 
 - Added a Doctor-only overview and paged clinical timeline with date, status, service, diagnosis and FDI filters.

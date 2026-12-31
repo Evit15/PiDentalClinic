@@ -282,3 +282,26 @@ Under `/api/v1/clinics/{clinicId}/appointments/clinical/{encounterId}/plans` the
 - Limit 1–50, default 15, Android 10. Sort descending by event millisecond then bytewise event key (kind, UUID and version or position). Pass `next` as `cursor` with unchanged filters. The page starts strictly below that pair. A newer insert appears on refresh. An older insertion may appear later. Draft changes and status transitions can move entries. No snapshot spans requests.
 
 The GoRouter page watches an auto-disposed Riverpod authorization scope. It keeps a single page and selected details in memory. It discards stale responses, clears on backgrounding or failure, rereads on resume and rechecks access every 30 seconds while idle. Denials exit the clinical workflow. A remote revocation is enforced on the next server request. An already displayed page can remain until the client detects it. No offline clinical store. The overview also reads the latest authorized visit and first plan page through existing services.
+
+## Internal billing · v0.15.0 design
+
+Follow [D-07](BUSINESS_RULES.md#d-07--internal-invoices) and [financial permissions](PERMISSIONS.md). NestJS owns transactions, version checks, invoice lines, yearly counters and append-only financial events. Gross is quantity times snapshot price. Subtotal sums gross. Subtract line discounts then the invoice discount to obtain total. Freeze on issue. Only cancellation may follow issue. Cancellation is terminal. Keep reservations separate from clinical writes and derive future settlement from independent allocations.
+
+### Billing REST contract
+
+Under /api/v1/clinics/{clinicId}/invoices require Firebase bearer authentication and [billing roles](PERMISSIONS.md). GET returns newest first. Filter by patientId, creation date (YYYY-MM-DD ICT), status or search (number, code, name). GET /{id} includes ordered items and authoritative totals. GET /procedures/{patientId} projects completed sources and allocation state. GET /{id}/audit requires Admin. Lists use zero-based page, 25 entries per page.
+
+POST accepts requestId (UUID) and kind. CREATE takes patientId. All subsequent commands take invoiceId and expected version. Exact retries by the original authorized actor return current detail. Reject conflicting reuse or stale versions with 409. After an unknown network outcome retry the identical command. A new requestId denotes a new intent.
+
+| Command | Additional fields |
+| --- | --- |
+| PROCEDURE | procedureId |
+| MANUAL_SERVICE | serviceId, quantity, confirmed true for separate delivered work |
+| QUANTITY / REMOVE | itemId, plus quantity for QUANTITY |
+| OVERRIDE / REFRESH | itemId, reason, plus value for OVERRIDE |
+| DISCOUNT | optional itemId, discountKind NONE / FIXED / BPS, value (zero to remove), reason |
+| LINK / UNLINK | planId for LINK, independent active Doctor ownership required |
+| ISSUE / CANCEL | confirmed true, plus reason for CANCEL |
+| REPLACE | cancelled original as invoiceId |
+
+Use decimal digit strings for money and discount values, integer JSON numbers for quantities and versions. [Precision and constraints](DATABASE.md#v015-internal-invoices). The Android client displays authoritative results and uses BigInt for percentage previews. Privileged pricing locks draft edits to Admin. Receptionists can still issue or cancel drafts. No protected plan contents or plan IDs in financial responses. Payment-aware cancellation rules require a separate v0.16 decision and real allocations.
