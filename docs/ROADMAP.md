@@ -28,10 +28,10 @@ The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 2
 | [v0.16 Payments and Outstanding Balances](releases/v0.16.md) | 15 | BILL-02 BILL-03 |
 | [v0.17 Daily Report](releases/v0.17.md) | 10 | RPT-01 RPT-02 |
 | [v0.17.1 Android test isolation and parallel execution](releases/v0.17.1.md) | — | Engineering infrastructure |
-| [v0.18 Share Zalo](releases/v0.18.md) | 5 | RPT-03 |
-| [v0.19 Notification](releases/v0.19.md) | 20 | NTF-01 NTF-02 NTF-03 |
-| [v0.20 Security and QA](releases/v0.20.md) | 20 | SEC-01 SEC-02 SEC-03 SEC-04 SEC-05 |
-| [v1.0 Android Release](releases/v1.0.md) | 10 | SCP-01 SCP-02 SEC-05 |
+| [v0.18.0 — Report Sharing & Export](releases/v0.18.md) | 5 | RPT-03 |
+| [v0.19.0 — Notifications](releases/v0.19.md) | 20 | NTF-01 NTF-02 NTF-03 |
+| [v0.20.0 — Security, QA & GCP Readiness](releases/v0.20.md) | 20 | SEC-01 SEC-02 SEC-03 SEC-04 SEC-05 |
+| [v1.0.0 — Android Production Release](releases/v1.0.md) | 10 | SCP-01 SCP-02 SEC-05 |
 
 ## Before starting a session
 
@@ -61,4 +61,4 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 
 ## Future phases
 
-Web (FUT-01) follows Android and iOS (FUT-02) follows Web, each only on explicit request. Phone OTP (AUTH-04) is deferred without an assigned version. Verify additional provider linking under AUTH-03 when that provider is introduced. Camera and image storage, odontogram, PDF receipts, online payments and Zalo OA (FUT-03 through FUT-07) remain outside this roadmap. v0.18 uses the Android share sheet only.
+Web (FUT-01) follows Android and iOS (FUT-02) follows Web, each only on explicit request. Phone OTP (AUTH-04) is deferred without an assigned version. Verify additional provider linking under AUTH-03 when that provider is introduced. Camera and image storage, odontogram, PDF receipts, online payments and optional Zalo OA or ZBS integration (FUT-03 through FUT-07) remain outside this roadmap. v0.18 uses the Android share sheet only.

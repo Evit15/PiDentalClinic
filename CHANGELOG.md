@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.18.0 — Report Sharing & Export
+
+- Added Vietnamese aggregate text and PNG previews, explicit confirmation, Android sharing and private cache cleanup.
+- Added protected report links with explicit dates, login continuation and current clinic authorization.
+- Registered an isolated Android workflow for intents, cancellation and protected navigation.
+
 ### v0.17.1 — Android test isolation and parallel execution
 
 - Separated unlinked booking and report denials from the clinic journey.

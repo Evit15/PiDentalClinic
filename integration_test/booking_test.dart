@@ -20,6 +20,7 @@ import 'emulator.dart';
 class BookingApi extends ProfileApi {
   BookingApi(super.client, super.origin);
   bool invalidDateOnce = false;
+  bool requestedHistoryRange = false;
 
   @override
   Future<Object?> request(
@@ -28,6 +29,14 @@ class BookingApi extends ProfileApi {
     String path, [
     Map<String, Object?>? data,
   ]) async {
+    if (path.contains('/history?')) {
+      final filters = Uri.parse(path).queryParameters;
+      if (filters['from'] == '2000-01-01' &&
+          filters['through'] == '2099-12-31' &&
+          !filters.containsKey('cursor')) {
+        requestedHistoryRange = true;
+      }
+    }
     if (invalidDateOnce && path.contains('/daily-schedule')) {
       invalidDateOnce = false;
       await Future<void>.delayed(const Duration(seconds: 1));
@@ -769,7 +778,16 @@ void bookingWorkflow({required bool noGrant}) {
     await press('Bộ lọc');
     await enter('Từ ngày (YYYY-MM-DD)', '2000-01-01');
     await enter('Đến ngày (YYYY-MM-DD)', '2099-12-31');
-    await press('Áp dụng');
+    // Center the control after the keyboard has closed. An edge tap can miss
+    // while the viewport is still adjusting to the new insets.
+    final applyRange = find.widgetWithText(FilledButton, 'Áp dụng');
+    await wait(applyRange);
+    await Scrollable.ensureVisible(t.element(applyRange), alignment: 0.5);
+    await settle();
+    expect(applyRange.hitTestable(), findsOneWidget);
+    api.requestedHistoryRange = false;
+    await tap(applyRange);
+    expect(api.requestedHistoryRange, isTrue);
     await wait(find.byKey(ValueKey<String>(firstPage.first['key'])));
     Future<void> section(String label, String kind) async {
       await tap(find.widgetWithText(ActionChip, label));

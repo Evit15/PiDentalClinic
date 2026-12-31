@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import 'report_api.dart';
 
@@ -10,6 +14,8 @@ import '../auth/auth_repository.dart';
 import '../auth/session.dart';
 import '../billing/billing.dart' show date, vnd;
 import '../roles/roles.dart';
+
+part 'sharing.dart';
 
 extension ReportAccess on Access {
   List<String> get views => clinic == null
@@ -92,23 +98,31 @@ const allocationLabels = {
 };
 
 class ReportScreen extends ConsumerWidget {
-  const ReportScreen({super.key});
+  const ReportScreen({super.key, this.target});
+  final ReportDestination? target;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final access = ref.watch(accessProvider).value;
     final user = ref.watch(sessionProvider).value;
+    if (target != null &&
+        (access?.clinic?.id != target!.clinic ||
+            access?.views.contains(target!.view) != true)) {
+      return const ReportProblem();
+    }
     if (access == null || access.views.isEmpty || user == null) {
       return const SizedBox.shrink();
     }
     return _Dashboard(
-      key: ValueKey((access.clinic!.id, access.role, user.email)),
+      key: ValueKey((access.clinic!.id, access.role, user.email, target)),
+      target: target,
       access: access,
     );
   }
 }
 
 class _Dashboard extends ConsumerStatefulWidget {
-  const _Dashboard({required super.key, required this.access});
+  const _Dashboard({required super.key, required this.access, this.target});
+  final ReportDestination? target;
   final Access access;
   @override
   ConsumerState<_Dashboard> createState() => _DashboardState();
@@ -123,15 +137,67 @@ class _DashboardState extends ConsumerState<_Dashboard> {
   String? filter;
   bool weekly = false;
   bool failed = false;
+  ReportSummary? preview;
+
+  Future<bool> verify() async {
+    final key = request;
+    final target = preview!.target;
+    try {
+      await ref
+          .read(reportRepositoryProvider)!
+          .fetch(
+            view,
+            ReportPeriod(
+              'custom',
+              from: DateTime.parse(target.from),
+              to: DateTime.parse(target.to),
+              weekly: weekly,
+            ),
+            page,
+            filter,
+          );
+      return mounted && key == request && preview?.target == target;
+    } catch (e) {
+      if (mounted && key == request) {
+        if (e == AuthFailure.session || e == AuthFailure.forbidden) {
+          context.go('/report-denied');
+          unawaited(ref.read(accessProvider.notifier).refresh());
+        } else {
+          setState(() {
+            data = null;
+            preview = null;
+            failed = true;
+          });
+        }
+      }
+      return false;
+    }
+  }
+
   late final AppLifecycleListener lifecycle;
   @override
   void initState() {
     super.initState();
+    final target = widget.target;
+    if (target != null) {
+      view = target.view;
+      period = 'custom';
+      filter = target.filter;
+      page = target.page;
+      weekly = target.weekly;
+      custom = DateTimeRange(
+        start: DateTime.parse(target.from),
+        end: DateTime.parse(target.to),
+      );
+    }
     lifecycle = AppLifecycleListener(
       onResume: load,
       onHide: () {
         request++;
-        setState(() => data = null);
+        setState(() {
+          preview = null;
+          data = null;
+        });
       },
     );
     unawaited(load());
@@ -147,6 +213,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
     final key = ++request;
     setState(() {
       failed = false;
+      preview = null;
       data = null;
     });
     try {
@@ -167,7 +234,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
     } catch (e) {
       if (!mounted || key != request) return;
       if (e == AuthFailure.forbidden || e == AuthFailure.session) {
-        context.go('/denied');
+        context.go('/report-denied');
         unawaited(ref.read(accessProvider.notifier).refresh());
         return;
       }
@@ -468,76 +535,97 @@ class _DashboardState extends ConsumerState<_Dashboard> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      leading: BackButton(onPressed: () => context.go('/')),
-      title: const Text('Báo cáo nội bộ'),
-      actions: [
-        IconButton(
-          onPressed: load,
-          tooltip: 'Làm mới',
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    ),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.access.clinic!.name,
-              style: Theme.of(context).textTheme.titleLarge,
+  Widget build(BuildContext context) {
+    if (preview != null) {
+      return _Preview(preview!, verify, () => setState(() => preview = null));
+    }
+    final summary = data == null
+        ? null
+        : ReportSummary.build(widget.access, data!, filter, page);
+    return Scaffold(
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go('/')),
+        title: const Text('Báo cáo nội bộ'),
+        actions: [
+          if (summary != null)
+            IconButton(
+              tooltip: 'Chia sẻ',
+              onPressed: () => setState(
+                () => preview = ReportSummary.build(
+                  widget.access,
+                  data!,
+                  filter,
+                  page,
+                ),
+              ),
+              icon: const Icon(Icons.share),
             ),
-            const Text('Quản lý nội bộ · Không dùng cho kế toán hoặc thuế.'),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final key in widget.access.views)
-                  ChoiceChip(
-                    label: Text(titles[key]!),
-                    selected: view == key,
-                    onSelected: (_) {
-                      view = key;
-                      filter = null;
-                      choose(key == 'finance' ? 'month' : 'today');
-                    },
-                  ),
-              ],
-            ),
-            if (view != 'outstanding')
+          IconButton(
+            onPressed: load,
+            tooltip: 'Làm mới',
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.access.clinic!.name,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const Text('Quản lý nội bộ · Không dùng cho kế toán hoặc thuế.'),
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final e in periods.entries)
+                  for (final key in widget.access.views)
                     ChoiceChip(
-                      label: Text(e.value),
-                      selected: period == e.key,
-                      onSelected: (_) => choose(e.key),
+                      label: Text(titles[key]!),
+                      selected: view == key,
+                      onSelected: (_) {
+                        view = key;
+                        filter = null;
+                        choose(key == 'finance' ? 'month' : 'today');
+                      },
                     ),
                 ],
               ),
-            const SizedBox(height: 12),
-            if (!['finance', 'outstanding'].contains(view))
-              SwitchListTile(
-                title: const Text('Gộp theo tuần'),
-                value: weekly,
-                onChanged: (value) {
-                  weekly = value;
-                  load();
-                },
-              ),
-            if (failed) ...[
-              const Text('Không thể tải báo cáo.'),
-              TextButton(onPressed: load, child: const Text('Thử lại')),
-            ] else if (data == null)
-              const LinearProgressIndicator()
-            else
-              ...results(data!),
-          ],
+              if (view != 'outstanding')
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final e in periods.entries)
+                      ChoiceChip(
+                        label: Text(e.value),
+                        selected: period == e.key,
+                        onSelected: (_) => choose(e.key),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 12),
+              if (!['finance', 'outstanding'].contains(view))
+                SwitchListTile(
+                  title: const Text('Gộp theo tuần'),
+                  value: weekly,
+                  onChanged: (value) {
+                    weekly = value;
+                    load();
+                  },
+                ),
+              if (failed) ...[
+                const Text('Không thể tải báo cáo.'),
+                TextButton(onPressed: load, child: const Text('Thử lại')),
+              ] else if (data == null)
+                const LinearProgressIndicator()
+              else
+                ...results(data!),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

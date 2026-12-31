@@ -259,6 +259,9 @@ def accounts():
     print('PASS ten fixtures, idempotent bootstrap, 401 and 403')
     with tracker.timed('integration',group='roles'):
         exercise(API, request, tokens, users, check)
+    global report_clinics
+    report_clinics = [request(API+'/clinics', token=tokens[name])[0]['clinic']['id']
+                      for name in ('admin','outside')]
     users_before = sql('SELECT COUNT(*) FROM users')
     with tracker.timed('integration',group='patients-rest'):
         verify_patients(API, request, tokens, check)
@@ -400,6 +403,8 @@ def android_copy():
     for file in ('pubspec.yaml', 'pubspec.lock', 'analysis_options.yaml'):
         shutil.copy(ROOT/file, app)
     module = app/'android/app'
+    import sharing_checks
+    sharing_checks.instrument(module)
     gradle = module/'build.gradle.kts'
     original = 'applicationId = "vn.pidental.pi_dental_clinic"'
     check(gradle.read_text().count(original) == 1, 'Unexpected applicationId config')
@@ -461,7 +466,12 @@ def scenario(adb, key, markers, timeout):
     @tracker.timed('runtime', group=key, device=adb('get-serialno'))
     def phase(marker):
         adb('shell', 'am', 'force-stop', PACKAGE)
-        adb('shell', 'am', 'start', '-W', '-n', PACKAGE+'/vn.pidental.pi_dental_clinic.MainActivity')
+        if key == 'sharing':
+            from sharing_checks import ReportDriver
+            driver = ReportDriver(adb, PACKAGE, report_clinics)
+            driver.launch(driver.link)
+        else:
+            adb('shell', 'am', 'start', '-W', '-n', PACKAGE+'/vn.pidental.pi_dental_clinic.MainActivity')
         pid = adb('shell', 'pidof', PACKAGE)
         check(pid.isdigit(), 'Test app failed to start')
 
@@ -471,6 +481,8 @@ def scenario(adb, key, markers, timeout):
             nonlocal captured, history_seen, billing_seen, payments_seen, reports_seen
 
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
+            if key == 'sharing':
+                driver.poll(lines)
             if marker=='PI_NO_GRANT_OK' and 'PI_REPORTS_OK' in lines and not reports_seen:
                 reports_seen=True
                 print('PASS Android PI_REPORTS_OK')
@@ -484,7 +496,7 @@ def scenario(adb, key, markers, timeout):
                 print('PASS Android PI_HISTORY_OK')
                 history_seen=True
             if 'EXCEPTION CAUGHT' in lines:
-                locations=re.findall(r'\b(?:booking_test|history)\.dart:\d+',lines)
+                locations=re.findall(r'\b(?:booking_test|sharing_test|history)\.dart:\d+',lines)
                 if locations:
                     print('Android source locations',', '.join(dict.fromkeys(locations))[:280])
             check(not re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines),
@@ -505,6 +517,8 @@ def scenario(adb, key, markers, timeout):
         wait('Android '+marker, finished, timeout or {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 900}.get(marker, 150))
         if marker=='PI_NO_GRANT_OK':
             check(reports_seen,'Missing Android report verification')
+        if marker=='PI_SHARING_OK':
+            check(len(driver.done)==len(driver.events)+2,'Missing report intents or chooser')
         if marker=='PI_BOOKING_OK':
             check(payments_seen,'Missing Android payment verification')
             check(billing_seen,'Missing Android billing verification')

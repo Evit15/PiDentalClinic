@@ -27,6 +27,7 @@ MANIFEST = {
     'services': ('catalog', 50, ['PI_SERVICES_OK']),
     'schedule': ('doctor calendar', 45, ['PI_SCHEDULE_OK']),
     'no_grant': ('unlinked booking and report denial', 25, ['PI_NO_GRANT_OK']),
+    'sharing': ('report intents, cold restore and chooser', 65, ['PI_SHARE_LOGIN_OK','PI_SHARING_OK']),
     'booking': ('clock, appointments, clinical, history, invoices', 240, ['PI_BOOKING_OK']),
 }
 # Precondition for every entry is the verified stack snapshot. The two
@@ -39,9 +40,10 @@ WRITES = {
     'services': {'catalog'},
     'schedule': {'calendar'},
     'no_grant': {'unlinked'},
+    'sharing': {'report-cache','chooser','report-session'},
     'booking': {'clinic-db', 'clinic-clock'},
 }
-READS = {k: {'roles'} for k in ('patient','access','services','schedule','no_grant')}
+READS = {k: {'roles'} for k in ('patient','access','services','schedule','no_grant','sharing')}
 SAFE = tuple(WRITES)
 ROOT = Path('.test-logs/android')
 MEASURED_LIMIT = 2

@@ -201,6 +201,6 @@ Approved v0.17.0. Check active account, clinic membership and active assignments
 | doctors, services | Admin only, clinic activity aggregates |
 | personal | Doctor only, own appointments, visits and procedures determined from server membership |
 
-Admin has the full management dashboard. Receptionists have no aggregate finance, balance, doctor or service access. Doctor membership grants no clinic totals, financial, patient, service or peer activity access. Assistant, Patient and Family grants provide no reports. Existing patient-level finance and personal/family permissions remain unchanged. No clinical detail access through reports. Sharing remains deferred.
+Admin has the full management dashboard. Receptionists have no aggregate finance, balance, doctor or service access. Doctor membership grants no clinic totals, financial, patient, service or peer activity access. Assistant, Patient and Family grants provide no reports. Existing patient-level finance and personal/family permissions remain unchanged. No clinical detail access through reports. Sharing inherits this matrix under [S01–S36](BUSINESS_RULES.md#report-sharing--v0180).
 
 Admin-only management combines the authorized clinic summaries. Admin-only outstanding pages may show patient codes, totals and counts. Use the separate existing billing workflow for patient-level detail. Only Admin may select an individual doctor's activity or filter historical services. Doctor personal scope is fixed by the server. No new financial access follows from appointment or family permissions.

@@ -56,7 +56,7 @@ Use `Asia/Ho_Chi_Minh` for business dates. Store timestamps in UTC. Convert cons
 
 D-06 and D-09 resolved 2026-12-31. Apply the [approved dictionary](REPORT_METRICS.md). Count signed encounters independently of completed appointments and walk-ins. Count procedures by completion. Aggregate each source independently. Report current clinic debt and available deposits separately at calculation time.
 
-Compose the Vietnamese share text from aggregate fields only. Preview it before opening the Android share sheet for user selection of Zalo. Exclude patient identifiers, individual amounts, notes and contact details. No Zalo OA connection is required.
+Apply [S01–S36](#report-sharing--v0180) to Vietnamese text and PNG summaries through the Android chooser.
 
 ## Later reminders · NTF
 
@@ -283,3 +283,16 @@ Recovered 2026-12-31. Reporting D-06 and D-09 resolved. [Metric definitions](REP
 - R30 Backend computes all results. R31 Active clinic membership and authorization. R32 Admin gains no clinical access. R33 Doctor self only. R34 No patient or family reporting.
 - R35 Timestamp current balances, never historical closing figures. R36 No fabricated empty data. R37 Loading, empty, error and refresh. R38 Bound ranges and paginate details.
 - R39 Prefer read-only aggregation, migrate only when necessary. R40 No Excel, PDF, print or automatic delivery.
+
+## Report sharing · v0.18.0
+
+Owner approved. Applies to RPT-03 and the [sharing contract](releases/v0.18.md).
+
+- S01 Native Android sharing. S02 User selects the destination, no app list. S03 Plain text or PNG.
+- S04 Aggregate summaries only. S05 Details stay in PiDental. S06 Use existing authoritative report results without local calculations.
+- S07 Inherit the reporting matrix. S08 No additional permissions. S09 No patient identifiers or contact details. S10 No clinical records. S11 No individual financial records. S12 Finance requires aggregate finance access.
+- S13 Preview the exact content. S14 Explicit confirmation. S15 Warn that recipients may save and forward it.
+- S16 Use pidental URIs. S17 Navigation only. S18 Authentication required. S19 Resume after login. S20 Recheck current membership, roles and scope. S21 Never substitute a different clinic. S22 Safe denial without report values.
+- S23 Read current results, no snapshot. S24 Resolve relative dates explicitly. S25 Asia/Ho_Chi_Minh. S26 Vietnamese labels, dates and exact VND.
+- S27 Private temporary files with safe URI grants. S28 No storage permission. S29 No persistent migration by default. S30 No paid dependencies.
+- S31 Custom links may be plain text. S32 Separate external representation for future verified links. S33 Attach the link as text with PNG where supported. S34 Keep summaries usable alone. S35 Opening a chooser proves no delivery. S36 Preserve the complete canonical owner report.

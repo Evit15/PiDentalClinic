@@ -40,10 +40,12 @@ final _routerProvider = Provider((ref) {
     );
   }
 
+  late final ReportLinks links;
   final router = GoRouter(
     refreshListenable: refresh,
     redirect: (_, state) {
       final path = state.uri.path;
+      if (path == '/report-invalid') return null;
       if (ref.read(sessionProvider).value == null) {
         return path == '/login' ? null : '/login';
       }
@@ -141,7 +143,42 @@ final _routerProvider = Provider((ref) {
       ),
       for (final path in ['/book', '/my-appointments', '/appointments'])
         GoRoute(path: path, builder: (_, _) => AppointmentScreen(path)),
-      GoRoute(path: '/reports', builder: (_, _) => const ReportScreen()),
+      GoRoute(
+        path: '/report-invalid',
+        builder: (_, _) => const ReportProblem(invalid: true),
+      ),
+      GoRoute(path: '/report-denied', builder: (_, _) => const ReportProblem()),
+      GoRoute(
+        path: '/report-loading',
+        builder: (_, _) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(
+        path: '/report-retry',
+        builder: (_, _) => Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Không thể tải báo cáo.'),
+                TextButton(onPressed: links.open, child: const Text('Thử lại')),
+                TextButton(
+                  onPressed: () {
+                    links.reset();
+                    links.router.go('/');
+                  },
+                  child: const Text('Về trang chủ'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/reports',
+        builder: (_, state) =>
+            ReportScreen(target: state.extra as ReportDestination?),
+      ),
       GoRoute(path: '/schedule', builder: (_, _) => const ScheduleScreen()),
       GoRoute(
         path: '/billing',
@@ -161,7 +198,21 @@ final _routerProvider = Provider((ref) {
       GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
     ],
   );
+  links = ReportLinks(router, ref);
+  ref.listen(sessionProvider, (before, next) {
+    if (before?.value != null && next.value == null) links.reset();
+    if (next.value != null && links.pending != null) {
+      Future.microtask(() {
+        if (ref.mounted) links.open();
+      });
+    }
+  });
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (ref.mounted) links.listen();
+  });
   ref.onDispose(() {
+    links.reset();
+    reportChannel.setMethodCallHandler(null);
     router.dispose();
     refresh.dispose();
   });

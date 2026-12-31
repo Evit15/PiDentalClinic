@@ -116,7 +116,7 @@ A provider link connects a sign-in method to an account. A patient access permis
 | --- | --- | --- | --- |
 | RPT-01 | Core | Admin and Receptionist share operational and patient statistics. Admin also sees service and doctor groups. Doctor sees own activity only. Apply [R01–R40](BUSINESS_RULES.md#approved-reporting-policies--v0170). | Shared counts agree. Restricted projections are denied. One completed encounter with two procedures counts once and shows both services. Tomorrow's appointments are counted separately. |
 | RPT-02 | Core | Admin only. Separate billed completed work, invoicing, ledger movements, timestamped current balances and deposits per [dictionary](REPORT_METRICS.md). | A payment received today for an earlier invoice contributes to today's receipts without increasing today's service value. Unpaid amounts remain distinguishable from receipts. |
-| RPT-03 | Core | Share an aggregate text summary to Zalo through the Android share sheet. Exclude sensitive patient information. | With Zalo installed, the user can select it and preview aggregate figures without patient names, identifiers, contact details, clinical notes or individual patient details. No Zalo OA integration is needed. |
+| RPT-03 | Core | Share authorized aggregate text or PNG through Android. | [Preview, privacy, protected links and chooser verification](releases/v0.18.md). |
 
 ## 13. Security and recovery
 
@@ -138,7 +138,7 @@ A provider link connects a sign-in method to an account. A patient access permis
 | FUT-04 | Future | Add an odontogram. | An authorized clinician can record and revisit tooth-specific findings on a dental chart. |
 | FUT-05 | Future | Add PDF receipts. | A generated PDF receipt reflects the recorded payment amount. |
 | FUT-06 | Future | Add online payments. | A successful online payment appears in payment history and updates the balance once. |
-| FUT-07 | Future | Integrate Zalo Official Account (OA). | The agreed communication workflow succeeds through a test OA. The workflow remains OPEN. |
+| FUT-07 | Future | Optional Zalo Official Account (OA) or ZBS integration. | The agreed communication workflow succeeds through a test OA. The workflow remains OPEN. |
 
 ## Decisions requiring clarification
 

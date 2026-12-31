@@ -222,3 +222,7 @@ The regular gate runs backend/test/report.spec.ts and backend/verification/payme
 ### Canonical release summary
 
 Every PiDental release must preserve its complete substantive final console completion summary in the committed canonical file .release-tracking/vX.Y.Z-final.md. Apply [the permanent A–Q contract](RELEASE_REPORTING.md) before both stages. Keep the detailed pre-commit technical report. Use reviewed owner notes and the same tracker events, validate the resulting report, then present its content with post-commit metadata. No new tracker or test replay for documentation.
+
+### v0.18 report sharing
+
+See [workflow and fixture ownership](releases/v0.18.md#native-lifecycle-and-verification). For focused development run `./scripts/run_android_tests.sh --debug-batch --groups sharing`. The first cold launch must emit PI_SHARE_LOGIN_OK. The restored process must pass both MIME and chooser checks, handle all package-scoped VIEW events, and emit PI_SHARING_OK. The native probe and sink are added only to the disposable project. Never select a recipient.

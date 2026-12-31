@@ -627,3 +627,30 @@ Historical reporting · 19eae5b added a self-contained reconstructed Vietnamese 
 Full gate · 994668a2 passed with TARGET_EMULATORS=2 and VERIFY_ANDROID_LIFECYCLE=true. Infrastructure 4+15+25, backend 55, Flutter 109. Format, lint, analysis, OpenAPI, Nest build, Docker, Android debug builds, isolated replay, status, upgrade, concurrency, rollback, financial A–G, REST and clinical gates passed. Android 8/8, 0 failed or skipped, no fallback or reused evidence. Both non-owned AVDs rechecked, development packages unchanged, test services and APKs removed. Runtime logs, frozen clock and SQL isolation passed. No persistent migration, push by agent or deployment.
 
 Android #2 · 725.498 s wall, 571.098 s runtime union, 341.104 s overlap (59.728%), 124.147 s builds. Historical #2 wall 907.034 s, reduction 181.536 s (20.01%). Missed the aspirational 12-minute upper bound by 5.498 seconds. Full regression 796.592 s. See [technical evidence](docs/releases/v0.17.1-execution-report.md) and [canonical report](.release-tracking/v0.17.1-final.md). After the reporting supplement, affected tracker tests passed 6/6 and historical validation passed. Finalization uses Stage A for verified implementation and Stage B solely for the reviewed canonical report after owned-device cleanup. No next release authorized.
+
+## v0.18.0 Report Sharing & Export
+First observation 06:53:57 UTC 2026-12-31, tracker init 06:54:00.926429 UTC. Clean main 515a1ba. A01 verified 8cf2af4 + 515a1ba, technical acceptance and canonical report, 8/8. Both [inventory](docs/INFRASTRUCTURE.md) targets matched read-only, recovery not independently verified. No migration required, authorized or applied. Sandbox ADB denied, host discovery confirmed existing 5554/5556, Docker available, no 8080 listener. Seven projections authorized in Reports controller. Next implement client, verification and two stages.
+
+Canonical typed summary and destination drafted. No tests yet. Next PNG, inline preview and authorization recheck. Same environment.
+
+Dedicated canvas and inline preview drafted. Login continuation and refreshed membership selection use existing providers and GoRouter. Next Android bridge and focused tests. No stage or environment change.
+
+Android bridge uses FileProvider, age cleanup and one VIEW handler. Focused analysis flagged 15 lint findings, applied targeted fixes. Next verify lint and test sharing. Existing emulators untouched.
+
+Focused analysis passed after two test lint fixes. 11/11 focused tests passed including actual PNG decode. Next register sharing fixture and exercise actual intents. No migration or staged files.
+
+Roadmap and S01–S36 recorded. Sharing Android 495836b7 on existing 5554 failed after authenticated restore and text chooser cancellation at sharing_test.dart:75 waiting for second preview. Added explicit resume barrier. Synthetic stack removed. Next focused retry, full release and Stage A/B. No persistent operations.
+
+Two extra tests passed (compact dark layout, duplicates, logout, latest intent). Android d2b0ff45 got through login, failed date assertion on restored launch before sharing. Added typed target assertions and wait for stable loaded results. Next rerun sharing.
+
+Android 0b769128 confirmed restored target, text cancellation, image widget. Failed caption finder below lazy ListView at line 84. Mounted full bounded preview in one scroll view. Next sharing retry.
+
+Focused a8f051b7 passed 1/1 on existing 5554. Real Android VIEW, login, restored cold, both MIME and PNG content URI checks, aged and unrelated file checks, chooser cancellations, warm, six invalid, cross-clinic, receptionist, doctor own and clinic denial, revoked. Development package unchanged, stack removed. No third-party delivery tests. Next full regression.
+
+Full f89dc366 started on final source. Tracker 6, usage 15, runner 25, backend 55, Flutter 116 passed. Lint/build/schema/OpenAPI/Docker, disposable upgrade, concurrency, integration, format and analysis passed. Android builds in progress, full run pending. Tree unstaged. No development database writes.
+
+Full f89dc366 failed 8/9, sharing and both native checks passed. Booking timed out at booking_test.dart:773 waiting for first row after applying dates. Exact cause not observed. Center and hit-test the button and assert the actual date GET without cursor, keep row assertion. No clinical production code change. Stack removed, existing devices preserved. Next focused Booking then full rerun. No staging.
+
+Targeted a7672613 Booking passed after added input and request checks. PI_HISTORY_OK, PI_BILLING_OK, PI_PAYMENTS_OK, PI_BOOKING_OK and runtime logs. Test stack removed, existing 5554 unchanged. Next full rerun on final tests.
+
+Final release run 90f94284 passed, 774.565 s regression. Passed tracker 6/6, usage 15/15, runner 25/25, Nest 55/55, Flutter 116/116 and Android 9/9. Format, analysis, lint, schema, OpenAPI, Docker build, isolated replay, upgrades, integrity, rollback, access, ledger and report checks passed. Android 702.209 s with 550.203 s runtime union and 394.662 s concurrent on existing 5554 and 5556. No fallback or infrastructure retry. Both development packages unchanged, stack and automated packages removed, owned cleanup passed. No migration, push or deployment. Technical gates passed. See [execution report](docs/releases/v0.18.0-execution-report.md) and [owner summary](.release-tracking/v0.18.0-final.md). Commit verified scope, run finish-release and commit validated canonical Markdown separately. No next release authorized.

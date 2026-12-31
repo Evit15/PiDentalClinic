@@ -7,8 +7,22 @@ import java.security.MessageDigest
 import java.util.UUID
 
 class MainActivity : FlutterActivity() {
+    private val reports = ReportBridge(this)
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        reports.receive(intent)
+    }
+    override fun onPause() {
+        reports.invalidate()
+        super.onPause()
+    }
+    override fun onDestroy() {
+        reports.dispose()
+        super.onDestroy()
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        reports.attach(flutterEngine.dartExecutor.binaryMessenger)
         val store = getSharedPreferences("pending_payments", MODE_PRIVATE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pidental/payment")
             .setMethodCallHandler { call, result ->
