@@ -1,3 +1,4 @@
+import { WorkspaceModule } from './modules/staff/workspace.js';
 import { NotificationModule } from './modules/notifications/controller.js';
 import { ReportModule } from './modules/reports/controller.js';
 import { BillingModule } from './modules/billing/controller.js';
@@ -40,6 +41,7 @@ export class AppModule {
         BillingModule.configure(identity),
         ReportModule.configure(identity),
         NotificationModule.configure(identity),
+        WorkspaceModule,
       ],
     };
   }

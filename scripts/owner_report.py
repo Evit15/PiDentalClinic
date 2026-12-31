@@ -74,7 +74,7 @@ def timing(tasks):
             ('Chưa phân loại',sec(max(0,calendar-active-gap-wait)))]
     for label, keys in [
         ('Kho mã','repository'),('Yêu cầu và kiến trúc','decisions architecture'),
-        ('Backend','backend'),('Web','web'),('Build Web','web-build'),('Trình duyệt','browser-tests'),('Flutter','flutter'),('Hạ tầng','infrastructure'),
+        ('Backend','backend'),('Web','web'),('Build Web','web-build'),('Trình duyệt','browser-tests responsive'),('Phân tích tác động','impact'),('Web tĩnh và đơn vị','web-unit web-lint web-typecheck'),('Liên nền tảng','cross-platform'),('Flutter','flutter'),('Hạ tầng','infrastructure'),
         ('Cơ sở dữ liệu','database migration-design'),('Điều tra','investigation android-investigation'),
         ('Sửa lỗi','fix backend-fix flutter-fix'),('Xác minh backend','backend-tests lint integration'),
         ('Xác minh Flutter','flutter-tests flutter-analysis widget-tests'),
@@ -142,7 +142,7 @@ def render(rows, notes, generated):
     timeline = report.render(sanitized).split('## B. Timeline')[1].split('## C.')[0]
     add('D',timeline.replace('|#|','|Step|').strip())
     add('E',table('Phiên|Mã|Bắt đầu ICT|Kết thúc ICT|Hoạt động (s)|Chờ (s)|Dừng|Đến lần tiếp tục (s)',session_rows(tasks)))
-    add('F',checks(tasks,{'backend-tests','backend-build','lint','integration','verification','regression'}))
+    add('F',checks(tasks,report.WEB | {'backend-tests','backend-build','lint','integration','verification','regression'}))
     add('G',checks(tasks,{'flutter-analysis','flutter-tests','widget-tests'}))
     add('H',checks(tasks,{'migration','replay','post-migration','upgrade','database-tests','concurrency'}))
     for a in android(tasks):

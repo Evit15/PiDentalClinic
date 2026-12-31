@@ -97,6 +97,28 @@ class Journal(unittest.TestCase):
         self.assertEqual(report.ledger(tasks)['backend'], 0)
         self.assertIn('clock_gap_s', report.render(rows))
 
+    def test_browser_timing_and_attempts(self):
+        for status in ('FAIL','PASS'):
+            with tr.timed('browser-tests',group='staff-mobile-webkit',
+                          engine='webkit',viewport='390x844',target=2,effective=1) as result:
+                result.update(status=status,observed=1,family_s=1.25)
+        tasks, warnings = report.reconstruct(self.rows())
+        self.assertFalse(warnings)
+        self.assertEqual([t['attempt'] for t in tasks if t['category']=='browser-tests'],[1,2])
+        output = report.render(self.rows())
+        for key in ('engine=webkit','viewport=390x844','target=2','effective=1',
+                    'family_s=','observed=1','Web and cross-platform attempts'):
+            self.assertIn(key, output)
+
+    def test_snapshot_includes_final_finish(self):
+        from datetime import datetime, timedelta
+        tr.finish(tr.start('review'), 'PASS')
+        rows = self.rows()
+        start = datetime.fromisoformat(rows[0]['time'])
+        rows[-2]['time'] = start.isoformat()
+        rows[-1]['time'] = (start + timedelta(seconds=5)).isoformat()
+        self.assertIn('Calendar 0h 00m 05.000s · Active 0h 00m 05.000s', report.render(rows))
+
     def test_clock(self):
         tr.finish(tr.start('backend'),'PASS')
         rows = self.rows()

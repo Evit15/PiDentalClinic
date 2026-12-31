@@ -1,6 +1,6 @@
 # PiDentalClinic
 
-PiDental uses Android Google sign-in and the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic teams manage memberships, patients, services, schedules and appointments. Patients can book for themselves and authorized family members. Clinical encounters, Web and iOS remain future work.
+PiDental uses Android Google sign-in and the [NestJS API](backend/README.md). This clinic management product does not replace an official EMR. Clinic teams manage memberships, patients, services, schedules and appointments. Patients can book for themselves and authorized family members. The [responsive staff workspace](docs/ARCHITECTURE.md#responsive-staff-workspace--v0200) covers patients, access review, services and membership in the home clinic. Native iOS remains deferred.
 
 ## Configure Google sign-in
 

@@ -19,6 +19,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
+  ApiSchema,
   ApiBearerAuth,
   ApiParam,
   ApiOkResponse,
@@ -72,7 +73,8 @@ export class ClinicGuard implements CanActivate {
     return true;
   }
 }
-class Page {
+@ApiSchema({ name: 'MemberPageInput' })
+export class Page {
   @ApiPropertyOptional({ minimum: 1, default: 1 })
   @Type(() => Number)
   @IsInt()
@@ -80,16 +82,17 @@ class Page {
   @Max(100000)
   page = 1;
 }
-class Search extends Page {
+@ApiSchema({ name: 'MemberSearchInput' })
+export class Search extends Page {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) search = '';
 }
-class Add {
+export class Add {
   @ApiProperty({ format: 'uuid' }) @IsUUID() userId!: string;
 }
-class Grant {
+export class Grant {
   @ApiProperty({ enum: Role }) @IsEnum(Role) role!: Role;
 }
-class Status {
+export class Status {
   @ApiProperty({ enum: MembershipStatus })
   @IsEnum(MembershipStatus)
   status!: MembershipStatus;

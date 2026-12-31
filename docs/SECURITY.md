@@ -105,3 +105,9 @@ Argon2id v1 uses 64 MiB, three passes, parallelism one, 16 random salt bytes and
 TOTP uses OTPAuth, SHA-1, 30-second steps, six digits and one step of skew. Reject reused or older steps under lock. The 160-bit secret is wrapped with AES-256-GCM and credential ID as authenticated data, including pending enrollment. Enrollment expires after five minutes. Recovery values have 132 random bits and are stored as SHA-256 digests. Atomic deletion consumes one value. Never capture the QR, enrollment key, codes or cookies in screenshots or logs. Role history stays in role_events. Security metadata is append-only with a guard against update, delete and truncate. Restrict database ownership separately. Clinic admins cannot read unscoped failed logins.
 
 Google sign-in does not assert Google MFA or PiDental TOTP. Force Local MFA only covers password sessions. Retain the provider boundary for future step-up decisions. No Web access to clinical, financial, appointment or report data.
+
+## Staff workspace
+
+Each business POST uses the staff cookie, exact Origin, JSON and X-PiDental checks. Reject bearer credentials, clinic headers and query strings here. Require active onboarding stage and home A/D/R membership. Sensitive directory changes require recent authentication. Business DTOs and services enforce scope and permissions. Never pass session metadata into Prisma audit writes. Use the Android endpoints only with their original authorization.
+
+Status returns remaining absolute session lifetime and qualifying role names for navigation. Browser timers, account-change broadcasts and history restoration reloads limit stale views. The database session remains authoritative. Keep proof, codes, QR images, account details and business records out of diagnostics. Provider checks and physical device checks remain due under [DEC-12](releases/v0.20-campaign.md#mandatory-uat).

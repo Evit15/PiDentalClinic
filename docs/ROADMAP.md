@@ -1,6 +1,6 @@
 # PiDental roadmap
 
-**Local releases complete through v0.19.1.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. After separate MASTER ALL-IN launch only, DEC-13 authorizes sequential transitions through v0.20.5.
+**Local releases complete through v0.19.1.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. MASTER ALL-IN launched on 2026-12-31. DEC-13 authorizes sequential transitions through v0.20.5.
 
 ## Estimates and order
 
@@ -89,4 +89,4 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 
 The former v0.19.2 environment scope, including Flutter flavors and separate projects, moves to v0.21.0. The [legacy security plan](releases/v0.20.md) including D-10 and restoration now belongs to v0.22.0. The [legacy provider checklist](releases/v0.21.md) now belongs to v0.23.0. v1.0.0 depends on these revised milestones. Preserve historical evidence. Deployment always requires separate authorization.
 
-FUT-01 staff Web expansion approved pending launch. FDI odontogram already exists on Android. Native iOS, phone OTP, camera/image storage, PDF receipts, online payments and messaging integrations stay outside this campaign.
+FUT-01 staff Web expansion in progress. FDI odontogram already exists on Android. Native iOS, phone OTP, camera/image storage, PDF receipts, online payments and messaging integrations stay outside this campaign.

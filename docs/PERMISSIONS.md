@@ -222,3 +222,19 @@ The [identity decision](releases/v0.19.1.md) supersedes the v0.3 first setup rul
 | Patient or family only, disabled user, suspended or revoked home membership | No protected staff Web access |
 
 The local account has one home clinic. Any active staff clinic requiring MFA makes it mandatory across that local credential. Only the home clinic is administered from that credential. Revoke staff grants separately from patient rights. No self-grant, administrator reset by peer, cross-tenant credential reset or loss of the last usable local administrator. Existing clinical and billing permissions still apply on Mobile.
+
+## Home clinic Web workspace
+
+From v0.20.0 apply DEC-03–05 after local activation, MFA and active home membership. Combine only qualifying active home roles. Personal security remains available to active staff including ASSISTANT. Android privileges elsewhere do not enlarge the Web workspace.
+
+| Workflow | Web access |
+| --- | --- |
+| Active patients | ADMIN and RECEPTIONIST administrative fields and edits, DOCTOR basic view only |
+| Archived profiles, lifecycle and patient history | ADMIN |
+| Link review, consent and independent grants | ADMIN and RECEPTIONIST, existing self-review restrictions apply |
+| Active catalog | ADMIN, DOCTOR and RECEPTIONIST |
+| Catalog edits, archived reads and prices | ADMIN and DOCTOR |
+| Archive, restore and catalog audit | ADMIN |
+| Membership and role directory, changes and audit | ADMIN, recent authentication for changes |
+
+Temporary invitation, role intent, personal account, family grant or email match alone gives no business rights. Clinical and financial permissions remain separate.

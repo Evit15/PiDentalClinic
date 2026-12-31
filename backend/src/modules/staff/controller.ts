@@ -186,6 +186,19 @@ export class StaffController {
                   stage,
                   admin,
                   recent,
+                  lifetimeMs: Math.max(
+                    0,
+                    28800000 - (Date.now() - session.started.getTime()),
+                  ),
+                  businessRoles:
+                    stage === 'active'
+                      ? (c.owner?.memberships
+                          .find((m) => m.clinicId === c.clinicId)
+                          ?.assignments.map((a) => a.role)
+                          .filter((r) =>
+                            ['ADMIN', 'RECEPTIONIST', 'DOCTOR'].includes(r),
+                          ) ?? [])
+                      : [],
                   username: c.username,
                   clinic: c.clinic.name,
                   force: c.clinic.policy?.forceLocalMfa ?? false,

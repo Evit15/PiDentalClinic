@@ -2,7 +2,7 @@
 
 **v0.1.1 baseline.** The Android debug shell checks the [NestJS backend](../backend/README.md) over REST. The previous client has been removed. v0.2.0 adds Firebase sign-in through AuthRepository in lib/features/auth. Riverpod restores the verified profile and GoRouter guards the home route. v0.3.0 adds clinic roles and v0.4.0 adds administrative patient profiles. Clinical encounters remain deferred.
 
-Keep one clinic initially, test isolation with two synthetic clinics and retain the [original product requirements](REQUIREMENTS.md). Android comes first. Web is limited to staff administration from v0.19.1. iOS remains deferred.
+Keep one clinic initially, test isolation with two synthetic clinics and retain the [original product requirements](REQUIREMENTS.md). Android comes first. The staff Web application adds home-clinic workflows from v0.20.0. iOS remains deferred.
 
 ## Proposed repository structure
 
@@ -345,3 +345,9 @@ See the [projection, URI and Android lifecycle contract](releases/v0.18.md). The
 ## Unified identity · v0.19.1
 
 See [ADR 0191](releases/v0.19.1.md), [security model](SECURITY.md#staff-web-boundary--v0191) and [access rules](PERMISSIONS.md#staff-web-access--v0191). React and Vite in admin-web serve a same-origin staff client. NestJS remains the single business backend. The staff command endpoint validates the local session independently from the Firebase bearer guard. FirebaseIdentity represents verified Google sign-in in the configured Firebase project. User.id remains canonical. Pending credentials store intended roles only. Active access always comes from membership and assignment rows. Authentication methods do not assign business permissions.
+
+## Responsive staff workspace · v0.20.0
+
+The Vite application in admin-web uses the existing React identity screen and same-origin POST client. The security tab remains the landing page. Desktop navigation becomes a disclosure on smaller screens. A single mounted form owns in-memory edits across CSS changes. Workspace queries carry filters in JSON. The browser keeps no durable patient copy. See [permissions](PERMISSIONS.md#home-clinic-web-workspace) and [security](SECURITY.md#staff-workspace).
+
+The NestJS WorkspaceModule exposes explicit staff/workspace operations under /api/v1. HomeGuard calls browser and load from staff/session.ts, then injects only actorId and clinicId into domain services. Existing PatientService, PatientAccessService, CatalogService and RolesService retain transactional checks, pagination, decisions and audit. Android controllers and Firebase bearer guards remain separate. See [OpenAPI](../backend/openapi.json). No migration or extra environment is required.

@@ -24,6 +24,16 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
     document,
     JSON.parse(await readFile('openapi.json', 'utf8')),
   );
+  for (const [name, fields] of Object.entries({
+    Search: ['page', 'pageSize', 'search', 'sort', 'status'],
+    MemberSearchInput: ['page', 'search'],
+    Page: ['page', 'pageSize'],
+    MemberPageInput: ['page'],
+  })) {
+    const schema = document.components?.schemas?.[name];
+    assert.ok(schema && 'properties' in schema);
+    assert.deepEqual(Object.keys(schema.properties ?? {}).sort(), fields);
+  }
   assert.deepEqual(Object.keys(document.paths).sort(), [
     '/api/v1/auth/me',
     '/api/v1/clinics',
@@ -148,8 +158,57 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
     '/api/v1/patient-link-requests/{id}/cancel',
     '/api/v1/patient-link-requests/{id}/respond',
     '/api/v1/staff',
+    '/api/v1/staff/workspace/access/list',
+    '/api/v1/staff/workspace/access/{id}/approve',
+    '/api/v1/staff/workspace/access/{id}/detail',
+    '/api/v1/staff/workspace/access/{id}/events',
+    '/api/v1/staff/workspace/access/{id}/expire',
+    '/api/v1/staff/workspace/access/{id}/grants',
+    '/api/v1/staff/workspace/access/{id}/question',
+    '/api/v1/staff/workspace/access/{id}/reject',
+    '/api/v1/staff/workspace/access/{id}/revoke',
+    '/api/v1/staff/workspace/categories/create',
+    '/api/v1/staff/workspace/categories/list',
+    '/api/v1/staff/workspace/categories/{id}/archive',
+    '/api/v1/staff/workspace/categories/{id}/detail',
+    '/api/v1/staff/workspace/categories/{id}/edit',
+    '/api/v1/staff/workspace/categories/{id}/history',
+    '/api/v1/staff/workspace/categories/{id}/restore',
+    '/api/v1/staff/workspace/members/add',
+    '/api/v1/staff/workspace/members/history',
+    '/api/v1/staff/workspace/members/list',
+    '/api/v1/staff/workspace/members/{id}/detail',
+    '/api/v1/staff/workspace/members/{id}/grant',
+    '/api/v1/staff/workspace/members/{id}/revoke',
+    '/api/v1/staff/workspace/members/{id}/status',
+    '/api/v1/staff/workspace/patients/create',
+    '/api/v1/staff/workspace/patients/duplicates',
+    '/api/v1/staff/workspace/patients/list',
+    '/api/v1/staff/workspace/patients/{id}/archive',
+    '/api/v1/staff/workspace/patients/{id}/detail',
+    '/api/v1/staff/workspace/patients/{id}/edit',
+    '/api/v1/staff/workspace/patients/{id}/history',
+    '/api/v1/staff/workspace/patients/{id}/restore',
+    '/api/v1/staff/workspace/services/create',
+    '/api/v1/staff/workspace/services/list',
+    '/api/v1/staff/workspace/services/{id}/archive',
+    '/api/v1/staff/workspace/services/{id}/detail',
+    '/api/v1/staff/workspace/services/{id}/edit',
+    '/api/v1/staff/workspace/services/{id}/history',
+    '/api/v1/staff/workspace/services/{id}/prices',
+    '/api/v1/staff/workspace/services/{id}/restore',
   ]);
   for (const [path, methods] of Object.entries(document.paths)) {
+    if (path.startsWith('/api/v1/staff/workspace/')) {
+      assert.deepEqual(Object.keys(methods), ['post']);
+      const denied = await fetch(url + path.replace('{id}', 'invalid'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
+      assert.equal(denied.status, 403);
+      assert.equal(denied.headers.get('cache-control'), 'private, no-store');
+    }
     if (!path.startsWith('/api/v1/notifications')) continue;
     for (const method of Object.keys(methods)) {
       const result = await fetch(url + path.replace('{id}', 'invalid'), {

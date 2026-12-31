@@ -7,6 +7,12 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { Database } from '../dist/database/database.js';
+let started = performance.now();
+function metric(name) {
+  const now = performance.now();
+  console.log('METRIC', name, Math.round(now - started));
+  started = now;
+}
 const password = uuid();
 const docker = (...args) =>
   execFileSync('docker', args, {
@@ -16,6 +22,9 @@ const docker = (...args) =>
 const cid = docker(
   'run',
   '--rm',
+  ...(process.env.WEB_RUN
+    ? ['--label', 'pidental.web=' + process.env.WEB_RUN]
+    : []),
   '-d',
   '-e',
   'POSTGRES_PASSWORD',
@@ -155,7 +164,25 @@ try {
     if (process.argv.includes('--browser')) {
       const { checkBrowser } =
         await import('../../admin-web/tests/browser.mjs');
+      const submission = await fetch(base + 'patient-link-requests', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + uid,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          clinicCode: 'primary',
+          fullName: 'Hồ sơ kiểm thử',
+          birthDate: '2000-01-01',
+          phone: '0912345678',
+          relationship: 'SPOUSE',
+          acknowledged: true,
+        }),
+      });
+      assert.equal(submission.status, 201);
+      metric('fixtures');
       await checkBrowser({
+        metric,
         base,
         initial,
         uid,
@@ -171,16 +198,22 @@ try {
           expected = 200,
           origin = process.env.STAFF_ORIGIN,
         ) => {
-          const response = await fetch(base + 'staff', {
-            method: 'POST',
-            headers: {
-              cookie,
-              origin,
-              'x-pidental': 'admin',
-              'content-type': 'application/json',
+          const workspace = action.startsWith('/');
+          const response = await fetch(
+            base + 'staff' + (workspace ? '/workspace' + action : ''),
+            {
+              method: 'POST',
+              headers: {
+                cookie,
+                origin,
+                'x-pidental': 'admin',
+                'content-type': 'application/json',
+              },
+              body: JSON.stringify(
+                workspace ? payload : { action, ...payload },
+              ),
             },
-            body: JSON.stringify({ action, ...payload }),
-          });
+          );
           assert.equal(
             response.status,
             expected,
@@ -204,6 +237,7 @@ try {
       await a('register', {}, 401);
       async function onboard(call, username, password, proof) {
         await call('login', { username, password });
+        await call('/patients/list', {}, 403);
         await call('list', {}, 403);
         await call('password', { password: pass });
         const { nonce } = await call('begin');
@@ -219,6 +253,26 @@ try {
       await onboard(a, 'OPERATOR', initial, admin);
       assert.equal((await a('status')).force, false);
       await a('force', {}, 403);
+      await a('/patients/list', {}, 403, 'https://invalid.example');
+      await a('/patients/list', { clinicId: uuid() }, 400);
+      await a('/patients/list', { actorId: uuid() }, 400);
+      const profile = await a(
+        '/patients/create',
+        { fullName: 'Test Patient', administrativeNotes: 'Synthetic' },
+        201,
+      );
+      await a(
+        '/patients/' + profile.id + '/edit',
+        { version: profile.version, fullName: 'Test Patient Updated' },
+        201,
+      );
+      await a(
+        '/patients/' + profile.id + '/edit',
+        { version: profile.version, fullName: 'Stale' },
+        409,
+      );
+      await a('/patients/' + grant.patientId + '/detail', {}, 404);
+
       const patientOnly = browser();
       await patientOnly('login', { username: 'guardian', password: pass }, 401);
       await patientOnly(
@@ -262,6 +316,14 @@ try {
         patient.id,
       );
       await b('list', {}, 403);
+      const brief = await b('/patients/' + profile.id + '/detail', {}, 201);
+      assert.equal(brief.fullName, 'Test Patient Updated');
+      assert(!('administrativeNotes' in brief));
+      await b('/patients/create', { fullName: 'Denied' }, 403);
+      await b('/members/list', {}, 403);
+      await b('/access/list', {}, 403);
+      await b('/patients/' + profile.id + '/history', {}, 403);
+
       await b(
         'invite',
         { name: 'Test', username: 'outside', role: 'ADMIN' },
@@ -283,6 +345,7 @@ try {
       const { codes } = await a('confirm', { code });
       await a('force');
       assert.equal((await b('status')).stage, 'enroll');
+      await b('/patients/list', {}, 403);
       await b('revoke', {}, 403);
       const enroll = await b('enroll');
       await b('confirm', {
@@ -298,7 +361,15 @@ try {
       assert.equal((await b('status')).stage, 'enroll');
       await a('relax');
       await a('grant', { target, role: 'RECEPTIONIST' });
+      await b('/patients/list', {}, 401);
+      await b('login', { username: 'staff', password: pass });
+      await b(
+        '/patients/duplicates',
+        { fullName: 'Test Patient Updated' },
+        201,
+      );
       await a('pause', { target });
+      await b('/patients/list', {}, 401);
       assert.deepEqual((await mobile()).memberships[0].roles, []);
       assert.deepEqual(await history(), original);
       await a('resume', { target });
@@ -340,11 +411,14 @@ try {
       });
       await b('status', {}, 401);
       await a('logout');
+      await a('/patients/list', {}, 401);
       await a('login', { username: 'operator', password: pass });
       assert.equal((await a('status')).stage, 'challenge');
+      await a('/patients/list', {}, 403);
       await a('challenge', { code }, 401);
       await a('challenge', { code: codes[0] });
       await a('logout');
+      await a('/patients/list', {}, 401);
       await a('login', { username: 'operator', password: pass });
       await a('challenge', { code: codes[0] }, 401);
       await a('challenge', { code: codes[1] });
@@ -404,4 +478,5 @@ try {
   await db?.onApplicationShutdown();
   await client?.end();
   docker('stop', cid);
+  if (process.argv.includes('--browser')) metric('cleanup');
 }

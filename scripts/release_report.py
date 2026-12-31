@@ -8,7 +8,8 @@ WAIT = {'approval','user','external'}
 CODE = {'database','schema','migration-design','backend','web','flutter','infrastructure'}
 FIX = {'fix','backend-fix','flutter-fix'}
 BACKEND = {'backend-tests','integration','concurrency','database-tests','upgrade','replay'}
-TESTS = BACKEND | {'android-tests','flutter-tests','widget-tests','verification','regression'}
+WEB = {'web-lint','web-typecheck','web-build','web-unit','browser-tests','responsive','cross-platform'}
+TESTS = BACKEND | WEB | {'android-tests','flutter-tests','widget-tests','verification','regression'}
 HIDDEN = {'time','event','session','category','status','seconds','end','begin','duration'}
 
 
@@ -124,7 +125,10 @@ def render(rows):
     first,last = tasks[0],tasks[-1]
     done = last['event']=='complete'
     totals = ledger(tasks)
-    calendar = last['begin']-first['begin']
+    # A finish closes its original timeline item. Its time may be later
+    # than the start of the last item, especially for nested operations.
+    through = datetime.fromisoformat(rows[-1]['time']).timestamp()
+    calendar = through-first['begin']
     waiting = sum(totals[k] for k in WAIT)
     gap = totals['interrupt']
     active = sum(v for k,v in totals.items() if not k.startswith('_'))-waiting-gap
@@ -139,11 +143,11 @@ def render(rows):
         if t['begin']>cursor:
             gaps.append((cursor,t['begin']))
         cursor=max(cursor,t['end'])
-    if last['begin']>cursor:
-        gaps.append((cursor,last['begin']))
+    if through>cursor:
+        gaps.append((cursor,through))
     lines = [f"# {first['version']} execution report", '', '## A. Executive summary','',
              f"Status **{last['status'] if done else 'OPEN'}** · {len(set(t['session'] for t in tasks))} sessions · Asia/Ho_Chi_Minh (ICT)",
-             '', f"Start {stamp(first['begin'])} · Finish {stamp(last['begin']) if done else 'pending'} · Evidence through {stamp(last['begin'])}",
+             '', f"Start {stamp(first['begin'])} · Finish {stamp(last['begin']) if done else 'pending'} · Evidence through {stamp(through)}",
              '', f'Calendar {duration(calendar)} · Active {duration(active)} · Waiting {duration(waiting)} · Interruptions {duration(gap)} · Unknown {duration(unknown)}',
              '', 'Only closed spans count. Open or abandoned work has no inferred duration. Unmarked session gaps remain unknown. Elapsed phases do not measure inference or CPU time. Quotas are remaining percentages, not token counts. Missing fields are unknown.',
              'clock_gap_s marks excess UTC time over measured duration. These spans retain outcomes and elapsed measurements but are excluded from interval totals. Independently measured nested spans still count.', '',
@@ -165,7 +169,7 @@ def render(rows):
               'Latest starting active span wins each interval. Waits count only outside active work. Missing categories have no closed measurements.','']
     if not warnings:
         lines.extend(f'- {k} — {duration(v)}' for k,v in totals.items() if not k.startswith('_'))
-    for title,kinds in [('D. Backend and database attempts',BACKEND),('E. Infrastructure attempts',{'verification','docker-build','regression'}),('F. Flutter attempts',{'flutter-analysis','flutter-tests','widget-tests'}),('G. Android attempts',{'android-tests'})]:
+    for title,kinds in [('D. Backend and database attempts',BACKEND),('E. Infrastructure attempts',{'verification','docker-build','regression'}),('F. Flutter attempts',{'flutter-analysis','flutter-tests','widget-tests'}),('G. Android attempts',{'android-tests'}),('G.1 Web and cross-platform attempts',WEB)]:
         lines += ['', '## '+title,'']
         attempts = [t for t in tasks if t['category'] in kinds]
         if not attempts:
@@ -174,7 +178,7 @@ def render(rows):
             lines.append(f"- {t['category']} · {stamp(t['begin'])} → {stamp(t.get('end'))} · {duration(t.get('duration'))} · {t['status']} · {details(t)}")
             if t['category']=='android-tests':
                 parts = [p for p in tasks if p['session']==t['session'] and
-                         t['begin']<=p['begin']<=t.get('end',last['begin']) and
+                         t['begin']<=p['begin']<=t.get('end',through) and
                          p['category'] in {'install','authentication','fixtures','shard','runtime','readiness','startup','android-build','provisioning'}]
                 for p in parts:
                     lines.append(f"  - {p['category']} {duration(p.get('duration'))} · {p['status']} · {details(p)}")

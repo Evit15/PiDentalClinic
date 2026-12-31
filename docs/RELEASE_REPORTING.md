@@ -23,3 +23,7 @@ Use the existing journal and release_report interval ledger. Keep docs/releases/
 | Q | Vietnamese decision, measured development and verification time, performance, Git status, limitations and suggested next release |
 
 Use actual scenario intervals on distinct devices. Inactivity is time without a scenario, never inferred CPU idle time. Retain all unsuccessful and incomplete attempts. Historical reconstruction must be labelled and preserve original timestamps, definitions, evidence and analysis. Cross-check the console against the canonical file before sending. Stop finalization on missing mandatory evidence.
+
+## Permanent impact evidence
+
+Apply [DEC-11](TESTING.md#permanent-impact-based-testing) at selection and Stage A. Include the baseline revision, final classifications, dependency analysis, escalation, selected suites and measured attempts in the technical and owner reports. For every omitted suite distinguish VALID PRIOR EVIDENCE — REUSED with run ID and unchanged inputs from NOT REQUIRED — NO IMPACT with rationale. Preserve failures, unmeasured intervals and deferred manual gates. Record browser engine, viewport, workflow and requested, effective and observed concurrency separately. Never sum nested or simultaneous spans.

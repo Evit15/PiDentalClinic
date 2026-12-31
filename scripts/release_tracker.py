@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / '.release-tracking'
 CATEGORIES = """repository architecture decisions database schema migration-design replay upgrade
-backend web web-build browser-tests flutter infrastructure investigation fix backend-fix flutter-fix verification
+impact web-lint web-typecheck web-unit responsive cross-platform backend web web-build browser-tests flutter infrastructure investigation fix backend-fix flutter-fix verification
 backend-build lint backend-tests integration concurrency database-tests flutter-analysis
 flutter-tests widget-tests discovery provisioning startup readiness android-build install
 fixtures android-tests runtime shard android-investigation migration post-migration

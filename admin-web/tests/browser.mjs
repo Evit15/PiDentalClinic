@@ -1,9 +1,16 @@
 // External harness only. The application and production bundle have no test flag.
 import { createServer } from "vite";
-import { chromium, expect } from "@playwright/test";
+import { chromium, webkit, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
-export async function checkBrowser({ base, initial, uid, admin, totp }) {
+export async function checkBrowser({
+  metric,
+  base,
+  initial,
+  uid,
+  admin,
+  totp,
+}) {
   const root = fileURLToPath(new URL("../", import.meta.url));
   const server = await createServer({
     root,
@@ -31,18 +38,42 @@ export async function checkBrowser({ base, initial, uid, admin, totp }) {
   let browser;
   try {
     await server.listen();
-    browser = await chromium.launch({ channel: "chrome", headless: true });
+    const engine = process.env.WEB_ENGINE ?? "chromium";
+    const [width, height] = (process.env.WEB_SIZE ?? "1440x900")
+      .split("x")
+      .map(Number);
+    const mobile = width < 1000;
+    browser = await (engine === "webkit" ? webkit : chromium).launch(
+      mobile ? {} : { channel: "chrome" },
+    );
     const pass = randomUUID();
     async function visit(proof) {
-      const page = await browser.newPage();
+      const page = await browser.newPage({
+        viewport: { width, height },
+        isMobile: mobile,
+        hasTouch: mobile,
+      });
       page.setDefaultTimeout(6000);
       page.on("dialog", (d) => d.accept());
       await page.addInitScript((id) => {
         window.syntheticProof = id;
       }, proof);
       await page.goto("http://127.0.0.1:5173/admin");
-      const button = (name) =>
-        page.getByRole("button", { name, exact: true }).click();
+      const button = async (name) => {
+        const menu = page.locator(".menu");
+        if (
+          (await menu.isVisible()) &&
+          (await page
+            .locator("nav button")
+            .getByText(name, { exact: true })
+            .count()) &&
+          !(await page.locator("nav").isVisible())
+        )
+          await menu[mobile ? "tap" : "click"]();
+        return page
+          .getByRole("button", { name, exact: true })
+          [mobile ? "tap" : "click"]();
+      };
       const fill = (key, value) =>
         page.locator("[name=" + key + "]").fill(value);
       const heading = (name) =>
@@ -69,7 +100,107 @@ export async function checkBrowser({ base, initial, uid, admin, totp }) {
     await a.onboard("operator", initial);
     await a.page.reload();
     await a.heading("Bảo mật cá nhân");
+    metric("authentication");
+    await a.button("Bệnh nhân");
+    await a.heading("Bệnh nhân");
+    await a.button("Tạo mới");
+    await a.fill("fullName", "Hồ sơ kiểm thử");
+    await a.fill("phoneNumber", "0912345678");
+    if (!mobile) {
+      for (const [w, h] of [
+        [320, 568],
+        [360, 800],
+        [390, 844],
+        [430, 932],
+        [768, 1024],
+        [1280, 800],
+        [1440, 900],
+        [1920, 1080],
+        [844, 390],
+      ]) {
+        await a.page.setViewportSize({ width: w, height: h });
+        await expect(
+          w < 1000 ? a.page.locator(".menu") : a.page.getByRole("navigation"),
+        ).toBeVisible();
+        await expect(a.page.getByLabel("Họ và tên")).toHaveValue(
+          "Hồ sơ kiểm thử",
+        );
+        const save = a.page.getByRole("button", { name: "Lưu", exact: true });
+        await save.scrollIntoViewIfNeeded();
+        await expect(save).toBeInViewport();
+        expect(
+          await save.evaluate((el) => el.getBoundingClientRect().height),
+        ).toBeGreaterThanOrEqual(44);
+        expect(
+          await a.page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(w);
+      }
+      await a.page.setViewportSize({ width, height });
+    }
+    expect(
+      await a.page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await expect(a.page.getByLabel("Họ và tên")).toHaveValue("Hồ sơ kiểm thử");
+    metric("responsive");
+    await a.button("Lưu");
+    const patient = a.page
+      .locator(".record")
+      .filter({ hasText: "Hồ sơ kiểm thử" });
+    await patient.click();
+    await a.button("Chỉnh sửa");
+    await a.fill("address", "Địa chỉ thử");
+    await a.button("Lưu");
+    await patient.click();
+    await expect(a.page.getByText("Địa chỉ thử")).toBeVisible();
+    await a.button("Quyền truy cập");
+    await a.heading("Quyền đang cấp");
+    metric("patients");
+    await a.button("Nhóm dịch vụ");
+    await a.button("Tạo mới");
+    await a.fill("name", "Nhóm thử");
+    await a.button("Lưu");
+    await expect(
+      a.page.locator(".record").filter({ hasText: "Nhóm thử" }),
+    ).toBeVisible();
+    await a.button("Dịch vụ");
+    await a.button("Tạo mới");
+    await a.fill("name", "Dịch vụ thử");
+    await a.button("Tra cứu");
+    await a.page
+      .locator("select[name=categoryId]")
+      .selectOption({ label: "Nhóm thử" });
+    await a.fill("currentPrice", "150000");
+    await a.button("Lưu");
+    await a.page.locator(".record").filter({ hasText: "Dịch vụ thử" }).click();
+    await a.button("Lịch sử giá");
+    await a.heading("Lịch sử giá");
+    await expect(a.page.getByText("150.000 ₫")).toBeVisible();
+    metric("catalog");
+    await a.button("Thành viên");
+    await expect(a.page.locator(".record").first()).toBeVisible();
+    metric("directory");
+    await a.button("Liên kết hồ sơ");
+    await a.heading("Liên kết hồ sơ");
+    await patient.click();
+    await a.button("Tra cứu");
+    await expect(a.page.locator("[name=patientId] option")).toHaveCount(2);
+    await a.page.locator("[name=patientId]").selectOption({ index: 1 });
+    const checks = a.page.getByRole("checkbox");
+    await expect(checks).toHaveCount(4);
+    for (const check of await checks.all()) await check.check();
+    await a.button("Duyệt liên kết");
+    await expect(
+      a.page.locator(".record").filter({ hasText: "Đã duyệt" }),
+    ).toBeVisible();
+    await a.button("Bệnh nhân");
+    await patient.click();
+    await a.button("Quyền truy cập");
+    await a.page.locator("[name=reason]").selectOption("CONSENT_WITHDRAWN");
+    await a.button("Thu hồi quyền");
+    await expect(patient).toBeVisible();
+    metric("family");
     await a.button("Thêm nhân viên");
+    await a.page.locator("select[name=role]").selectOption("ASSISTANT");
     await a.fill("name", "Nhân viên thử");
     await a.fill("username", "staff");
     await a.page.locator("form button").click();
@@ -78,6 +209,20 @@ export async function checkBrowser({ base, initial, uid, admin, totp }) {
     const b = await visit(uid);
     await b.onboard("staff", temporary);
     await expect(b.page.locator("nav button")).toHaveCount(1);
+    const denied = await b.page.evaluate(
+      async () =>
+        (
+          await fetch("/api/v1/staff/workspace/patients/list", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-pidental": "admin",
+            },
+            body: "{}",
+          })
+        ).status,
+    );
+    expect(denied).toBe(403);
     await a.button("Bảo mật cá nhân");
     await a.button("Thiết lập MFA");
     const key = await a.page.locator("code").innerText();
@@ -107,8 +252,12 @@ export async function checkBrowser({ base, initial, uid, admin, totp }) {
     await a.fill("code", codes[0]);
     await a.button("Xác minh");
     await a.heading("Bảo mật cá nhân");
+    metric("security");
     console.log(
-      "PASS Chrome onboarding, refresh, staff, MFA policy, suspension, audit and recovery",
+      engine,
+      width,
+      height,
+      "PASS onboarding, refresh, staff, MFA policy, suspension, audit and recovery",
     );
   } finally {
     await browser?.close();

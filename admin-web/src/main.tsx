@@ -1,3 +1,6 @@
+import { api } from "./api";
+import { sections, visibleSections, type Area } from "./domain";
+import { Workspace } from "./workspace";
 import { useState, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { QRCodeSVG } from "qrcode.react";
@@ -30,6 +33,8 @@ type Audit = {
   actorId: string;
 };
 type Status = {
+  businessRoles: string[];
+  lifetimeMs: number;
   stage: string;
   username: string;
   admin: boolean;
@@ -47,6 +52,7 @@ type Reply = {
 };
 type Data = Record<string, unknown>;
 const labels: Record<string, string> = {
+  ...sections,
   login: "Đăng nhập",
   password: "Đổi mật khẩu ban đầu",
   link: "Liên kết Google",
@@ -59,17 +65,6 @@ const labels: Record<string, string> = {
   security: "Bảo mật cá nhân",
   policy: "Chính sách MFA",
 };
-async function api<T>(action: string, payload: Data = {}): Promise<T> {
-  const response = await fetch("/api/v1/staff", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-PiDental": "admin" },
-    body: JSON.stringify({ action, ...payload }),
-    credentials: "same-origin",
-    cache: "no-store",
-  });
-  if (!response.ok) throw response.status;
-  return response.json();
-}
 function RoleSelect() {
   return (
     <label>
@@ -95,11 +90,18 @@ function App() {
     [page, setPage] = useState(1),
     [more, setMore] = useState(false),
     [search, setSearch] = useState("");
+  const [dirty, dirtyChange] = useState(false);
+  const [saving, savingChange] = useState(false);
+  const [open, setOpen] = useState(false);
   const screen = user?.stage === "active" ? tab : (user?.stage ?? "login");
   async function refresh(next = tab, p = 1, q = "") {
     const current = await api<Status>("status");
     setUser(current);
-    if (!current.admin) next = "security";
+    if (
+      !visibleSections(current.businessRoles).includes(next as Area) &&
+      (!current.admin || Object.hasOwn(sections, next))
+    )
+      next = "security";
     setTab(next);
     setSearch(q);
     setPage(p);
@@ -112,6 +114,12 @@ function App() {
       if (next === "list") setRows(data.items as Member[]);
       else setEvents(data.items as Audit[]);
     }
+  }
+  function changedAccount() {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("staff-session");
+    channel.postMessage("changed");
+    channel.close();
   }
   function clear() {
     setUser(undefined);
@@ -128,11 +136,23 @@ function App() {
     p = 1,
     q = "",
   ) {
+    if (
+      action === "view" &&
+      next === tab &&
+      user?.stage === "active" &&
+      Object.hasOwn(sections, tab)
+    ) {
+      setOpen(false);
+      return;
+    }
+    if (saving || (dirty && !confirm("Bỏ các thay đổi chưa lưu?"))) return;
+    setOpen(false);
     setBusy(true);
     setMessage("");
     try {
       if (action === "logout") {
         await api(action);
+        changedAccount();
         clear();
         return;
       }
@@ -142,11 +162,31 @@ function App() {
         data = { proof, code: reply.nonce };
       }
       const response = action === "view" ? {} : await api<Reply>(action, data);
+      if (action === "login") changedAccount();
       setReply(response);
       await refresh(next, p, q);
       if (!["view", "begin", "enroll"].includes(action))
         setMessage("Đã hoàn tất.");
     } catch (e) {
+      if (action === "link" && e && typeof e === "object" && "code" in e) {
+        const code = String(e.code);
+        if (
+          code === "auth/popup-blocked" ||
+          code === "auth/operation-not-supported-in-this-environment"
+        ) {
+          setMessage(
+            "Trình duyệt chặn cửa sổ Google. Hãy cho phép cửa sổ bật lên hoặc mở trang trong trình duyệt tương thích.",
+          );
+          return;
+        }
+        if (
+          code === "auth/popup-closed-by-user" ||
+          code === "auth/cancelled-popup-request"
+        ) {
+          setMessage("Đã hủy chọn tài khoản Google.");
+          return;
+        }
+      }
       if (action === "view" && e === 401) {
         clear();
         return;
@@ -175,7 +215,43 @@ function App() {
   }
   useEffect(() => {
     void run("view");
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) window.location.reload();
+    };
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("staff-session")
+        : null;
+    if (channel) channel.onmessage = () => window.location.reload();
+    window.addEventListener("pageshow", restore);
+    return () => {
+      channel?.close();
+      window.removeEventListener("pageshow", restore);
+    };
   }, []);
+  useEffect(() => {
+    if (!user) return;
+    let idle: number;
+    const expire = () => {
+      clear();
+      setMessage("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.");
+    };
+    const reset = () => {
+      clearTimeout(idle);
+      idle = window.setTimeout(expire, 900000);
+    };
+    const absolute = window.setTimeout(expire, user.lifetimeMs);
+    reset();
+    window.addEventListener("staff-activity", reset);
+    window.addEventListener("staff-expired", expire);
+    return () => {
+      clearTimeout(absolute);
+      clearTimeout(idle);
+      window.removeEventListener("staff-activity", reset);
+      window.removeEventListener("staff-expired", expire);
+    };
+  }, [user]);
+
   function submit(action: string, extra: Data = {}) {
     return (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
@@ -231,7 +307,7 @@ function App() {
         </strong>
         <span>{user?.clinic ?? "Quản trị phòng khám"}</span>
         {user && (
-          <button disabled={busy} onClick={() => run("logout")}>
+          <button disabled={busy || saving} onClick={() => run("logout")}>
             Đăng xuất
           </button>
         )}
@@ -239,264 +315,299 @@ function App() {
       <main className={active ? "wide" : ""}>
         <fieldset disabled={busy}>
           {active && (
-            <nav>
-              {(user.admin
-                ? ["list", "invite", "audit", "policy", "security"]
-                : ["security"]
-              ).map((key) => (
-                <button
-                  key={key}
-                  aria-pressed={tab === key}
-                  onClick={() => run("view", {}, key)}
-                >
-                  {labels[key]}
-                </button>
-              ))}
-            </nav>
+            <>
+              <button
+                className="menu"
+                aria-expanded={open}
+                aria-controls="navigation"
+                onClick={() => setOpen(!open)}
+              >
+                ☰ {labels[screen]}
+              </button>
+              <nav
+                id="navigation"
+                aria-label="Điều hướng"
+                className={open ? "expanded" : ""}
+              >
+                {[
+                  ...visibleSections(user.businessRoles),
+                  ...(user.admin
+                    ? ["list", "invite", "audit", "policy", "security"]
+                    : ["security"]),
+                ].map((key) => (
+                  <button
+                    key={key}
+                    aria-pressed={tab === key}
+                    onClick={() => run("view", {}, key)}
+                  >
+                    {labels[key]}
+                  </button>
+                ))}
+              </nav>
+            </>
           )}
-          <section>
-            <small>{user?.username ?? "CỔNG NHÂN VIÊN"}</small>
-            <h1>{labels[screen]}</h1>
-            <div role="status">{busy ? "Đang xử lý…" : message}</div>
-            {user && !user.recent && (
-              <p>
-                Đăng nhập lại để thay đổi thông tin bảo mật hoặc quyền truy cập.
-              </p>
-            )}
-            {reply.temporary || reply.codes ? (
-              <aside>
-                <h2>
-                  {reply.temporary
-                    ? "Mật khẩu dùng một lần · 24 giờ"
-                    : "Mã khôi phục dùng một lần"}
-                </h2>
+          {active && Object.hasOwn(sections, screen) ? (
+            <Workspace
+              key={screen}
+              area={screen as Area}
+              roles={user.businessRoles}
+              dirtyChange={dirtyChange}
+              savingChange={savingChange}
+              expired={(denied) => {
+                clear();
+                setMessage(
+                  denied
+                    ? "Không đủ quyền hoặc phiên đã thay đổi. Vui lòng đăng nhập lại."
+                    : "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+                );
+              }}
+            />
+          ) : (
+            <section>
+              <small>{user?.username ?? "CỔNG NHÂN VIÊN"}</small>
+              <h1>{labels[screen]}</h1>
+              <div role="status">{busy ? "Đang xử lý…" : message}</div>
+              {user && !user.recent && (
                 <p>
-                  Lưu ở nơi an toàn ngay bây giờ. Các mã chỉ hiển thị lần này.
+                  Đăng nhập lại để thay đổi thông tin bảo mật hoặc quyền truy
+                  cập.
                 </p>
-                <code>{reply.temporary ?? reply.codes?.join("\n")}</code>
-                <button onClick={() => setReply({})}>Đã lưu an toàn</button>
-              </aside>
-            ) : (
-              <>
-                {["login", "password", "invite"].includes(screen) && (
-                  <form key={screen} onSubmit={submit(screen)}>
-                    {screen === "invite" && (
-                      <>
+              )}
+              {reply.temporary || reply.codes ? (
+                <aside>
+                  <h2>
+                    {reply.temporary
+                      ? "Mật khẩu dùng một lần · 24 giờ"
+                      : "Mã khôi phục dùng một lần"}
+                  </h2>
+                  <p>
+                    Lưu ở nơi an toàn ngay bây giờ. Các mã chỉ hiển thị lần này.
+                  </p>
+                  <code>{reply.temporary ?? reply.codes?.join("\n")}</code>
+                  <button onClick={() => setReply({})}>Đã lưu an toàn</button>
+                </aside>
+              ) : (
+                <>
+                  {["login", "password", "invite"].includes(screen) && (
+                    <form key={screen} onSubmit={submit(screen)}>
+                      {screen === "invite" && (
+                        <>
+                          <label>
+                            Họ và tên
+                            <input name="name" required maxLength={120} />
+                          </label>
+                          <RoleSelect />
+                        </>
+                      )}
+                      {screen !== "password" && (
                         <label>
-                          Họ và tên
-                          <input name="name" required maxLength={120} />
+                          Tên đăng nhập
+                          <input
+                            name="username"
+                            required
+                            autoComplete="username"
+                            pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,63}"
+                          />
                         </label>
-                        <RoleSelect />
-                      </>
-                    )}
-                    {screen !== "password" && (
-                      <label>
-                        Tên đăng nhập
-                        <input
-                          name="username"
-                          required
-                          autoComplete="username"
-                          pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,63}"
-                        />
-                      </label>
-                    )}
-                    {screen !== "invite" && (
-                      <label>
-                        {screen === "login"
-                          ? "Mật khẩu"
-                          : "Mật khẩu mới · tối thiểu 15 ký tự"}
-                        <input
-                          type="password"
-                          name="password"
-                          required
-                          minLength={screen === "login" ? 1 : 15}
-                          maxLength={512}
-                          autoComplete={
-                            screen === "login"
-                              ? "current-password"
-                              : "new-password"
-                          }
-                        />
-                      </label>
-                    )}
-                    <button>{labels[screen]}</button>
-                  </form>
-                )}
-                {screen === "link" && (
-                  <>
-                    <p>
-                      Chọn tài khoản Google của chính bạn. Nếu đã là bệnh nhân,
-                      hãy dùng tài khoản hiện có để giữ quyền truy cập.
-                    </p>
-                    {reply.nonce
-                      ? button("Chọn tài khoản Google", "link")
-                      : button("Bắt đầu liên kết", "begin")}
-                  </>
-                )}
-                {screen === "activate" && button("Kích hoạt", "activate")}
-                {screen === "challenge" && (
-                  <form onSubmit={submit("challenge")}>
-                    <label>
-                      Mã xác thực hoặc mã khôi phục
-                      <input
-                        required
-                        name="code"
-                        autoComplete="one-time-code"
-                      />
-                    </label>
-                    <button>Xác minh</button>
-                  </form>
-                )}
-                {screen === "enroll" && setup}
-                {screen === "security" && (
-                  <>
-                    <p>
-                      Đã kích hoạt · Google đã liên kết · MFA{" "}
-                      {user?.enrolled ? "đã bật" : "chưa bật"}
-                    </p>
-                    {user?.enrolled
-                      ? button(
-                          "Tạo lại mã khôi phục",
-                          "codes",
-                          {},
-                          "Hủy toàn bộ mã cũ?",
-                        )
-                      : setup}
-                    <hr />
-                    {button("Đăng xuất các phiên Web khác", "revoke")}
-                  </>
-                )}
-                {screen === "policy" && (
-                  <>
-                    <p>
-                      Yêu cầu MFA cho mọi tài khoản nhân viên đăng nhập bằng mật
-                      khẩu tại phòng khám. Không áp dụng cho Google trên điện
-                      thoại. Tắt yêu cầu vẫn giữ MFA đã đăng ký.
-                    </p>
-                    {user?.enrolled ? (
-                      button(
-                        user.force ? "Tắt yêu cầu MFA" : "Bật yêu cầu MFA",
-                        user.force ? "relax" : "force",
-                        {},
-                        "Áp dụng ngay cho cả các phiên hiện tại?",
-                      )
-                    ) : (
-                      <p>Hãy thiết lập MFA cá nhân trước.</p>
-                    )}
-                  </>
-                )}
-                {screen === "list" && (
-                  <>
-                    <form className="inline" onSubmit={submit("list")}>
-                      <input
-                        name="name"
-                        aria-label="Tìm nhân viên"
-                        placeholder="Tên hoặc tên đăng nhập"
-                        defaultValue={search}
-                      />
-                      <button>Tìm</button>
+                      )}
+                      {screen !== "invite" && (
+                        <label>
+                          {screen === "login"
+                            ? "Mật khẩu"
+                            : "Mật khẩu mới · tối thiểu 15 ký tự"}
+                          <input
+                            type="password"
+                            name="password"
+                            required
+                            minLength={screen === "login" ? 1 : 15}
+                            maxLength={512}
+                            autoComplete={
+                              screen === "login"
+                                ? "current-password"
+                                : "new-password"
+                            }
+                          />
+                        </label>
+                      )}
+                      <button>{labels[screen]}</button>
                     </form>
-                    {!rows.length && <p>Không tìm thấy nhân viên.</p>}
-                    {rows.map((m) => (
-                      <details key={m.id}>
-                        <summary>
-                          {m.name} · {m.username} —{" "}
-                          {m.pausedRoles.length
-                            ? "Tạm dừng"
-                            : m.activatedAt
-                              ? m.roles.map((r) => roles[r]).join(", ") ||
-                                "Chưa có quyền"
-                              : "Chờ kích hoạt · " + roles[m.intendedRole]}
-                        </summary>
-                        {m.self ? (
-                          <p>Tài khoản hiện tại</p>
-                        ) : (
-                          <>
-                            {m.activatedAt &&
-                              (m.pausedRoles.length ? (
-                                button(
-                                  "Khôi phục quyền",
-                                  "resume",
-                                  { target: m.id },
-                                  "Khôi phục các vai trò trước khi tạm dừng?",
-                                )
-                              ) : (
-                                <>
-                                  {(["grant", "remove"] as const).map((a) => (
-                                    <form
-                                      key={a}
-                                      className="inline"
-                                      onSubmit={submit(a, { target: m.id })}
-                                    >
-                                      <RoleSelect />
-                                      <button>
-                                        {a === "grant"
-                                          ? "Cấp quyền"
-                                          : "Thu hồi"}
-                                      </button>
-                                    </form>
-                                  ))}
-                                  {button(
-                                    "Tạm dừng",
-                                    "pause",
+                  )}
+                  {screen === "link" && (
+                    <>
+                      <p>
+                        Chọn tài khoản Google của chính bạn. Nếu đã là bệnh
+                        nhân, hãy dùng tài khoản hiện có để giữ quyền truy cập.
+                      </p>
+                      {reply.nonce
+                        ? button("Chọn tài khoản Google", "link")
+                        : button("Bắt đầu liên kết", "begin")}
+                    </>
+                  )}
+                  {screen === "activate" && button("Kích hoạt", "activate")}
+                  {screen === "challenge" && (
+                    <form onSubmit={submit("challenge")}>
+                      <label>
+                        Mã xác thực hoặc mã khôi phục
+                        <input
+                          required
+                          name="code"
+                          autoComplete="one-time-code"
+                        />
+                      </label>
+                      <button>Xác minh</button>
+                    </form>
+                  )}
+                  {screen === "enroll" && setup}
+                  {screen === "security" && (
+                    <>
+                      <p>
+                        Đã kích hoạt · Google đã liên kết · MFA{" "}
+                        {user?.enrolled ? "đã bật" : "chưa bật"}
+                      </p>
+                      {user?.enrolled
+                        ? button(
+                            "Tạo lại mã khôi phục",
+                            "codes",
+                            {},
+                            "Hủy toàn bộ mã cũ?",
+                          )
+                        : setup}
+                      <hr />
+                      {button("Đăng xuất các phiên Web khác", "revoke")}
+                    </>
+                  )}
+                  {screen === "policy" && (
+                    <>
+                      <p>
+                        Yêu cầu MFA cho mọi tài khoản nhân viên đăng nhập bằng
+                        mật khẩu tại phòng khám. Không áp dụng cho Google trên
+                        điện thoại. Tắt yêu cầu vẫn giữ MFA đã đăng ký.
+                      </p>
+                      {user?.enrolled ? (
+                        button(
+                          user.force ? "Tắt yêu cầu MFA" : "Bật yêu cầu MFA",
+                          user.force ? "relax" : "force",
+                          {},
+                          "Áp dụng ngay cho cả các phiên hiện tại?",
+                        )
+                      ) : (
+                        <p>Hãy thiết lập MFA cá nhân trước.</p>
+                      )}
+                    </>
+                  )}
+                  {screen === "list" && (
+                    <>
+                      <form className="inline" onSubmit={submit("list")}>
+                        <input
+                          name="name"
+                          aria-label="Tìm nhân viên"
+                          placeholder="Tên hoặc tên đăng nhập"
+                          defaultValue={search}
+                        />
+                        <button>Tìm</button>
+                      </form>
+                      {!rows.length && <p>Không tìm thấy nhân viên.</p>}
+                      {rows.map((m) => (
+                        <details key={m.id}>
+                          <summary>
+                            {m.name} · {m.username} —{" "}
+                            {m.pausedRoles.length
+                              ? "Tạm dừng"
+                              : m.activatedAt
+                                ? m.roles.map((r) => roles[r]).join(", ") ||
+                                  "Chưa có quyền"
+                                : "Chờ kích hoạt · " + roles[m.intendedRole]}
+                          </summary>
+                          {m.self ? (
+                            <p>Tài khoản hiện tại</p>
+                          ) : (
+                            <>
+                              {m.activatedAt &&
+                                (m.pausedRoles.length ? (
+                                  button(
+                                    "Khôi phục quyền",
+                                    "resume",
                                     { target: m.id },
-                                    "Thu hồi quyền nhân viên và đóng các phiên Web?",
+                                    "Khôi phục các vai trò trước khi tạm dừng?",
+                                  )
+                                ) : (
+                                  <>
+                                    {(["grant", "remove"] as const).map((a) => (
+                                      <form
+                                        key={a}
+                                        className="inline"
+                                        onSubmit={submit(a, { target: m.id })}
+                                      >
+                                        <RoleSelect />
+                                        <button>
+                                          {a === "grant"
+                                            ? "Cấp quyền"
+                                            : "Thu hồi"}
+                                        </button>
+                                      </form>
+                                    ))}
+                                    {button(
+                                      "Tạm dừng",
+                                      "pause",
+                                      { target: m.id },
+                                      "Thu hồi quyền nhân viên và đóng các phiên Web?",
+                                    )}
+                                  </>
+                                ))}
+                              {["reset", "clear"].map((a) => (
+                                <div key={a}>
+                                  {button(
+                                    a === "reset"
+                                      ? "Cấp lại mật khẩu"
+                                      : "Đặt lại MFA",
+                                    a,
+                                    { target: m.id, code: "VERIFIED_LOSS" },
+                                    "Xác nhận đã kiểm tra danh tính và xác minh mất phương thức đăng nhập? Các phiên Web sẽ bị đóng.",
                                   )}
-                                </>
+                                </div>
                               ))}
-                            {["reset", "clear"].map((a) => (
-                              <div key={a}>
-                                {button(
-                                  a === "reset"
-                                    ? "Cấp lại mật khẩu"
-                                    : "Đặt lại MFA",
-                                  a,
-                                  { target: m.id, code: "VERIFIED_LOSS" },
-                                  "Xác nhận đã kiểm tra danh tính và xác minh mất phương thức đăng nhập? Các phiên Web sẽ bị đóng.",
-                                )}
-                              </div>
-                            ))}
-                          </>
-                        )}
-                      </details>
-                    ))}
-                  </>
-                )}
-                {screen === "audit" && (
-                  <>
-                    {!events.length && <p>Chưa có sự kiện.</p>}
-                    {events.map((e) => (
-                      <details key={e.id}>
-                        <summary>
-                          {new Date(e.time).toLocaleString("vi-VN")} ·{" "}
-                          {e.action} · {e.success ? "Thành công" : "Từ chối"}
-                        </summary>
-                        Người thực hiện {e.actorId ?? "—"} · Tài khoản{" "}
-                        {e.targetId ?? "—"}
-                      </details>
-                    ))}
-                  </>
-                )}
-                {["audit", "list"].includes(screen) && (
-                  <footer>
-                    <button
-                      disabled={page === 1}
-                      onClick={() => run("view", {}, tab, page - 1, search)}
-                    >
-                      Trước
-                    </button>{" "}
-                    Trang {page}{" "}
-                    <button
-                      disabled={!more}
-                      onClick={() => run("view", {}, tab, page + 1, search)}
-                    >
-                      Sau
-                    </button>
-                  </footer>
-                )}
-              </>
-            )}
-          </section>
+                            </>
+                          )}
+                        </details>
+                      ))}
+                    </>
+                  )}
+                  {screen === "audit" && (
+                    <>
+                      {!events.length && <p>Chưa có sự kiện.</p>}
+                      {events.map((e) => (
+                        <details key={e.id}>
+                          <summary>
+                            {new Date(e.time).toLocaleString("vi-VN")} ·{" "}
+                            {e.action} · {e.success ? "Thành công" : "Từ chối"}
+                          </summary>
+                          Người thực hiện {e.actorId ?? "—"} · Tài khoản{" "}
+                          {e.targetId ?? "—"}
+                        </details>
+                      ))}
+                    </>
+                  )}
+                  {["audit", "list"].includes(screen) && (
+                    <footer>
+                      <button
+                        disabled={page === 1}
+                        onClick={() => run("view", {}, tab, page - 1, search)}
+                      >
+                        Trước
+                      </button>{" "}
+                      Trang {page}{" "}
+                      <button
+                        disabled={!more}
+                        onClick={() => run("view", {}, tab, page + 1, search)}
+                      >
+                        Sau
+                      </button>
+                    </footer>
+                  )}
+                </>
+              )}
+            </section>
+          )}
         </fieldset>
       </main>
     </>

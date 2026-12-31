@@ -638,11 +638,12 @@ def verify(args, evidence):
         shutil.copytree(ROOT/'admin-web', web, ignore=shutil.ignore_patterns(
             'node_modules','dist','.env*','test-results','playwright-report'))
         run('npm','ci','--ignore-scripts','--no-audit','--no-fund',cwd=web,timeout=240)
-        with tracker.timed('web-build',scope='full'):
-            run('npm','run','build',cwd=web)
+        for task, category in [('lint','web-lint'), ('typecheck','web-typecheck'),
+                               ('unit','web-unit'), ('bundle','web-build')]:
+            with tracker.timed(category,scope='full'):
+                run('npm','run',task,cwd=web)
         checkpoint()
-        with tracker.timed('browser-tests',scope='full'):
-            run('npm','test',cwd=web,timeout=120)
+        run('python3','-B','scripts/run_web_tests.py','--workspace',str(work),timeout=660)
         print('PASS staff Web build and Playwright')
         checkpoint()
         with tracker.timed('database-tests', scope='full'):

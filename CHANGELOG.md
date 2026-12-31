@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### v0.20.0 — Web Patient & Clinic Management
+
+- Added responsive Vietnamese staff workflows for patient records, family access decisions, service categories, prices and clinic membership.
+- Added home-clinic session adapters and retained the existing Android contracts. No database migration.
+- Extended Playwright to touch Chromium and WebKit, responsive checks, isolated family fixtures and workflow timing. Added impact-based Web selection with mandatory full milestone regression.
+- Real provider and physical checks remain [mandatory v0.23.0 UAT](docs/releases/v0.20-campaign.md#mandatory-uat).
+
 ### v0.19.1 — Unified Identity, Web Administration, Google Sign-In & MFA
 
 - Added staff-only React administration in Vietnamese, server-side sessions, mandatory password replacement, Firebase Google proof and clinic-scoped activation.
