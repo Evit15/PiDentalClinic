@@ -1,3 +1,4 @@
+import { PaymentError } from '../modules/billing/payment-error.js';
 import { BookingError } from '../modules/appointments/service.js';
 import {
   Catch,
@@ -34,9 +35,11 @@ class ApiErrorFilter implements ExceptionFilter {
     response.status(status).json({
       statusCode: status,
       code:
-        error instanceof BookingError
-          ? error.bookingCode
-          : (codes[status] ?? 'HTTP_ERROR'),
+        error instanceof PaymentError
+          ? error.paymentCode
+          : error instanceof BookingError
+            ? error.bookingCode
+            : (codes[status] ?? 'HTTP_ERROR'),
       message: STATUS_CODES[status] ?? 'Request failed',
     });
   }

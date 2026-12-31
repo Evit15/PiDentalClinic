@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show MethodChannel;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +15,8 @@ import '../patients/domain/patient.dart';
 import '../roles/roles.dart';
 import '../services/domain/catalog.dart';
 import '../services/data/service_repository.dart';
+
+part "payments.dart";
 
 extension BillingAccess on Access {
   bool get billing => clinic != null && (admin || role == Role.receptionist);
@@ -318,7 +323,10 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       );
   List<Widget> listing() => [
     if (section == Section.history) ...[
-      if (widget.patient != null) Text(widget.patient!.name),
+      if (widget.patient case final patient?) ...[
+        Text(patient.name),
+        FinancePanel(patient.id, patient.name, open: open),
+      ],
       if (widget.patient?.archived != true)
         FilledButton(
           onPressed: () => widget.patient == null
@@ -538,6 +546,13 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
               'REPLACE',
               'Tạo bản nháp mới và chọn lại dịch vụ, giá và giảm giá.',
             ),
+          ),
+        if (issued)
+          FinancePanel(
+            r['patientId'],
+            r['patientName'],
+            invoiceId: r['id'],
+            key: ValueKey(r['id']),
           ),
         if (admin) button('Nhật ký tài chính', () => load(Section.audit)),
       ],

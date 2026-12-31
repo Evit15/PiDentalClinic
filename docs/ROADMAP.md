@@ -25,7 +25,7 @@ The 23 milestones contain 82 tasks across 54 five-hour sessions, approximately 2
 | [v0.13 Treatment Plans](releases/v0.13.md) | 10 | PLAN-01 PLAN-02 |
 | [v0.14 Patient Treatment History](releases/v0.14.md) | 5 | HIST-01 |
 | [v0.15 Billing](releases/v0.15.md) | 15 | BILL-01 BILL-03 SVC-02 |
-| [v0.16 Payment History](releases/v0.16.md) | 15 | BILL-02 BILL-03 |
+| [v0.16 Payments and Outstanding Balances](releases/v0.16.md) | 15 | BILL-02 BILL-03 |
 | [v0.17 Daily Report](releases/v0.17.md) | 10 | RPT-01 RPT-02 |
 | [v0.18 Share Zalo](releases/v0.18.md) | 5 | RPT-03 |
 | [v0.19 Notification](releases/v0.19.md) | 20 | NTF-01 NTF-02 NTF-03 |

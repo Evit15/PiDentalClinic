@@ -1,7 +1,7 @@
 # PiDental session handoff
 
-v0.15.1 complete on main. See [acceptance](../PROGRESS.md#v0151--adaptive-parallel-android-test-infrastructure) and [benchmark](releases/v0.15.1.md). Full gate ddd2f8b green. Check git log and status at resume. Local only, no push or deployment. Wait for explicit scope.
+v0.16.0 complete locally. See [acceptance](../PROGRESS.md#v0160-payments-and-outstanding-balances) and [release](releases/v0.16.md). Final versioned gate e3e0a37 passed. Check git log and status at resume. Wait for explicit scope. No push or deployment.
 
-[Development inventory](INFRASTRUCTURE.md) matched both connections with 15 completed migrations. Last migration 20261231090000_internal_invoices was applied in v0.15.0. Never reapply. No new migration or approval. Recovery not independently verified.
+[Development inventory](INFRASTRUCTURE.md) matched both connections. Owner recovery observation 03:49 UTC and exact authorization for 20261231110000_payments only. Applied once at 03:51:54.780 UTC. 16 migration checksums verified, existing integrity unchanged, drift zero. Never reapply. Never reuse recovery evidence.
 
-User PiDentalGoogle emulator-5554 and normal debug installation preserved. Development API absent at preflight. Managed PiDental_API35_1 stopped, reusable. No runner-owned services or packages remain. From v0.16 use [adaptive verification](TESTING.md#adaptive-android) via ./scripts/test-all.sh. Preferred target two, measured default one. Retain managed devices between active batches and close on terminal events.
+Development API PID 38576 and debug app PID 7175 on emulator-5554 were left running. Both non-owned devices preserved. Automated stack removed and runner ownership empty.

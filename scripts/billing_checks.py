@@ -111,3 +111,19 @@ def verify(api, request, tokens, check, sql):
                 EXCEPTION WHEN raise_exception THEN RETURN; END;
                 RAISE EXCEPTION 'Failed billing guard'; END $$""")
     print('PASS billing authorization, calculation, audit, allocation and issue races')
+    finance = api+'/clinics/'+clinic+'/finance/'+patient
+    for who in ('assistant','doctor','patient','outside','booking-owner','inactive'):
+        request(finance, token=tokens[who], expected=403)
+    request(finance+'/audit', token=tokens[desk], expected=403)
+    for op in ('payment-refund','deposit-refund','payment-reversal','deposit-reversal','allocation-reversal'):
+        request(finance+'/'+op, dict(requestId=str(uuid4())), tokens[desk], 403)
+    for fields in (dict(amount='0'), dict(amount=1), dict(method='CARD'),
+                   dict(method='BANK_TRANSFER'), dict(total='3'), dict(actorId=patient)):
+        payload = dict(requestId=str(uuid4()),amount='1',method='CASH')
+        payload.update(fields)
+        request(finance+'/deposit', payload, tokens[desk], 400)
+    check(request(finance+'?invoiceId='+first['id'],token=tokens[desk])['invoice']['status']=='PAID',
+          'Zero settlement')
+    check(request(finance+'?invoiceId='+cancelled['id'],token=tokens[admin])['invoice'] is None,
+          'Cancelled settlement')
+    print('PASS financial REST permissions, validation and zero invoices')

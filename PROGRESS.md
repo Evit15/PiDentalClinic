@@ -489,13 +489,13 @@ Run 4 scripts/test-all.sh exited 0. PI_HISTORY_OK, PI_BILLING_OK, PI_BOOKING_OK,
 - [x] All seven Android groups passed on emulator-5554. Backend 6.44 s, auth restart and switch 44.72 s, patient 68.94 s, access 43.01 s, services 80.03 s, schedule 86.31 s, booking 453.63 s including history and billing. Zero failed, skipped or missing. Managed PiDental_API35_1 restarted on emulator-5556 for lifecycle check, reloaded ownership and verified both devices without reinstalling. User device and development installation preserved. Owned emulator stopped, ownership empty, disposable services, automated package, APKs and database removed. Both AVD definitions retained.
 - [x] Local release only. Only release files selected. No push, deployment or v0.16 work.
 
-## [v0.16 Payment History](docs/releases/v0.16.md)
+## [v0.16 Payments and Outstanding Balances](docs/releases/v0.16.md)
 
-- [ ] v0.16-T1 · A · 2h — Record cash and bank receipts with safe retries
-- [ ] v0.16-T2 · A · 3h — Show receipt history and unapplied deposits
-- [ ] v0.16-T3 · B · 5h — Allocate credit transactionally
-- [ ] v0.16-T4 · C · 2h — Reconcile partial payments and balances
-- [ ] v0.16-T5 · C · 3h — Verify allocation retry behavior
+- [x] v0.16-T1 · A · 2h — Record cash and bank receipts with safe retries
+- [x] v0.16-T2 · A · 3h — Show receipt history and unapplied deposits
+- [x] v0.16-T3 · B · 5h — Allocate credit transactionally
+- [x] v0.16-T4 · C · 2h — Reconcile partial payments and balances
+- [x] v0.16-T5 · C · 3h — Verify allocation retry behavior
 
 ## [v0.17 Daily Report](docs/releases/v0.17.md)
 
@@ -530,3 +530,42 @@ Run 4 scripts/test-all.sh exited 0. PI_HISTORY_OK, PI_BILLING_OK, PI_BOOKING_OK,
 - [ ] v1.0-T1 · A · 5h — Prepare versioned Android candidate and build record
 - [ ] v1.0-T2 · B · 2.5h — Smoke-test end-to-end synthetic clinic workflows
 - [ ] v1.0-T3 · B · 2.5h — Review final artifact and handoff checklist
+
+## v0.16.0 Payments and outstanding balances
+
+Clean 8b79d61 after 91551c9. Both [inventory](docs/INFRASTRUCTURE.md) connections matched with 15 finished migrations. No current recovery proof. No migration authorized or applied. Docker available, user emulator-5554, no 8080 listener. Approved [decisions and design](docs/releases/v0.16.md) recorded. All implementation and release gates pending. Unstaged only.
+
+Draft 20261231110000_payments and Prisma model. Clean network-disabled disposable PostgreSQL 17 replay exit 0, container removed. Populated execution, API, UI and release gates pending. Neon unchanged.
+
+Backend build and OpenAPI generation completed. Disposable backend/verification/payments.mjs initially attempted issued cancellation before the new guard existed. Changed pre-upgrade fixture to cancelled draft. Rerun exit 0 with unchanged populated snapshots, settlement, compensation, replacement, authority, concurrency and immutability assertions. Container removed. Procedure-backed upgrade, REST coverage, UI and release gates still required. No persistent change.
+
+Vietnamese staff panel integrated in the existing GoRouter billing workspace with Riverpod client and Android retry token storage. DTO/numbering tests 3 passed. API contract tests 4 passed with loopback access. Initial Flutter lint fixed. Double-tap after immediate network error reproduced for both roles and fixed by rejecting stale confirm callbacks. Focused Flutter run 3 passed. Ignored Google config matched application ID. Full adaptive run 0df0caf started with target two. 15 checker and 22 runner tests green. Await remaining gates. SQL SHA-256 d4df320c56c3029fa500dbdb0a0f58ba987ed58d4bc20e1a8a2b6205400a4d79. No Neon write, recovery unverified. No staged files.
+
+Run 0df0caf passed backend lint, schema, build, contract, format and 49 tests, Docker build, isolated payment upgrade and races. Neon read-only 2026-12-31 03:29:43.973 UTC runtime and 03:29:46.221 UTC migration connection matched inventory, all 15 prior checksums and 49-table integrity digest fcb1fc72271fe4ee780573d9ec4c86ff702782a611fb7a6f3f22bb18f6ed60b8 with zero rows in all four invoice tables. Prisma diff to prior schema exit 0. No recovery verification or permission to apply.
+
+0df0caf stopped at Flutter analysis for missing braces in test/payments_test.dart. Corrected and file analysis passed. Expanded direct invalid write, atomic rollback, role union, correction and cash validations green on disposable PostgreSQL. Fresh full target-two run 90d53a7 in progress. No stage, no approval, no database write to development.
+
+90d53a7 fingerprint e1a37c51 passed 49 backend and 103 Flutter tests, analyzer, lint, format, schema, contract, Docker and standalone upgrade and races. Auth Emulator and synthetic fixtures ready. Android health passed. Device checks pending.
+
+90d53a7 stopped during synthetic procedure upgrade clone before Android payment steps. Six device groups passed, including overlap on emulator-5554 (schedule 99.41 s) and emulator-5556 (services 95.51 s), target/effective two. Isolated REST financial checks passed. Reproduced pg_restore duplicate public schema and trigger dependency in a separate network-disabled PostgreSQL 17 instance. Fixed clone-only empty schema removal and trigger ordering. Focused restore and migration replay exit 0. Persistent target unchanged. No staging.
+
+90d53a7 cleanup passed. Fresh adaptive gate 4eccab5 after clone fix, target two. 49 backend and 103 Flutter tests plus isolated financial races and Android health green. Await booking and populated procedure clone.
+
+4eccab5 passed financial HTTP denials and zero status, populated procedure-backed upgrade, preserved invoice items and events, both scheduling and services, clinical and billing regressions. Ordered Android booking scenarios still running. SQL digest unchanged, usage NORMAL 26%. Await fresh Console evidence for baseline 2026-12-31 03:29:46.221 UTC and separate exact approval. No persistent change.
+
+Owner authorized 20261231110000_payments only, SHA-256 d4df320c56c3029fa500dbdb0a0f58ba987ed58d4bc20e1a8a2b6205400a4d79, once on inventory development target. See [recovery evidence](docs/INFRASTRUCTURE.md). 03:49 UTC observation covers baseline. Rechecking all gates before execution, usage 24% NORMAL.
+Immediate preflight 03:51:30–32 UTC matches both connections, 15 checksums and 49 digests, prior 34 guards a4439e8b4b3ca0d5033c8a2ccf0fbb04eeb649588641dd94f72d92c5b8089d37. Zero drift. Recovery observation remains fresh. Applying once now.
+
+20261231110000_payments applied once 03:51:54.780 UTC at 23% after exact owner approval. Immediate both-connection verification 03:51:55–57 UTC exit 0, all 16 checksums, prior digest and guards unchanged. 26 validated constraints, four FKs, seven indexes, six matching function bodies and enabled insert/update/delete and cancellation guards. Empty ledger and billing tables. No live procedure invoice to exercise. Populated synthetic replay passed. Prisma status and drift exit 0. No other persistent operation. See [inventory](docs/INFRASTRUCTURE.md).
+
+Full TARGET_EMULATORS=2 ./scripts/test-all.sh 4eccab5 fingerprint 717ef8be exit 0 in 970.60 s. 15 usage, 22 runner, 49 backend and 103 Flutter tests green. All seven actual Android groups passed, no skips or fallback. Emulator-5554 health 5.23 s, auth 43.63 s, patient 72.02 s, access 41.92 s, schedule 96.46 s and booking 516.87 s including PI_HISTORY_OK, PI_BILLING_OK and PI_PAYMENTS_OK. Emulator-5556 catalog 90.82 s started within 1 ms of schedule. Both requested and effective two. Runtime logs passed, development installations preserved at cleanup, stack removed. No runner-owned devices started in this run. Next release metadata and normal development runtime.
+Version-only updates to API 0.16.0 and Flutter 0.16.0+19. Backend release metadata build, OpenAPI generation and test compile exit 0. Usage 20%, frequent checkpoints.
+Final source fingerprint changed for package versions. Adaptive release verification e3e0a37 in progress. Normal API PID 38576 on 8080 returned HTTP 200 ok and ready. No staging. No further migration.
+Versioned backend, Docker, financial verification and Flutter gates green. Device workflow in progress.
+e3e0a37 six Android groups, clinical and billing checks, financial REST and procedure clone green.
+Final versioned gate e3e0a37 exit 0. Android PI_HISTORY_OK, PI_BILLING_OK, PI_PAYMENTS_OK, PI_BOOKING_OK. All seven groups green, debug installations preserved, runtime logs green and stack removed.
+
+Final e3e0a37 fingerprint c67487c4, 1014.04 s, target two and effective two. Catalog 88.14 s on emulator-5556 and schedule 95.40 s on emulator-5554 overlapped from 04:03:32 UTC. Booking 510 s. No failures, skips or fallback. Cleanup passed. Empty ownership registry and --finish-release completed. Both non-owned devices preserved. Debug emulator-5554 version 0.16.0 PID 7175 Vietnamese ready state, no app-scoped exceptions, normal API 38576 HTTP 200 ok and ready. No further migration. No staged files.
+
+Supplemental T5 on disposable fixture with 800000 available and two concurrent identical 300000 allocations returned the same result, one persisted entry and 500000 remaining. Changed amount with reused key conflicted. Exit 0. Final review covers only v0.16.0. All release gates passed. No push, deployment or subsequent release work.
+Reviewed staged release set of 36 paths and migration SHA-256. No unrelated changes or temporary artifacts.

@@ -64,3 +64,9 @@ Authorized 20261231090000_internal_invoices applied once 2026-12-31 01:29:13.304
 ## Android test host
 
 Apple M3 Pro, 11 CPUs, 18 GiB, macOS 15.8.1 with Hypervisor.Framework. PiDentalGoogle uses API 35 Google Play arm64-v8a. Managed PiDental_API35_1 uses the same API and image with a 10 GiB data partition. Launch overrides select 2 GiB RAM and two cores. API 30 default is unsuitable. Local managed AVD provisioning and startup are authorized. Use the [adaptive runner](TESTING.md#adaptive-android) for discovery and policy. No Neon dependency for test execution.
+
+## v0.16.0 payment authorization · 2026-12-31
+
+Owner explicitly authorized only 20261231110000_payments SHA-256 d4df320c56c3029fa500dbdb0a0f58ba987ed58d4bc20e1a8a2b6205400a4d79 once on gentle-band-38891252 / br-quiet-recipe-br6bc6e1 / neondb. Owner reported pi-dental-clinic, production default and restore source, Restore from history available for six hours at approximately 10:49 ICT (03:49 UTC). Covers 03:29:46.221 UTC within advertised interval. Minute precision only, no independent endpoint verification or restore test. No other change authorized.
+
+Applied once 2026-12-31 03:51:54.780 UTC. Both connections verified 16 checksums, all 49 previous table digests and 34 existing trigger definitions unchanged. Prisma current and zero drift. Empty ledger, 26 validated constraints including four foreign keys, seven valid indexes, both triggers enabled and six SQL function bodies matched. No existing invoice rows. Populated procedure compatibility and invalid writes exercised only on isolated PostgreSQL. No snapshot, restore or settings change. Never reapply.

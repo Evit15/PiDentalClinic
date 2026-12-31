@@ -381,10 +381,13 @@ def scenario(adb, key, markers, timeout):
         check(pid.isdigit(), 'Test app failed to start')
 
         captured = False
-        history_seen = billing_seen = False
+        payments_seen = history_seen = billing_seen = False
         def finished():
-            nonlocal captured, history_seen, billing_seen
+            nonlocal captured, history_seen, billing_seen, payments_seen
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
+            if marker=='PI_BOOKING_OK' and 'PI_PAYMENTS_OK' in lines and not payments_seen:
+                payments_seen = True
+                print('PASS Android PI_PAYMENTS_OK')
             if marker=='PI_BOOKING_OK' and 'PI_BILLING_OK' in lines and not billing_seen:
                 print('PASS Android PI_BILLING_OK')
                 billing_seen=True
@@ -410,8 +413,9 @@ def scenario(adb, key, markers, timeout):
                 captured = True
             return marker in lines and 'All tests passed!' in lines
 
-        wait('Android '+marker, finished, timeout or {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 660}.get(marker, 150))
+        wait('Android '+marker, finished, timeout or {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 900}.get(marker, 150))
         if marker=='PI_BOOKING_OK':
+            check(payments_seen,'Missing Android payment verification')
             check(billing_seen,'Missing Android billing verification')
             check(history_seen,'Missing Android history verification')
         print('PASS Android', marker)
@@ -452,6 +456,9 @@ def booking_setup():
     verify_booking_upgrade()
     from billing_checks import verify as verify_billing
     verify_billing(API, request, booking_tokens, check, sql)
+    from payment_upgrade import verify as verify_payment_upgrade
+    verify_payment_upgrade(run, (work/"cid").read_text().strip(),
+        BACKEND/"prisma/migrations/20261231110000_payments/migration.sql", checkpoint, check)
 
 
 def booking_checks():
@@ -513,6 +520,10 @@ def release_backend():
     checkpoint()
     run('docker', 'build', '.', cwd=BACKEND, timeout=480)
     print('PASS Docker build')
+    checkpoint()
+    run("node", "verification/payments.mjs", cwd=BACKEND, timeout=120)
+    checkpoint()
+    print("PASS populated payment upgrade and concurrent transactions")
 
 
 def release_flutter():

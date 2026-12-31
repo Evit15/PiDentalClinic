@@ -305,3 +305,22 @@ POST accepts requestId (UUID) and kind. CREATE takes patientId. All subsequent c
 | REPLACE | cancelled original as invoiceId |
 
 Use decimal digit strings for money and discount values, integer JSON numbers for quantities and versions. [Precision and constraints](DATABASE.md#v015-internal-invoices). The Android client displays authoritative results and uses BigInt for percentage previews. Privileged pricing locks draft edits to Admin. Receptionists can still issue or cancel drafts. No protected plan contents or plan IDs in financial responses. Payment-aware cancellation rules require a separate v0.16 decision and real allocations.
+
+## Staff payments · v0.16.0
+
+See [ledger semantics](releases/v0.16.md), [storage](DATABASE.md#payment-ledger) and [D-03](PERMISSIONS.md#d-03--payments). The existing authenticated billing module hosts the following API under `/api/v1/clinics/{clinicId}/finance/{patientId}`. No patient-facing API includes settlement data.
+
+| Verb and suffix | Contract |
+| --- | --- |
+| GET base | Optional invoiceId and zero-based page. Returns outstanding, count, deposit, invoices (25 outstanding issued rows) and invoice (requested issued summary or null). Invoice fields are id, number, total, settled, outstanding and status. |
+| GET history | Page of 25 in descending postedAt and UUID order. Optional invoiceId, kind, method, number, from inclusive and to exclusive (ISO timestamps). Includes original number, invoice number and remaining source amount. |
+| GET audit | Admin only, same filters plus actor, membership, reason, request, fingerprint and before/after snapshots in results. |
+| POST payment | invoiceId and external fields |
+| POST deposit | External fields only |
+| POST allocation | invoiceId and originalId of the deposit |
+| POST payment-refund, deposit-refund | Admin only, originalId of receipt, reason and external fields |
+| POST payment-reversal, deposit-reversal, allocation-reversal | Admin only, originalId, reason and full original amount |
+
+Every post requires a requestId UUID and amount as 1–18 decimal digits with no leading zero. External fields are method and, for BANK_TRANSFER or CARD only, reference (1–80 letters, digits, dots, underscores, hyphens or slashes). Use only non-sensitive merchant references. Never enter account or card details. Reasons are 1–240 characters. Unknown fields fail validation. A 201 response includes id, number, postedAt and the committed summary. Errors expose a code with HTTP 400 for invalid input, 403 for missing authority, 404 for missing scoped references or 409 for stale or incompatible financial state. A transport failure requires replay with exactly the same UUID and data.
+
+The staff patient billing view shows separate debt and credit, links to outstanding invoices, and provides deposits and history. Issued invoice detail also shows settlement and lets staff select a receipt before allocating. Admin adjustments require review and confirmation. Re-query after posts and conflicts. Android stores a pending UUID by digest of account, route and form until success. Resubmitting the same form after restart reuses that UUID. Check history before entering different details after an uncertain response. No background replay or offline posting.

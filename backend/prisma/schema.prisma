@@ -108,24 +108,25 @@ model Clinic {
 }
 
 model Membership {
-  arrivals        WalkInArrival[]
-  beforeEvents    AppointmentEvent[]        @relation("before")
-  afterEvents     AppointmentEvent[]        @relation("after")
-  appointments    Appointment[]
-  scheduleVersion Int                       @default(1) @map("schedule_version")
-  weekly          DoctorWeeklySchedule[]
-  exceptions      DoctorScheduleException[]
-  scheduleEvents  ScheduleEvent[]
-  id              String                    @id @default(uuid()) @db.Uuid
-  clinicId        String                    @map("clinic_id") @db.Uuid
-  userId          String                    @map("user_id") @db.Uuid
-  clinic          Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
-  user            User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status          MembershipStatus          @default(ACTIVE)
-  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  assignments     Assignment[]
-  events          RoleEvent[]
+  financialEntries FinancialEntry[]
+  arrivals         WalkInArrival[]
+  beforeEvents     AppointmentEvent[]        @relation("before")
+  afterEvents      AppointmentEvent[]        @relation("after")
+  appointments     Appointment[]
+  scheduleVersion  Int                       @default(1) @map("schedule_version")
+  weekly           DoctorWeeklySchedule[]
+  exceptions       DoctorScheduleException[]
+  scheduleEvents   ScheduleEvent[]
+  id               String                    @id @default(uuid()) @db.Uuid
+  clinicId         String                    @map("clinic_id") @db.Uuid
+  userId           String                    @map("user_id") @db.Uuid
+  clinic           Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user             User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status           MembershipStatus          @default(ACTIVE)
+  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignments      Assignment[]
+  events           RoleEvent[]
 
   @@unique([clinicId, userId])
   @@unique([clinicId, id])
@@ -179,6 +180,7 @@ enum Gender {
 }
 
 model Patient {
+  financialEntries      FinancialEntry[]
   invoices              Invoice[]
   arrivals              WalkInArrival[]
   appointments          Appointment[]
@@ -1069,39 +1071,40 @@ model InvoiceCounter {
 }
 
 model Invoice {
-  id              String         @id @default(uuid()) @db.Uuid
-  clinicId        String         @map("clinic_id") @db.Uuid
-  patientId       String         @map("patient_id") @db.Uuid
-  patient         Patient        @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict, onUpdate: Restrict)
-  planId          String?        @map("plan_id") @db.Uuid
-  plan            TreatmentPlan? @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  replacementFor  String?        @map("replacement_for") @db.Uuid
-  original        Invoice?       @relation("replacement", fields: [replacementFor], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  replacements    Invoice[]      @relation("replacement")
-  number          String?
-  currency        String         @default("VND")
-  status          String         @default("DRAFT")
-  patientCode     String?        @map("patient_code")
-  patientName     String?        @map("patient_name")
-  subtotal        BigInt         @default(0)
-  lineDiscount    BigInt         @default(0) @map("line_discount")
-  discountKind    String         @default("NONE") @map("discount_kind")
-  discountValue   BigInt         @default(0) @map("discount_value")
-  invoiceDiscount BigInt         @default(0) @map("invoice_discount")
-  totalDiscount   BigInt         @default(0) @map("total_discount")
-  total           BigInt         @default(0)
-  createdBy       String         @map("created_by") @db.Uuid
-  updatedBy       String         @map("updated_by") @db.Uuid
-  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  issuedBy        String?        @map("issued_by") @db.Uuid
-  issuedAt        DateTime?      @map("issued_at") @db.Timestamptz(3)
-  cancelledBy     String?        @map("cancelled_by") @db.Uuid
-  cancelledAt     DateTime?      @map("cancelled_at") @db.Timestamptz(3)
-  reason          String?
-  version         Int            @default(1)
-  items           InvoiceItem[]
-  events          InvoiceEvent[]
+  financialEntries FinancialEntry[]
+  id               String           @id @default(uuid()) @db.Uuid
+  clinicId         String           @map("clinic_id") @db.Uuid
+  patientId        String           @map("patient_id") @db.Uuid
+  patient          Patient          @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict, onUpdate: Restrict)
+  planId           String?          @map("plan_id") @db.Uuid
+  plan             TreatmentPlan?   @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replacementFor   String?          @map("replacement_for") @db.Uuid
+  original         Invoice?         @relation("replacement", fields: [replacementFor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replacements     Invoice[]        @relation("replacement")
+  number           String?
+  currency         String           @default("VND")
+  status           String           @default("DRAFT")
+  patientCode      String?          @map("patient_code")
+  patientName      String?          @map("patient_name")
+  subtotal         BigInt           @default(0)
+  lineDiscount     BigInt           @default(0) @map("line_discount")
+  discountKind     String           @default("NONE") @map("discount_kind")
+  discountValue    BigInt           @default(0) @map("discount_value")
+  invoiceDiscount  BigInt           @default(0) @map("invoice_discount")
+  totalDiscount    BigInt           @default(0) @map("total_discount")
+  total            BigInt           @default(0)
+  createdBy        String           @map("created_by") @db.Uuid
+  updatedBy        String           @map("updated_by") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  issuedBy         String?          @map("issued_by") @db.Uuid
+  issuedAt         DateTime?        @map("issued_at") @db.Timestamptz(3)
+  cancelledBy      String?          @map("cancelled_by") @db.Uuid
+  cancelledAt      DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+  reason           String?
+  version          Int              @default(1)
+  items            InvoiceItem[]
+  events           InvoiceEvent[]
 
   @@unique([clinicId, number])
   @@unique([clinicId, id])
@@ -1153,4 +1156,38 @@ model InvoiceEvent {
   @@id([clinicId, requestId])
   @@unique([invoiceId, version])
   @@map("invoice_events")
+}
+
+model FinancialEntry {
+  id          String           @id @default(uuid()) @db.Uuid
+  clinicId    String           @map("clinic_id") @db.Uuid
+  patientId   String           @map("patient_id") @db.Uuid
+  invoiceId   String?          @map("invoice_id") @db.Uuid
+  memberId    String           @map("member_id") @db.Uuid
+  actorId     String           @map("actor_id") @db.Uuid
+  originalId  String?          @map("original_id") @db.Uuid
+  requestId   String           @map("request_id") @db.Uuid
+  fingerprint String
+  kind        String
+  amount      BigInt
+  currency    String           @default("VND")
+  method      String?
+  reference   String?
+  reason      String?
+  postedAt    DateTime         @default(now()) @map("posted_at") @db.Timestamptz(3)
+  number      String           @default("")
+  audit       Json             @default("{}")
+  patient     Patient          @relation(fields: [clinicId, patientId], references: [clinicId, id], onUpdate: Restrict, onDelete: Restrict)
+  member      Membership       @relation(fields: [clinicId, memberId], references: [clinicId, id], onUpdate: Restrict, onDelete: Restrict)
+  invoice     Invoice?         @relation(fields: [clinicId, invoiceId], references: [clinicId, id], onUpdate: Restrict, onDelete: Restrict)
+  original    FinancialEntry?  @relation("adjustments", fields: [clinicId, patientId, originalId], references: [clinicId, patientId, id], onUpdate: Restrict, onDelete: Restrict)
+  adjustments FinancialEntry[] @relation("adjustments")
+
+  @@unique([clinicId, patientId, id])
+  @@unique([clinicId, actorId, requestId])
+  @@unique([clinicId, number])
+  @@index([clinicId, patientId, postedAt, id])
+  @@index([invoiceId])
+  @@index([originalId])
+  @@map("financial_entries")
 }

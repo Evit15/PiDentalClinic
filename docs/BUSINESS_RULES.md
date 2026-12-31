@@ -37,7 +37,7 @@ A plan groups work over time. A planned date alone does not reserve a slot. A pl
 
 ## Catalog and money · SVC, BILL
 
-See approved D-07 internal invoices below. Payment rules remain separate.
+See approved D-07 internal invoices below. See D-07 payments below.
 
 | Measure | Calculation |
 | --- | --- |
@@ -73,7 +73,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | D-04 | Personal access resolved below. See explicit appointment grants below |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
 | D-06 | Clinical and planning decisions below. Future reporting timestamp remains open |
-| D-07 | Catalog permissions resolved below. Invoice policy approved below. Deposit allocation open |
+| D-07 | Catalog permissions resolved below. Invoice policy approved below. Payments approved below |
 | D-08 | Reminder configuration, recipients and offsets already past when booked |
 | D-09 | Counted appointment statuses, gross or discounted service value and balance population at cutoff |
 | D-10 | Auditable actions, log readers, retention, backup frequency, acceptable loss and recovery time |
@@ -85,7 +85,7 @@ These are questions for the clinic, not additional release features. Leave undec
 - **D-03** Decide who establishes clinical duties before a first encounter, which history they cover and when they expire. End staff authority independently of retained participation history and unrelated patient grants. The last active Admin is protected by a transactional check. Resolve outstanding work on departure before clinical workflows. Patient search and duplicate handling are specified below. Shared numbers remain valid.
 - **D-05** Decide who may confirm, move, cancel and check in at each stage, including late arrival and missed visits. Define duration, past booking rules and patient overlaps. A reserved walk-in can use a doctor slot. If arrival must precede assignment, decide how to persist arrival independently of appointments and encounters before v0.9.
 - **D-06** One examination per source. Target dates have no appointment requirement. See treatment planning below for explicit completion rules.
-See approved D-07 internal invoices below. Payment rules remain separate.
+See approved D-07 internal invoices below. See D-07 payments below.
 - **D-08** Decide recipient and device rules, missing accounts, retry limits and late reminders. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
 - **D-09** Example for reconciliation assuming confirmed work counts on the service day and balances are cumulative. Monday’s services total 300,000 VND before a 30,000 discount. A 50,000 deposit received Sunday is applied Monday. Monday closes with 220,000 due and no new receipts. Tuesday’s 100,000 payment yields 100,000 receipts, zero new service value and 120,000 due. Agree whether Monday reports 300,000 gross or 270,000 net and how to attribute discounts across dates.
 
@@ -223,3 +223,44 @@ Product owner approved these release-local BILL labels and [D-03 financial permi
 18. BILL-18 Freeze patient code and name at issue. Avoid other identity copies.
 19. BILL-19 Allow only opaque procedure and patient references, service code and name, completion date, billing price, eligibility and allocation status. Exclude clinical content, teeth, diagnoses, findings, histories, allergies, notes, addenda and plan details from all financial surfaces including errors, logs and audit. Preserve D-06.
 20. BILL-20 Internal clinic documents only. No tax compliance or exemption claim, VAT, electronic tax invoices, printing, PDF, delivery, insurance or accounting. Defer payments, deposits, refunds and balances to separate future scope (payments v0.16, reporting v0.17).
+
+## D-07 · Payments
+
+Owner approved v0.16.0, 2026-12-31. Preserve BILL-01–20. These decisions supersede earlier payment sketches and require no reconfirmation.
+
+- P01 Whole VND only, exact arithmetic.
+- P02 Only ISSUED invoices accept settlement.
+- P03 Allow full, partial and multiple payments.
+- P04 Direct payments and allocations cannot exceed current outstanding.
+- P05 Record excess separately as an explicit deposit.
+- P06 Staff record CASH, BANK_TRANSFER, CARD or OTHER manually.
+- P07 Require transfer and card references. Never retain payment credentials.
+- P08 Posted transactions are immutable.
+- P09 Never hard-delete transactions.
+- P10 Correct errors with linked compensating entries.
+- P11 Only Admin may reverse, with reason.
+- P12 Only Admin may refund, with reason.
+- P13 Allow full or partial refunds within remaining eligibility. Prevent duplicates.
+- P14 Direct refunds reopen corresponding invoice debt.
+- P15 Accept deposits before invoicing.
+- P16 Each deposit has one clinic and one patient.
+- P17 No transfers across patients, family or clinics.
+- P18 Explicit partial or full allocation requires available funds and a matching issued invoice.
+- P19 Available deposit cannot be negative.
+- P20 Only Admin may refund unused deposits, with reason.
+- P21 Block issued cancellation until all effective settlement is resolved.
+- P22 Replacements inherit no settlement.
+- P23 Derive UNPAID, PARTIALLY_PAID or PAID from effective settlement only.
+- P24 Zero-total issued invoices are PAID without a transaction.
+- P25 Sum outstanding issued invoices only.
+- P26 Show available deposits separately without automatic netting.
+- P27 Unique PAY-YYYY-NNNNNN per clinic and Asia/Ho_Chi_Minh year. Never reuse committed numbers.
+- P28 Server timestamps only. No backdating.
+- P29 Require immutable audit for every mutation.
+- P30 Require idempotent financial mutations.
+- P31 Serialize competing settlement, deposit use, adjustments, cancellation, numbering and retries in database transactions.
+- P32 Minimum financial projections only. Preserve clinical boundaries.
+- P33 No patient or family financial access.
+- P34 No external integrations or automatic verification.
+- P35 Internal records only. No tax or certification claims.
+- P36 No write-offs, bad debt accounting, installments or debt transfers.

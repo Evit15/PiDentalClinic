@@ -34,13 +34,13 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | Amend confirmed records | Original Doctor may append signed additions | No replacement signer |
 | View patient treatment history | Active responsible Doctor | Independently owned sources only |
 | Create and edit services, categories and prices | Doctor or Admin in clinic | See catalog matrix below |
-| Receive or allocate payments | OPEN D-03/D-07 | Report access does not confer billing rights |
+| Receive or allocate payments | Receptionist or Admin | Report access does not confer billing rights |
 | Generate and share daily report | Receptionist or Admin in clinic | Aggregate data only |
 | Assign or end clinical duties | OPEN D-03 | Require independent authority, a patient or encounter scope and a validity rule |
 | View catalog | Admin, Doctor, Receptionist or Assistant | Active only for Receptionist and Assistant |
 | Read booking availability | Authorized personal booker, Admin or Receptionist in clinic | Available times only |
 | Read appointment details | See appointment permissions below | No family access by inference |
-| Read payment history | Approved billing readers only, OPEN D-03 | Limit to permitted patients. Reporting alone grants no detail access |
+| Read payment history | Receptionist or Admin | Limit to permitted patients. Reporting alone grants no detail access |
 | Register or unlink device | Signed-in account for its own device association | Never expose another account’s tokens. Dispatch is server-only |
 | Change reminder offsets | OPEN D-08 | Restrict to approved configuration scope |
 | Read audit trail | OPEN D-10 | No client role may alter or erase entries |
@@ -177,3 +177,15 @@ Require authenticated identity, active clinic membership and same-clinic patient
 Receptionist and Admin may search clinic invoices, read patient billing history and totals, create and edit drafts, select completed procedures through the limited projection, add delivered active catalog services, change manual quantities, remove permitted items, issue and cancel drafts with reasons. Reject indirect changes to privileged decisions, including replacement or quantity changes, until Admin revalidates.
 
 Only Admin may set, change or remove discounts, override or refresh draft prices, confirm issued cancellation, initiate replacements or read financial audit. Doctor, Assistant, Patient and family grants confer no billing rights. Financial roles convey no clinical access. Preserve D-06 owner checks independently for optional plan links. No payment permissions follow. Reuse [approved decisions](BUSINESS_RULES.md#d-07--internal-invoices) without reconfirmation.
+
+## D-03 · Payments
+
+Owner approved v0.16.0. Recheck authenticated active membership and union of active roles on every request including retries. Deny suspended or revoked authority, hide foreign resources and verify patient and clinic associations.
+
+| Role | Grants |
+| --- | --- |
+| Receptionist | Read patient summary, invoice status, outstanding amounts, available deposits and history. Post direct payments, deposits and allocations. |
+| Admin | All Receptionist grants plus reasoned direct and unused deposit refunds, transaction and allocation reversals and privileged audit reads. |
+| Doctor, Assistant, Patient, family grant | None. Preserve independent clinical and personal rights. |
+
+No other grants. Nobody may edit or delete posts, set status, bypass integrity or obtain clinical access through finance. No financial fields on personal routes.

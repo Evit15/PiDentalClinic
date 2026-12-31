@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.16.0 — Payments and outstanding balances (2026-12-31)
+
+- Added internal VND payments, deposits, allocations, Admin refunds and corrections, protected cancellation and separate debt and credit summaries.
+- Added immutable PostgreSQL transaction audit, retry protection, staff Android forms and disposable financial race checks.
+
 ### v0.15.1 — Adaptive Android verification
 
 - Added managed emulator discovery, provisioning and resource-aware scheduling.

@@ -1,3 +1,4 @@
+import { PaymentsController } from './payments.js';
 import {
   Controller,
   Body,
@@ -53,7 +54,10 @@ class BillingController {
     return this.service.command(r.clinic, b);
   }
 }
-@Module({ controllers: [BillingController], providers: [BillingService] })
+@Module({
+  controllers: [BillingController, PaymentsController],
+  providers: [BillingService],
+})
 export class BillingModule {
   static configure(auth: DynamicModule): DynamicModule {
     return { module: BillingModule, imports: [auth] };

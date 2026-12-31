@@ -190,3 +190,7 @@ Build each Dart entrypoint once in a private workspace with serial Gradle invoca
 ### Evidence and recovery
 
 Read .test-logs/android/RUN_ID/result.json and the individual group JSON files. They contain timings, assignments, status, APK hashes and resource samples. Never copy raw device, auth or server output. Review failures before a fresh run. A failed group stays failed and a missing group prevents full success. Use Ctrl-C or TERM for graceful interruption. Resume only a cleanly interrupted run with the same inputs, toolchain and selection. A fresh stack recreates fixtures. Completed independent evidence can be reused, incomplete groups restart from the beginning. A release always runs fresh. After a hard kill inspect live devices, package ownership and service ports before restarting. Never remove an unidentified package, container or process.
+
+## Payment checks
+
+The full suite invokes backend/verification/payments.mjs after the API build. It provisions its own disposable PostgreSQL 17 instance, replays through invoices, populates records through the billing service, applies the payment migration, compares snapshots and exercises the real controllers and database concurrently. It does not accept an external database URL. The booking group checks REST denials and procedure-backed upgrades on a private copy of synthetic data. PI_PAYMENTS_OK is required in addition to PI_HISTORY_OK and PI_BILLING_OK. Never split dependent financial steps across workers. The Android scenario includes multiple staff sign-ins and has a 900-second deadline.

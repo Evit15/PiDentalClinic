@@ -791,6 +791,8 @@ void main() {
     await back();
     await back();
     await back();
+    final finance = 'clinics/$clinic/finance/$pid';
+    await expectLater(get(finance), throwsA(AuthFailure.forbidden));
     final invoices = 'clinics/$clinic/invoices';
     await expectLater(get(invoices), throwsA(AuthFailure.forbidden));
     expect(find.text('Hóa đơn nội bộ'), findsNothing);
@@ -911,6 +913,29 @@ void main() {
       command('CANCEL', issued, cancelFields),
       throwsA(AuthFailure.forbidden),
     );
+    Future<void> postMoney(
+      String action, {
+      String? amount,
+      bool admin = false,
+      bool last = false,
+    }) async {
+      await tap(last ? find.text(action).last : find.text(action));
+      if (amount != null) await enter('Số tiền giao dịch (VND)', amount);
+      if (admin) await enter('Lý do bắt buộc', 'Synthetic');
+      await press('Kiểm tra giao dịch');
+      await press('Xác nhận giao dịch');
+      await wait(find.textContaining('Đã ghi nhận PAY-'));
+      await wait(find.text('Lịch sử bệnh nhân'));
+    }
+
+    await postMoney('Ghi nhận thanh toán', amount: '100');
+    expect(find.text('Thanh toán một phần'), findsOneWidget);
+    await postMoney('Ghi nhận thanh toán');
+    expect(find.text('Đã thanh toán đủ'), findsOneWidget);
+    await postMoney('Nhận tiền đặt cọc', amount: '800');
+    expect(find.text('Tiền cọc khả dụng 800 ₫'), findsOneWidget);
+    expect(find.text('Hoàn tiền thanh toán'), findsNothing);
+    expect(find.text('Đảo thanh toán'), findsNothing);
     final spare = await command('CREATE', null, {'patientId': pid});
     final selection = {'procedureId': line['procedureId']};
     await expectLater(
@@ -922,6 +947,44 @@ void main() {
     await signIn('admin');
     await homeBilling();
     await press(issued['number']);
+    await expectLater(
+      command('CANCEL', issued, cancelFields),
+      throwsA(AuthFailure.conflict),
+    );
+    await postMoney('Hoàn tiền thanh toán', admin: true, last: true);
+    expect(find.text('Thanh toán một phần'), findsOneWidget);
+    await leaveBilling();
+    await signIn('receptionist');
+    await homeBilling();
+    await press(issued['number']);
+    await press('Sử dụng tiền đặt cọc');
+    await postMoney('Phân bổ khoản này', amount: '100');
+    expect(find.text('Tiền cọc khả dụng 700 ₫'), findsOneWidget);
+    expect(find.text('Đã thanh toán đủ'), findsOneWidget);
+    await leaveBilling();
+    await signIn('admin');
+    await homeBilling();
+    await press(issued['number']);
+    await postMoney('Đảo phân bổ', admin: true);
+    expect(find.text('Tiền cọc khả dụng 800 ₫'), findsOneWidget);
+    await press('Các khoản cọc');
+    await postMoney('Hoàn tiền đặt cọc', amount: '200', admin: true);
+    expect(find.text('Tiền cọc khả dụng 600 ₫'), findsOneWidget);
+    await postMoney('Đảo thanh toán', admin: true);
+    expect(find.text('Chưa thanh toán'), findsOneWidget);
+    final ledger = await repo.request('GET', '$finance/history') as List;
+    expect(
+      ledger.map((e) => e['kind']),
+      containsAll([
+        'PAYMENT',
+        'DEPOSIT',
+        'ALLOCATION',
+        'ALLOCATION_REVERSAL',
+        'PAYMENT_REFUND',
+        'DEPOSIT_REFUND',
+        'PAYMENT_REVERSAL',
+      ]),
+    );
     await press('Hủy hóa đơn');
     await enter('Lý do', 'Synthetic');
     await press('Xác nhận');
@@ -941,6 +1004,11 @@ void main() {
     final newBill = await command('ISSUE', free, {'confirmed': true});
     expect(newBill['number'], isNot(issued['number']));
     expect(newBill['total'], '0');
+    final settlement = (await get(
+      "$finance?invoiceId=${newBill['id']}",
+    ))['invoice'];
+    expect(settlement['settled'], '0');
+    expect(settlement['status'], 'PAID');
     expect(newBill['replacementFor'], issued['id']);
     final audit =
         await repo.request('GET', "$invoices/${issued['id']}/audit") as List;
@@ -983,6 +1051,10 @@ void main() {
       throwsA(AuthFailure.forbidden),
     );
     await expectLater(get(staff), throwsA(AuthFailure.forbidden));
+    await signIn('booking-owner');
+    await expectLater(get(finance), throwsA(AuthFailure.forbidden));
+    expect(find.text('Hóa đơn nội bộ'), findsNothing);
+    debugPrint('PI_PAYMENTS_OK');
     await signIn('booking-no-grant');
     await expectLater(get(daily), throwsA(AuthFailure.forbidden));
     await press('Đặt lịch khám');

@@ -1,3 +1,4 @@
+import { PaymentError } from './payment-error.js';
 import {
   Injectable,
   ConflictException,
@@ -64,10 +65,11 @@ const snapshot = (i: Invoice & { items: InvoiceItem[] }) => ({
 @Injectable()
 export class BillingService {
   constructor(private db: Database) {}
-  private async run(
+  async run(
     c: Context,
     work: (tx: Tx, admin: boolean) => Promise<unknown>,
-  ) {
+    attempt = 0,
+  ): Promise<unknown> {
     if (!this.db.client) throw new ServiceUnavailableException();
     try {
       const data = await this.db.client.$transaction(
@@ -86,6 +88,10 @@ export class BillingService {
       return JSON.parse(serialize(data)) as unknown;
     } catch (e) {
       if (e instanceof HttpException) throw e;
+      if (e && typeof e === 'object' && 'code' in e && e.code === 'P2034') {
+        if (attempt < 2) return this.run(c, work, attempt + 1);
+        throw new PaymentError('CONCURRENT_CHANGE');
+      }
       if (
         e &&
         typeof e === 'object' &&
@@ -227,6 +233,12 @@ export class BillingService {
         if (kind === 'CANCEL') {
           if (row.status === 'CANCELLED') conflict();
           if (row.status === 'ISSUED' && !admin) throw new ForbiddenException();
+          if (row.status === 'ISSUED') {
+            const [result] = await tx.$queryRaw<
+              { blocked: boolean }[]
+            >`SELECT payment_settled(${invoiceId}::uuid)>0 blocked`;
+            if (result.blocked) throw new PaymentError('SETTLEMENT_REMAINS');
+          }
           await tx.invoice.update({
             where: { id: invoiceId },
             data: {
