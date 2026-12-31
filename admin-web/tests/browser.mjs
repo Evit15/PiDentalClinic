@@ -295,13 +295,117 @@ export async function checkBrowser({
     expect(
       await d.page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    await d.button("Đăng xuất");
     await visitCard.locator("button").click();
     await a.button("Hủy lượt");
     await a.page.locator("[name=reason]").selectOption("OTHER");
     await a.button("Lưu · Hủy lượt");
     await expect(visitCard).toContainText("Đã hủy lượt");
     metric("appointments");
+    await a.button("Đến trực tiếp");
+    await choosePatient();
+    const waiting = visitCard.filter({ hasText: "Đang chờ" });
+    await waiting.locator("button").click();
+    await a.button("Phân công");
+    await a.page.locator("[name=doctorId]").selectOption(own);
+    await a.button("Lưu · Phân công");
+    await expect(visitCard.filter({ hasText: "Đã phân công" })).toBeVisible();
+    await d.button("Trong ngày");
+    await d.button("Đang chờ");
+    await d.page.locator(".visits article button").click();
+    await d.button("Bắt đầu khám");
+    await d.button("Lưu · Bắt đầu khám");
+    await d.button("Đang khám");
+    await d.page.locator(".visits article button").click();
+    await d.button("Mở hồ sơ khám");
+    await d.heading("Hồ sơ khám");
+    const label = (name) => d.page.getByLabel(name, { exact: true });
+    await d.fill("complaint", "Kiểm thử");
+    await d.fill("assessment", "Đánh giá thử");
+    await d.page
+      .getByRole("combobox", { name: "Dị ứng", exact: true })
+      .selectOption("NONE");
+    await d.page.locator("[name=allergyConfirmed]").check();
+    await d.page
+      .getByRole("combobox", { name: "Răng FDI", exact: true })
+      .selectOption("16");
+    await d.page
+      .getByRole("combobox", { name: "Thêm ghi nhận", exact: true })
+      .selectOption("CARIES");
+    await d.page
+      .getByRole("combobox", { name: "Mặt răng", exact: true })
+      .selectOption("OCCLUSAL");
+    await d.button("Thêm chẩn đoán");
+    await label("Mô tả chẩn đoán").fill("Chẩn đoán thử");
+    await d.button("Lưu nháp khám");
+    await expect(
+      d.page.getByText("Đã lưu hồ sơ", { exact: true }),
+    ).toBeVisible();
+    expect(
+      await d.page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await d.button("Thủ thuật");
+    await d.button("Ghi nhận đã làm");
+    await d.page
+      .getByRole("combobox", { name: "Dịch vụ thực hiện", exact: true })
+      .selectOption({ index: 1 });
+    await d.page.locator("[name=diagnosisIds]").check();
+    await d.button("Lưu thủ thuật");
+    await expect(
+      d.page.getByText("Đã lưu hồ sơ", { exact: true }),
+    ).toBeVisible();
+    await d.button("Kế hoạch");
+    await d.button("Tạo kế hoạch");
+    await label("Tên kế hoạch").fill("Kế hoạch thử");
+    await label("Căn cứ kế hoạch").fill("Căn cứ thử");
+    await d.button("Thêm giai đoạn");
+    await label("Tên giai đoạn").fill("Giai đoạn thử");
+    await d.button("Thêm hạng mục");
+    await d.page
+      .getByRole("combobox", { name: "Dịch vụ kế hoạch", exact: true })
+      .selectOption({ index: 1 });
+    await label("Chỉ định").fill("Thử");
+    await d.button("Lưu kế hoạch");
+    for (const k of [
+      "Đề xuất",
+      "Chấp nhận",
+      "Bắt đầu hạng mục",
+      "Gắn thủ thuật",
+      "Hoàn tất hạng mục",
+      "Hoàn tất kế hoạch",
+    ]) {
+      await d.button(k);
+      if (k === "Chấp nhận")
+        await d.page.locator("[name=method]").selectOption("IN_PERSON");
+      if (k === "Gắn thủ thuật") {
+        await d.page.locator("[name=procedureId]").selectOption({ index: 1 });
+        await d.fill("units", "1");
+      }
+      await d.button("Lưu kế hoạch");
+    }
+    await expect(
+      d.page.getByText("Hoàn tất · 1/1 đơn vị", { exact: true }),
+    ).toBeVisible();
+    await d.button("Khám");
+    await d.button("Ký hồ sơ");
+    await d.fill("reason", "Lý do thử");
+    await d.fill("content", "Bổ sung thử");
+    await d.button("Ký bổ sung");
+    await expect(
+      d.page.getByText("Bổ sung thử", { exact: true }),
+    ).toBeVisible();
+    await d.button("Dòng thời gian");
+    await expect(d.page.getByText(/1 lượt ·/)).toBeVisible();
+    await d.button("Về lượt khám");
+    await d.button("Đang khám");
+    await d.page.locator(".visits article button").click();
+    await d.button("Hoàn tất khám");
+    await d.button("Lưu · Hoàn tất khám");
+    await d.button("Tất cả");
+    await expect(
+      d.page.locator(".visits article").filter({ hasText: "Hoàn tất" }),
+    ).toBeVisible();
+    await d.button("Đăng xuất");
+    metric("clinical");
     await a.button("Thêm nhân viên");
     await a.page.locator("select[name=role]").selectOption("ASSISTANT");
     await a.fill("name", "Nhân viên thử");

@@ -51,3 +51,26 @@ test("propagate session failure without rendering server payloads", async (t) =>
   );
   await assert.rejects(request("patients/list"), (e) => e === 401);
 });
+
+import { arches, faces, compatible } from "../src/dental.ts";
+test("FDI orientation, dentitions and incisal surfaces", () => {
+  assert.deepEqual(
+    arches("PERMANENT").map((a) => [a[0], a.at(-1)]),
+    [
+      [18, 28],
+      [48, 38],
+    ],
+  );
+  assert.equal(arches("PRIMARY").flat().length, 20);
+  assert.equal(new Set(arches("MIXED").flat()).size, 52);
+  for (const t of arches("MIXED").flat()) {
+    assert.equal(faces(t).includes("INCISAL"), t % 10 <= 3);
+    assert.equal(faces(t).includes("OCCLUSAL"), t % 10 > 3);
+  }
+});
+test("plan scope requires identical teeth and surfaces regardless of order", () => {
+  const a = [{ tooth: 16, surfaces: ["DISTAL", "MESIAL"] }];
+  assert(compatible(a, [{ tooth: 16, surfaces: ["MESIAL", "DISTAL"] }]));
+  assert(!compatible(a, [{ tooth: 16, surfaces: ["DISTAL"] }]));
+  assert(!compatible(a, [{ ...a[0], tooth: 26 }]));
+});

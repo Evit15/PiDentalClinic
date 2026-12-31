@@ -1,3 +1,5 @@
+import { Clinical, type RecordView } from "./clinical";
+import type { Service } from "./dental-controls";
 import { useEffect, useRef, useState } from "react";
 import { request } from "./api";
 import type { WorkspaceProps } from "./workspace";
@@ -60,6 +62,7 @@ type Choice = {
 };
 type Page<T> = { items: T[]; hasMore: boolean };
 type Visit = {
+  clinicalStatus?: string;
   id: string;
   version: number;
   status: string;
@@ -206,6 +209,8 @@ export function Appointments({
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [record, open] = useState<RecordView>(),
+    [catalog, setCatalog] = useState<Service[]>([]);
   const lock = useRef(false),
     intent = useRef({ key: "", id: "" });
   async function run(job: () => Promise<void>) {
@@ -224,7 +229,9 @@ export function Appointments({
           e === 409
             ? "Dữ liệu đã thay đổi hoặc chưa đủ điều kiện. Tải lại và kiểm tra hồ sơ khám."
             : e === 400 || e === 422
-              ? "Kiểm tra ngày, bộ lọc và giới hạn 500 lượt, 100 bác sĩ."
+              ? record
+                ? "Kiểm tra trường bắt buộc, trạng thái dị ứng, răng và mặt răng."
+                : "Kiểm tra ngày, bộ lọc và giới hạn 500 lượt, 100 bác sĩ."
               : "Không thể xử lý. Kiểm tra kết quả trước khi thử lại.",
         );
     } finally {
@@ -287,7 +294,14 @@ export function Appointments({
   }
   async function detail(v: Visit) {
     reset();
-    select(walk(v) ? v : await api<Visit>(v.id + "/detail"));
+    select(
+      walk(v)
+        ? v
+        : {
+            ...(await api<Visit>(v.id + "/detail")),
+            clinicalStatus: v.clinicalStatus,
+          },
+    );
   }
   async function save(route: string, data: Data) {
     const key = JSON.stringify([route, data]);
@@ -353,6 +367,25 @@ export function Appointments({
       </article>
     );
   }
+  if (record && selected)
+    return (
+      <section className="workspace">
+        <p role="alert">{error}</p>
+        <fieldset disabled={busy}>
+          <Clinical
+            initial={record}
+            patient={patientName(selected)}
+            services={catalog}
+            run={run}
+            dirtyChange={dirtyChange}
+            back={() => {
+              open(undefined);
+              void run(() => load(mode, page));
+            }}
+          />
+        </fieldset>
+      </section>
+    );
   const queue =
     daily &&
     (tab === "Tất cả"
@@ -606,6 +639,37 @@ export function Appointments({
         {selected && (
           <>
             {card(selected)}
+            {roles.includes("DOCTOR") &&
+              ["IN_PROGRESS", "COMPLETED"].includes(selected.status) &&
+              (selected.allowedActions.includes(
+                walk(selected) ? "complete" : "COMPLETE",
+              ) ||
+                selected.clinicalStatus) && (
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      const items: Service[] = [];
+                      for (let page = 1; ; page++) {
+                        const batch = await request<Page<Service>>(
+                          "services/list",
+                          { page },
+                        );
+                        items.push(...batch.items);
+                        if (!batch.hasMore) break;
+                      }
+                      setCatalog(items);
+                      open(
+                        await request<RecordView>("clinical/open", {
+                          sourceId: selected.id,
+                          source: walk(selected) ? "WALK_IN" : "APPOINTMENT",
+                        }),
+                      );
+                    })
+                  }
+                >
+                  Mở hồ sơ khám
+                </button>
+              )}
             <div className="inline">
               <button
                 onClick={() => run(() => history(path(selected) + "/history"))}

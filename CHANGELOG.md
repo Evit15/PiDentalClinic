@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.20.2 — Web Clinical & Treatment Management
+
+- Added doctor-only encounter drafts, FDI findings, allergy confirmation, procedures, signing, addenda and authorized history in the daily queue.
+- Added phased treatment plans with revision decisions and explicit procedure allocation. Reused existing transaction and ownership checks without a migration.
+
 ### v0.20.1 — Web Scheduling & Appointments
 
 - Added home-clinic scheduling, appointment and walk-in session adapters. Existing Android paths and schema definitions remain unchanged.

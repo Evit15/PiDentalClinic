@@ -260,6 +260,12 @@ try {
       await a('/appointments/list', { actorId: uuid() }, 400);
       await a('/appointments/list', {}, 403, 'https://invalid.example');
       await a('/appointments/audit', {}, 201);
+      await a('/clinical/open', { source: 'WALK_IN', sourceId: uuid() }, 403);
+      await a(
+        '/clinical/open',
+        { source: 'WALK_IN', sourceId: uuid(), actorId: uuid() },
+        400,
+      );
       await a('force', {}, 403);
       await a('/patients/list', {}, 403, 'https://invalid.example');
       await a('/patients/list', { clinicId: uuid() }, 400);

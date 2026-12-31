@@ -398,3 +398,42 @@ form.shifts {
 .workspace select {
   max-width: 100%;
 }
+.record-view {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.record-view textarea {
+  min-height: 5rem;
+  resize: vertical;
+  width: 100%;
+  font: inherit;
+  padding: 0.65rem;
+  border: 1px solid #778d8c;
+  border-radius: 0.5rem;
+}
+.record-view article {
+  margin-block: 1rem;
+  padding: 1rem;
+  border-left: 3px solid #1c7979;
+  background: #f5f9f8;
+}
+.arches {
+  overflow: auto;
+  max-width: 100%;
+  padding: 0.5rem;
+}
+.arches div {
+  display: flex;
+  width: max-content;
+  margin-inline: auto;
+  gap: 3px;
+}
+.arches button {
+  padding: 0;
+  border-radius: 40% 40% 25% 25%;
+}
+.workspace button[aria-pressed="true"] {
+  background: #64386d;
+  color: white;
+  text-decoration: underline;
+}

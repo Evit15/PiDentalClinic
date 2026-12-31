@@ -8972,6 +8972,379 @@
         ]
       }
     },
+    "/api/v1/staff/workspace/clinical/open": {
+      "post": {
+        "operationId": "ClinicalWorkspace_open_api/v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenVisit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/detail": {
+      "post": {
+        "operationId": "ClinicalWorkspace_detail_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/history": {
+      "post": {
+        "operationId": "ClinicalWorkspace_history_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/draft": {
+      "post": {
+        "operationId": "ClinicalWorkspace_draft_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Examination"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/sign": {
+      "post": {
+        "operationId": "ClinicalWorkspace_sign_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/addenda": {
+      "post": {
+        "operationId": "ClinicalWorkspace_append_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Append"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/procedures": {
+      "post": {
+        "operationId": "ClinicalWorkspace_procedure_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/plans/list": {
+      "post": {
+        "operationId": "ClinicalWorkspace_list_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalPlanPage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/plans/options": {
+      "post": {
+        "operationId": "ClinicalWorkspace_options_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/plans/create": {
+      "post": {
+        "operationId": "ClinicalWorkspace_create_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/plans/{plan}/detail": {
+      "post": {
+        "operationId": "ClinicalWorkspace_read_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plan",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
+    "/api/v1/staff/workspace/clinical/{id}/plans/{plan}/change": {
+      "post": {
+        "operationId": "ClinicalWorkspace_change_api/v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plan",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClinicalWorkspace"
+        ]
+      }
+    },
     "/api/v1/staff": {
       "post": {
         "operationId": "StaffController_execute_api/v1",
@@ -14314,6 +14687,83 @@
           },
           "search": {
             "type": "string"
+          }
+        }
+      },
+      "HistoryQuery": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "through": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "VISIT",
+              "SIGNED",
+              "ADDENDUM",
+              "DIAGNOSIS",
+              "FINDING",
+              "PROCEDURE",
+              "PLAN",
+              "REVISION",
+              "PROPOSE",
+              "ACCEPT",
+              "DECLINE",
+              "PROGRESS",
+              "COMPLETE",
+              "CANCEL",
+              "WITHDRAW"
+            ]
+          },
+          "tooth": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "MESIAL",
+              "DISTAL",
+              "OCCLUSAL",
+              "INCISAL",
+              "BUCCAL",
+              "LINGUAL"
+            ]
+          },
+          "service": {
+            "type": "string"
+          },
+          "search": {
+            "type": "string"
+          },
+          "encounter": {
+            "type": "string"
+          },
+          "snapshots": {
+            "type": "string"
+          },
+          "procedure": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "ClinicalPlanPage": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "object"
           }
         }
       },

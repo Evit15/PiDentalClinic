@@ -1,3 +1,3 @@
 # PiDental session handoff
 
-MASTER ALL-IN active. v0.20.0 complete d4f213c / a016fd6. [v0.20.1](../PROGRESS.md#v0201-resumed-2026-12-31-1707-utc) gates passed. Check HEAD and tracker for Stage A, cleanup and Stage B before initializing v0.20.2. No migration, pending approval or owned service. Preserve operator emulator. Both [inventory](INFRASTRUCTURE.md) targets matched, recovery unverified. Mandatory UAT at v0.23.0. Next [clinical scope](releases/v0.20-campaign.md#v0202-clinical-and-treatment-management). Stop after .5.
+MASTER ALL-IN active through v0.20.5. [v0.20.2 evidence](../PROGRESS.md#v0202-execution) complete for automated gates. Check tracker and HEAD for both local stages and cleanup before initializing v0.20.3. Follow [approved scope](releases/v0.20-campaign.md) and DEC-11. No owned services, migrations or pending approvals. Preserve operator emulator. [Inventory](INFRASTRUCTURE.md) matched. Recovery unverified. UAT mandatory v0.23.0.

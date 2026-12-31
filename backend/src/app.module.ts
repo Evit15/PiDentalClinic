@@ -1,3 +1,4 @@
+import { ClinicalWorkspaceModule } from './modules/staff/clinical.js';
 import { WebScheduleModule } from './modules/staff/schedule.js';
 import { WorkspaceModule } from './modules/staff/workspace.js';
 import { NotificationModule } from './modules/notifications/controller.js';
@@ -44,6 +45,7 @@ export class AppModule {
         NotificationModule.configure(identity),
         WorkspaceModule,
         WebScheduleModule,
+        ClinicalWorkspaceModule,
       ],
     };
   }

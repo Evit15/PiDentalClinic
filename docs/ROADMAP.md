@@ -1,6 +1,6 @@
 # PiDental roadmap
 
-**Local releases complete through v0.20.1.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. MASTER ALL-IN launched on 2026-12-31. DEC-13 authorizes sequential transitions through v0.20.5.
+**Local releases complete through v0.20.2.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. MASTER ALL-IN launched on 2026-12-31. DEC-13 authorizes sequential transitions through v0.20.5.
 
 ## Estimates and order
 
@@ -33,7 +33,7 @@ The original Android estimate covered 82 tasks across 54 five-hour sessions, app
 | [v0.19.1 — Unified Identity, Web Administration, Google Sign-In & MFA](releases/v0.19.1.md) | — | Shared identity and staff administration |
 | [v0.20.0 — Web Patient & Clinic Management](../.release-tracking/v0.20.0-final.md) | — | Locally complete |
 | [v0.20.1 — Web Scheduling & Appointments](../.release-tracking/v0.20.1-final.md) | — | Locally complete |
-| v0.20.2 — Web Clinical & Treatment Management | — | Staff Web campaign |
+| [v0.20.2 — Web Clinical & Treatment Management](../.release-tracking/v0.20.2-final.md) | — | Locally complete |
 | v0.20.3 — Web Billing & Payments | — | Staff Web campaign |
 | v0.20.4 — Web Reports & Notifications | — | Staff Web campaign |
 | v0.20.5 — Web/Mobile Feature Parity | — | Staff Web campaign |
