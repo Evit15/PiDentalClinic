@@ -480,9 +480,14 @@ Run 4 scripts/test-all.sh exited 0. PI_HISTORY_OK, PI_BILLING_OK, PI_BOOKING_OK,
 - Full run 4 exited 0 with 46 backend and 100 Flutter tests, formatting, lint, analysis, OpenAPI, schema, builds, isolated upgrades, Android markers, log checks and cleanup. Reused 15 checker tests. Normal debug app PID 18366 on ARM64 emulator-5554 showed Vietnamese connected state, no app-scoped runtime exceptions. Development API PID 11082 returned HTTP 200 ok and ready. Left running for manual review.
 - Both [inventory](docs/INFRASTRUCTURE.md) connections matched all 15 checksums. No persistent operation on resume. Release files only for local commit. Stop here, no push or deployment.
 
-## Deferred v0.15.1 — Adaptive Parallel Android Test Infrastructure
+## v0.15.1 — Adaptive Parallel Android Test Infrastructure
 
-- [ ] Evaluate isolated parallel scenarios on Apple M3 Pro, 18 GB. Prefer two ARM64 emulators, cap at two, preserve dependent ordering and fall back to one under pressure. Separate authorization required to begin.
+- [x] Baseline 91551c9 clean. Both [inventory](docs/INFRASTRUCTURE.md) targets matched with 15 completed migrations. No persistent operation or new SQL. Recovery not independently verified. Development API was not listening on 8080. User PiDentalGoogle running on emulator-5554. macOS 15.8.1, M3 Pro, 11 CPUs, 18 GiB, Hypervisor.Framework. Initial memory indicator 38%, swap 11701 MiB.
+- [x] Managed AVD provisioning, serial targeting, dependency barriers, package isolation, ownership across batches, resume, fail-closed coverage and [runner policy](docs/TESTING.md#adaptive-android). No application behavior or device assertions changed.
+- [x] [Benchmark and failures](docs/releases/v0.15.1.md). Initial network probe timed out before tests, fixed input lifetime. Cold creation b9b8332 triggered paging fallback, both groups passed serially. Comparison correctly exited nonzero. After deferring launch and checking stable paging, matching 57640fd4 arms a943934 and a1f3653 passed both groups in 241.00 and 258.76 s. Execution 171.91 and 138.63 s. Prefer two, effective one. Benchmark finished before owner-directed lifecycle update.
+- [x] Final VERIFY_ANDROID_LIFECYCLE=true ./scripts/test-all.sh exited 0 on 2026-12-31. Run ddd2f8b, fingerprint 23fa4392, 1048.38 s total. 15 usage, 22 orchestration, 46 backend and 100 Flutter checks green, formatting, analysis, lint, OpenAPI, schema, Docker and debug builds passed. Disposable upgrades, authorization, clinical and financial integrity checks green.
+- [x] All seven Android groups passed on emulator-5554. Backend 6.44 s, auth restart and switch 44.72 s, patient 68.94 s, access 43.01 s, services 80.03 s, schedule 86.31 s, booking 453.63 s including history and billing. Zero failed, skipped or missing. Managed PiDental_API35_1 restarted on emulator-5556 for lifecycle check, reloaded ownership and verified both devices without reinstalling. User device and development installation preserved. Owned emulator stopped, ownership empty, disposable services, automated package, APKs and database removed. Both AVD definitions retained.
+- [x] Local release only. Only release files selected. No push, deployment or v0.16 work.
 
 ## [v0.16 Payment History](docs/releases/v0.16.md)
 

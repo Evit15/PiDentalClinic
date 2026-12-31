@@ -50,7 +50,7 @@ Debug checks liveness first (4 seconds), then readiness (12 seconds). Missing co
 scripts/test-all.sh
 ```
 
-Start Docker and provide an existing Android emulator. The [testing guide](docs/TESTING.md) lists prerequisites, ports and isolation guarantees. No real Google account or Neon connection is needed. Use focused tests during development and run the complete command once for final release verification.
+Start Docker. The [adaptive runner](docs/TESTING.md#adaptive-android) manages local test emulators automatically. The [testing guide](docs/TESTING.md) lists prerequisites, ports and isolation guarantees. No real Google account or Neon connection is needed. Use focused tests during development and run the complete command once for final release verification.
 
 ## Development APK
 

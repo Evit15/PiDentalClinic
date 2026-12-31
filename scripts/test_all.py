@@ -1,5 +1,9 @@
 """Own a local test stack. Never borrow credentials or reset shared services."""
 import json
+from contextlib import contextmanager
+import android_runner as runner
+import android_lifecycle
+import android_devices as devices
 from role_checks import exercise
 from patient_checks import verify_patients
 from access_checks import verify_links
@@ -135,8 +139,13 @@ def verify_booking_upgrade():
     sql('CREATE SCHEMA booking_upgrade')
     def run_upgrade(statement):
         return sql('SET search_path TO booking_upgrade; '+statement)
-    for migration in migrations[:migrations.index(lifecycle)]:
+
+    def replay(migration):
+        checkpoint()
         run_upgrade(migration.read_text())
+        checkpoint()
+    for migration in migrations[:migrations.index(lifecycle)]:
+        replay(migration)
     # PostgreSQL maps matching legacy columns, including each schema's own enums.
     for table in ('users','clinics','clinic_memberships','patients','service_categories','services'):
         run_upgrade(f'INSERT INTO {table} SELECT (jsonb_populate_record(NULL::{table},to_jsonb(r))).* FROM public.{table} r')
@@ -147,7 +156,7 @@ def verify_booking_upgrade():
                    WHERE e.action='APPOINTMENT_CREATED'""")
     before = run_upgrade('SELECT count(*) FROM appointments').splitlines()[-1]
     check(int(before)>0,'Missing legacy bookings')
-    run_upgrade(lifecycle.read_text())
+    replay(lifecycle)
     after = run_upgrade("""SELECT count(*) FROM appointments a
       JOIN public.appointments original ON to_jsonb(original)=to_jsonb(a)
       JOIN appointment_events e ON e.clinic_id=a.clinic_id AND e.appointment_id=a.id
@@ -168,19 +177,19 @@ def verify_booking_upgrade():
         FROM walk_in_arrivals r JOIN walk_in_voids v ON r.id=v.arrival_id'''
     original = run_upgrade(evidence).splitlines()[-2:]
     check(len(original)==2 and all(int(row.split('|')[0])>0 for row in original),'Missing upgrade fixtures')
-    run_upgrade(daily.read_text())
+    replay(daily)
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Daily upgrade changed visits')
     clinical = next(p for p in migrations if p.parent.name == '20261230110000_clinical_records')
-    run_upgrade(clinical.read_text())
+    replay(clinical)
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Clinical upgrade changed visits')
     check(run_upgrade('SELECT count(*) FROM encounters').splitlines()[-1]=='0','Fabricated encounters')
     procedure = next(p for p in migrations if p.parent.name == '20261230120000_dental_procedures')
-    run_upgrade(procedure.read_text())
-    run_upgrade(next(p for p in migrations if p.parent.name == '20261230120100_procedure_snapshot_guard').read_text())
+    replay(procedure)
+    replay(next(p for p in migrations if p.parent.name == '20261230120100_procedure_snapshot_guard'))
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Procedure upgrade changed visits')
-    run_upgrade(next(p for p in migrations if p.parent.name == '20261230130000_treatment_plans').read_text())
+    replay(next(p for p in migrations if p.parent.name == '20261230130000_treatment_plans'))
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Planning upgrade changed visits')
-    run_upgrade(next(p for p in migrations if p.parent.name == '20261231090000_internal_invoices').read_text())
+    replay(next(p for p in migrations if p.parent.name == '20261231090000_internal_invoices'))
     check(run_upgrade(evidence).splitlines()[-2:]==original,'Billing upgrade changed visits')
     print('PASS populated billing upgrade')
     print('PASS populated clinical and procedure upgrade')
@@ -249,9 +258,13 @@ def stack():
     env.update(DATABASE_URL=url, MIGRATION_DATABASE_URL=url, TEST_DATABASE_URL=url)
     wait('PostgreSQL', lambda: 'healthy' == run('docker', 'exec', cid, 'sh', '-c',
          'pg_isready -h 127.0.0.1 -U postgres >/dev/null && echo healthy || echo waiting'))
+    checkpoint()
     run('npm', 'run', 'db:deploy', cwd=BACKEND)
+    checkpoint()
     run('node_modules/.bin/prisma', 'migrate', 'status', cwd=BACKEND)
+    checkpoint()
     run('npm', 'run', 'db:deploy', cwd=BACKEND)
+    checkpoint()
     run('node', '--test', 'dist/tests/test/provisioning.integration.js', cwd=BACKEND)
     from datetime import datetime, timezone, timedelta
     today = datetime.now(timezone(timedelta(hours=7))).date()
@@ -290,22 +303,10 @@ def cleanup():
             run('docker', 'stop', '-t', '5', cid, timeout=20)
 
 
-def device():
-    def connected():
-        return re.findall(r'^(emulator-\d+)\s+device\b', run('adb', 'devices'), re.M)
-    if not connected():
-        names = run('emulator', '-list-avds').splitlines()
-        check(names, 'No existing Android emulator')
-        name = 'PiDentalGoogle' if 'PiDentalGoogle' in names else names[0]
-        sp.Popen(['emulator', '-avd', name, '-no-metrics'], stdout=sp.DEVNULL,
-                 stderr=sp.DEVNULL, start_new_session=True)
-        wait('visible emulator', connected, 150)
-    serial = connected()[0]
-    def adb(*args):
-        return run('adb', '-s', serial, *args, timeout=30)
-    wait('Android boot', lambda: adb('shell', 'getprop', 'sys.boot_completed') == '1', 180)
-    print('PASS Android ready', serial)
-    return adb
+def checkpoint():
+    output = run('python3','-B','scripts/check_codex_usage.py')
+    if json.loads(output)['checkpoint_mode'] in ('SAFE_STOP','HANDOFF_PREPARATION'):
+        raise KeyboardInterrupt
 
 
 def android_copy():
@@ -337,10 +338,11 @@ def android_copy():
     return app
 
 
-def android():
-    adb = device()
+@contextmanager
+def installed(serial):
+    adb = devices.adb_for(run, serial)
     check(not adb('shell', 'pm', 'list', 'packages', PACKAGE), 'Test package already present')
-    app = android_copy()
+
     dev = 'vn.pidental.pi_dental_clinic'
 
     def development_install():
@@ -348,7 +350,7 @@ def android():
 
     before = development_install()
     try:
-        android_tests(adb, app)
+        yield adb
     finally:
         if 'package:'+PACKAGE in adb('shell', 'pm', 'list', 'packages', PACKAGE).splitlines():
             check('Success' in adb('uninstall', PACKAGE), 'Test package cleanup failed')
@@ -356,22 +358,22 @@ def android():
     print('PASS development installation unchanged')
 
 
-def android_tests(adb, app):
-    run('flutter', 'pub', 'get', cwd=app)
-    run('flutter', 'build', 'apk', '--debug', '--no-pub', DEFINE, cwd=app, timeout=480)
+def build(app, key):
+    target = key+'_test.dart'
     tools = sorted((Path(env['ANDROID_HOME'])/'build-tools').glob('*/aapt'))
     check(tools, 'Missing Android SDK build tools')
 
-    # Use explicit APK installation for both integration suites. Flutter's
-    # device test command can uninstall by namespace instead of applicationId.
-    def install(target):
-        run('flutter', 'build', 'apk', '--debug', '--no-pub', '-t', 'integration_test/'+target,
-            DEFINE, cwd=app, timeout=480)
-        apk = app/'build/app/outputs/flutter-apk/app-debug.apk'
-        manifest = run(str(tools[-1]), 'dump', 'badging', apk)
-        check(manifest.startswith("package: name='" + PACKAGE + "'"), 'Unsafe APK identity')
-        check('Success' in adb('install', '-r', apk), 'APK install failed')
+    run('flutter', 'build', 'apk', '--debug', '--no-pub', '-t', 'integration_test/'+target,
+        DEFINE, cwd=app, timeout=480)
+    apk = app/'build/app/outputs/flutter-apk/app-debug.apk'
+    manifest = run(str(tools[-1]), 'dump', 'badging', apk)
+    check(manifest.startswith("package: name='" + PACKAGE + "'"), 'Unsafe APK identity')
+    artifact = work/(key+'.apk')
+    shutil.copyfile(apk,artifact)
+    return artifact
 
+
+def scenario(adb, key, markers, timeout):
     def phase(marker):
         adb('shell', 'am', 'force-stop', PACKAGE)
         adb('shell', 'am', 'start', '-W', '-n', PACKAGE+'/vn.pidental.pi_dental_clinic.MainActivity')
@@ -402,30 +404,26 @@ def android_tests(adb, app):
                 serial = adb('get-serialno')
                 image = sp.check_output(['adb','-s',serial,'exec-out','screencap','-p'],timeout=10)
                 check(image.startswith(b'\x89PNG'),'Invalid capture')
-                with tempfile.NamedTemporaryFile(prefix='pi-'+capture+'-',suffix='.png',delete=False) as out:
+                with tempfile.NamedTemporaryFile(prefix='pi-'+capture+'-',suffix='.png',dir=work,delete=False) as out:
                     out.write(image)
                     print('Synthetic',capture,'screenshot',out.name)
                 captured = True
             return marker in lines and 'All tests passed!' in lines
 
-        wait('Android '+marker, finished, {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 660}.get(marker, 150))
+        wait('Android '+marker, finished, timeout or {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 660}.get(marker, 150))
         if marker=='PI_BOOKING_OK':
             check(billing_seen,'Missing Android billing verification')
             check(history_seen,'Missing Android history verification')
         print('PASS Android', marker)
 
-    install('backend_test.dart')
-    phase('Android reaches both NestJS probes')
-    install('auth_emulator_test.dart')
-    phase('PI_TEST_AUTHENTICATED')
-    phase('PI_TEST_SWITCHED')
-    install('patient_test.dart')
-    phase('PI_PATIENTS_OK')
-    install('access_test.dart')
-    phase('PI_ACCESS_OK')
-    install('services_test.dart')
-    phase('PI_SERVICES_OK')
-    install('schedule_test.dart')
+    if key == 'booking':
+        booking_setup()
+    if key != 'schedule':
+        for marker in markers:
+            phase(marker)
+        if key == 'booking':
+            booking_checks()
+        return
     original = adb('shell','getprop','persist.sys.timezone')
     check(original, 'Cannot restore emulator timezone')
     try:
@@ -440,6 +438,8 @@ def android_tests(adb, app):
             check(adb('shell','getprop','persist.sys.timezone') == original,
                   'Emulator timezone restoration failed')
 
+
+def booking_setup():
     # The access suite exhausts the unassigned account's link request quota.
     booking_tokens = {w:authenticate(w) for w in (*FIXTURES, 'booking-owner')}
     verify_appointments(API, request, booking_tokens, check, sql, work/"clock")
@@ -452,15 +452,16 @@ def android_tests(adb, app):
     verify_booking_upgrade()
     from billing_checks import verify as verify_billing
     verify_billing(API, request, booking_tokens, check, sql)
-    install('booking_test.dart')
-    phase('PI_BOOKING_OK')
+
+
+def booking_checks():
     check(sql("""SELECT count(*) FROM appointments a JOIN services s ON a.service_id=s.id
         WHERE s.name='Mobile Booking' AND a.start < now()+interval '3 days'""")=='6','Duplicate mobile booking')
     check(sql("""SELECT count(*) FROM patient_grants g JOIN patients p ON g.patient_id=p.id
         WHERE p.full_name='Booking Guest'""")=='0','Unexpected booking grant')
 
 
-def verify():
+def verify(args, evidence):
     global BACKEND
     for tool in ('adb', 'flutter', 'dart', 'docker', 'node', 'npm', 'java'):
         check(shutil.which(tool), 'Missing '+tool)
@@ -478,9 +479,28 @@ def verify():
         '*firebase*.json', '*.pem', '*.key'))
     for project in (cli, BACKEND):
         run('npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', cwd=project, timeout=300)
+    if not args.release:
+        for task in ('generate','build:generated','test:compile'):
+            run('npm','run',task,cwd=BACKEND,timeout=240)
+    else:
+        release_backend()
+    checkpoint()
+    start = time.monotonic()
+    stack()
+    evidence.data['backend_s'] = time.monotonic()-start
+    checkpoint()
+    if args.release:
+        release_flutter()
+    checkpoint()
+    runner.execute(sys.modules[__name__],evidence,args)
+    runtime_logs()
+
+
+def release_backend():
     # One fresh client for the unchanged schema in this private copy.
     for task in ('generate', 'lint:generated', 'build:generated', 'db:validate',
                  'openapi', 'test:generated'):
+        checkpoint()
         result = run('npm', 'run', task, cwd=BACKEND, timeout=240)
     counts = dict(re.findall(r'\b(pass|fail|skipped|cancelled|todo) (\d+)\s*$', result, re.M))
     check(int(counts.get('pass', 0)) > 0 and
@@ -490,18 +510,24 @@ def verify():
           'OpenAPI drift')
     run('node_modules/.bin/prettier', '--check', 'src', 'test', 'prisma.config.ts', cwd=BACKEND)
     print('PASS backend lint, build, schema, OpenAPI, format and tests:', counts['pass'])
+    checkpoint()
     run('docker', 'build', '.', cwd=BACKEND, timeout=480)
     print('PASS Docker build')
-    stack()
+
+
+def release_flutter():
     run('flutter', 'pub', 'get', timeout=180)
     run('dart', 'format', '--output=none', '--set-exit-if-changed', 'lib', 'test',
         'integration_test')
     run('flutter', 'analyze', '--no-pub', timeout=240)
+    checkpoint()
     tests = run('flutter', 'test', '--no-pub', '--reporter', 'failures-only', timeout=300)
     check(tests and re.fullmatch(r'\+[1-9]\d*: All tests passed!', tests.splitlines()[-1]),
           'Incomplete Flutter tests (missing success summary or skipped tests)')
     print('PASS Flutter format, analysis and tests', tests.splitlines()[-1])
-    android()
+
+
+def runtime_logs():
     check(all(p.poll() is None for p in services), 'Test service exited early')
     log = (work/'api').read_text()
     check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic plan|Synthetic rationale|Synthetic procedure|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
@@ -509,18 +535,71 @@ def verify():
     print('PASS runtime logs')
 
 
+def main():
+    args = runner.options()
+    cfg = devices.config()
+    if args.inventory or args.dry_run:
+        runner.validate()
+    if args.inventory:
+        print(json.dumps(devices.inventory(run),indent=2))
+        return
+    if args.dry_run:
+        selected = args.groups or runner.MANIFEST
+        print(runner.plan(selected,runner.concurrency(cfg,selected,[]),runner.history()))
+        return
+    with android_lifecycle.exclusive():
+        args.lease = android_lifecycle.Lease(run)
+        if args.finish_release:
+            args.lease.finish()
+            return
+        try:
+            runner.validate()
+            batch(args,cfg)
+        except BaseException as error:
+            if not args.debug_batch or isinstance(error,KeyboardInterrupt):
+                args.lease.finish()
+            raise
+
+
+
+def batch(args,cfg):
+    global work
+    checkpoint()
+    evidence = runner.Evidence(args,runner.fingerprint(run),cfg)
+    d = evidence.data
+    try:
+        with tempfile.TemporaryDirectory(prefix='pi-tests-') as directory:
+            work = Path(directory)
+            try:
+                verify(args,evidence)
+            finally:
+                start = time.monotonic()
+                cleanup()
+                d['cleanup_s'] = time.monotonic()-start
+                d['cleanup'] = 'passed'
+        checkpoint()
+        if args.release or not cfg['KEEP_EMULATORS']:
+            d['release_cleanup'] = 'pending'
+            args.lease.finish()
+            d['release_cleanup'] = 'passed'
+        d['status'] = 'passed' if len(d['selected']) == len(runner.MANIFEST) else 'selected-only'
+    except BaseException as error:
+        d['status'] = 'interrupted' if isinstance(error,KeyboardInterrupt) else 'failed'
+        if d['status'] == 'failed':
+            d['failures'].append(runner.classify(error))
+        raise
+    finally:
+        d['finished_at'] = runner.timestamp()
+        evidence.save()
+    print('PASS',d['status'],len(d['passed']),'Android groups, stack removed')
+
+
 if __name__ == '__main__':
     def interrupt(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, interrupt)
     try:
-        with tempfile.TemporaryDirectory(prefix='pi-tests-') as directory:
-            work = Path(directory)
-            try:
-                verify()
-            finally:
-                cleanup()
+        main()
     except (Exception, KeyboardInterrupt) as error:
         print('FAIL', str(error) if isinstance(error, RuntimeError) else type(error).__name__)
         sys.exit(error.code if isinstance(error, CommandFailure) else 1)
-    print('PASS unattended checks completed and test stack removed')

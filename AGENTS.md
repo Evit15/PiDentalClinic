@@ -106,3 +106,9 @@ After committing, report the commit hash and message, verification results and r
 - Keep real Google Sign-In smoke testing separate. Require manual verification when authentication changes affect the real sign-in path, credentials or OAuth configuration. Ask for interaction only when genuinely necessary.
 
 For v0.15.0 onward reuse owner-approved [billing decisions](docs/BUSINESS_RULES.md#d-07--internal-invoices) and [financial roles](docs/PERMISSIONS.md).
+
+## Android verification from v0.16.0
+
+Always use the adaptive runner through scripts/test-all.sh for mandatory Android verification. See [testing](docs/TESTING.md#adaptive-android). On Apple M3 Pro with 18 GB unified memory prefer TARGET_EMULATORS=2 with a default maximum of two. Routine local managed AVD provisioning, startup and dependency-aware sharding are authorized without reconfirmation. Require resource-aware serial fallback. Preserve user AVDs and all verification gates.
+
+Keep runner-started emulators alive across active release batches and debugging iterations. Recheck identity and lightweight health before reuse. Reduce concurrency under resource pressure. Automatically clean up owned devices on release completion, cancellation, terminal failure or usage safe-stop. For a release ending outside the runner, run `./scripts/run_android_tests.sh --finish-release` before stopping. Preserve user-started emulators and reusable AVD definitions. Never interrupt an active batch to change lifecycle policy.

@@ -28,7 +28,7 @@ Run once against final code from the repository root on a trusted workstation. D
 scripts/test-all.sh
 ```
 
-Install Python 3.9+, a supported Node.js version (24.11+ LTS or 26), npm, Flutter, JDK 17, Android SDK with adb and emulator, and start Docker. Set ANDROID_HOME or ANDROID_SDK_ROOT outside the default macOS SDK location. Provide at least one existing Android virtual device. The script prefers a running emulator, otherwise launches PiDentalGoogle or another existing AVD with its window visible. It never creates or shuts down an AVD. Close conflicting test stacks yourself. The runner does not use a physical device.
+Install Python 3.9+, a supported Node.js version (24.11+ LTS or 26), npm, Flutter, JDK 17, Android SDK with adb and emulator, and start Docker. Set ANDROID_HOME or ANDROID_SDK_ROOT outside the default macOS SDK location. See [adaptive Android](#adaptive-android) for emulator management and selection.
 
 The runner generates Prisma once in the isolated backend and shares it across lint, build and tests. Standalone npm commands still generate their own client. Node's full counters remain captured to reject skipped or incomplete runs. Flutter resolves dependencies once per workspace and uses failures-only reporting with a checked success count. Each Android entry point still gets its own build. The second migration deploy checks repeatability.
 
@@ -51,7 +51,7 @@ The runner installs the locked Firebase CLI and backend packages in a private te
 
 ## Extending coverage
 
-Add backend unit and HTTP cases to backend/test/*.spec.ts and Flutter unit or widget tests under test/. Register additional device workflows explicitly in scripts/test_all.py. Keep test sign-in code under integration_test/. Never add test routes to the API. Use the [manual Google smoke test](../README.md#verify-authentication) separately for changes to OAuth configuration, native sign-in or real provider behavior. A passing emulator suite does not verify the real account chooser.
+Add backend unit and HTTP cases to backend/test/*.spec.ts and Flutter unit or widget tests under test/. Register additional device workflows in scripts/android_runner.py and their checks in scripts/test_all.py. Keep test sign-in code under integration_test/. Never add test routes to the API. Use the [manual Google smoke test](../README.md#verify-authentication) separately for changes to OAuth configuration, native sign-in or real provider behavior. A passing emulator suite does not verify the real account chooser.
 
 ## v0.3.0 role fixtures
 
@@ -124,3 +124,69 @@ The isolated booking APK opens the Doctor examination, edits two phases, selects
 ### Patient treatment history
 
 Run `python3 -B scripts/history_benchmark.py` from the repository root with Docker for the disposable [query plan fixture](DATABASE.md#history-query--v0140). The unattended runner checks synthetic clinical table digests, same-patient isolation, access loss between pages and signed snapshots. The isolated booking scenario must emit PI_HISTORY_OK and PI_BOOKING_OK. The first covers the Doctor history workflow. The second includes the subsequent account switches and denial checks. No manual Google login is involved.
+
+## Adaptive Android
+
+Use `./scripts/test-all.sh` for a fresh release gate. This includes the usage and orchestration tests. The following commands share the isolated runner.
+
+```sh
+./scripts/run_android_tests.sh --inventory
+TARGET_EMULATORS=2 ./scripts/run_android_tests.sh --dry-run
+TARGET_EMULATORS=1 ./scripts/run_android_tests.sh
+TARGET_EMULATORS=2 ./scripts/run_android_tests.sh --groups services schedule
+./scripts/run_android_tests.sh --benchmark
+./scripts/run_android_tests.sh --resume RUN_ID
+```
+
+A focused run reports selected-only. Use the same group list for resume. Never run concurrent stacks on this host. The benchmark runs the same two independent groups on fresh local stacks with the same locks and shared tool caches. It refuses to calculate speedup after fallback or source mismatch.
+
+### Devices and resources
+
+The supported profile is Apple Silicon macOS with Hypervisor.Framework. The wrapper resolves ANDROID_HOME, ANDROID_SDK_ROOT, android/local.properties then the conventional macOS location. Install command-line tools, emulator, platform and build tools. The runner prefers installed API 35 Google Play or Google APIs ARM64 images. If missing, sdkmanager requests only that Play image under existing licenses. A license failure requires SDK setup. The runner never accepts licenses.
+
+ADB discovery ignores physical devices. Offline or unauthorized emulators inhibit launches to avoid collisions. Devices must pass boot, package manager, Play services and on-device HTTP checks. The isolated APK uses 10.0.2.2 directly for both ports so no reverse rules are needed. All installs, launches, logs, captures and removals target an explicit serial. The development installation must stay unchanged. A preinstalled automated package blocks installation.
+
+Running compatible emulators take priority over stopped definitions. Managed AVDs use PiDental_API35_N and the Pixel 6 profile. Other stopped definitions launch read-only. The runner checks an available console and ADB port pair, disables snapshots and audio and runs additional devices headless by default. It keeps runner-owned emulators for the active release, preserves definitions and leaves user-started emulators running.
+
+Environment defaults live in scripts/android_devices.py. Boolean overrides use true or false.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| TARGET_EMULATORS / MAX_PARALLEL_EMULATORS | 2 / 2 | Requested count and cap, hard ceiling two |
+| EMULATOR_RAM_MB / EMULATOR_CPU_CORES | 2048 / 2 | Managed launch configuration |
+| AUTO_CREATE_EMULATORS / AUTO_START_EMULATORS | true / true | Provision and launch missing devices |
+| AUTO_SHARD_TESTS / AUTO_FALLBACK_TO_SERIAL | true / true | Enable independent workers and reduce concurrency when necessary |
+| HEADLESS_ADDITIONAL_EMULATORS / KEEP_EMULATORS | true / true | Additional window policy and release-wide reuse |
+| BOOT_TIMEOUT | 240 | Launch deadline in seconds. Use --timeout SECONDS for an Android phase override |
+
+Before adding a worker and before dispatch, inspect pressure level, memory free percentage, paging growth, CPU and disk. Sample process RSS during Android work. A warning with stable paging and sufficient headroom allows evaluation. Critical pressure, low memory, heavy paging, low disk or saturation suppress new parallel work. Finish bounded in-flight work. No automatic retry of test failures.
+
+The preferred target is two. With no explicit override the [M3 Pro measurement](releases/v0.15.1.md) limits effective concurrency to one. TARGET_EMULATORS=2 requests parallel evaluation subject to resource checks. After a transient spike the runner waits up to 30 seconds for two stable five-second windows. It uses prior healthy timings to schedule longer groups first.
+
+### Release lifecycle
+
+Keep the default KEEP_EMULATORS=true across focused batches, benchmarks and debugging. Use --debug-batch when investigating a recoverable failure and planning another batch. Failures still return nonzero. A new stack, APK workspace, device package cleanup and fixture isolation apply to every batch. Only the emulator process survives.
+
+The local ownership record in .test-logs/android/owned.json stores the serial, AVD, process ID and start time. A process lock prevents overlapping runs. Reuse checks process identity, console ownership, AVD, boot, package manager and both HTTP endpoints. A cached readiness check avoids a second boot wait on healthy devices. Never infer ownership from the AVD name alone.
+
+The full gate closes owned devices at completion. Cancellation, terminal failure and usage stop also trigger cleanup. To end an active release between batches, including cancellation or safe-stop, run `./scripts/run_android_tests.sh --finish-release`. Stale PID or port evidence never authorizes a kill. A forced host shutdown or SIGKILL cannot run signal handlers. Inspect surviving resources before recovery. Set VERIFY_ANDROID_LIFECYCLE=true for an optional post-suite smoke check of persisted ownership and readiness without reinstalling APKs.
+
+### Dependency barriers
+
+The manifest in scripts/android_runner.py lists seven indivisible groups. Registration is checked against integration_test. New entries are serial unless explicitly reviewed and included in SAFE.
+
+| Order | Group | Fixture boundary |
+| --- | --- | --- |
+| 1 | backend | Both Nest probes |
+| 2 | auth_emulator | Persistent session across two launches, role grants and revocations |
+| 3–4 | patient, access | Ordered patient registration and family grant changes |
+| 5 | services, schedule | Independent catalog and calendar records, separate audit streams |
+| 6 | booking | Dedicated owner, isolated clock, appointment rollback, clinical records, procedures, plans, history and billing |
+
+Only the two groups at order 5 may overlap. Each signs out locally before login. The Firebase identities have stable roles during this wave. Neither workflow edits membership, revokes provider sessions or resets fixtures. Device storage and timezone are separate. Restore the schedule device zone even on failure. Join both workers before changing the booking clock or running SQL upgrade checks. All setup runs once per disposable stack. No shared development data is used.
+
+Build each Dart entrypoint once in a private workspace with serial Gradle invocations. Retain distinct APKs through installation, verify application ID with aapt and recheck SHA-256 before use. There is no cross-run APK cache. The normal debug build remains a release check. APKs, screenshots, synthetic service logs and database are temporary.
+
+### Evidence and recovery
+
+Read .test-logs/android/RUN_ID/result.json and the individual group JSON files. They contain timings, assignments, status, APK hashes and resource samples. Never copy raw device, auth or server output. Review failures before a fresh run. A failed group stays failed and a missing group prevents full success. Use Ctrl-C or TERM for graceful interruption. Resume only a cleanly interrupted run with the same inputs, toolchain and selection. A fresh stack recreates fixtures. Completed independent evidence can be reused, incomplete groups restart from the beginning. A release always runs fresh. After a hard kill inspect live devices, package ownership and service ports before restarting. Never remove an unidentified package, container or process.

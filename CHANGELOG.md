@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.15.1 — Adaptive Android verification
+
+- Added managed emulator discovery, provisioning and resource-aware scheduling.
+- Isolated catalog and schedule workers share serial builds and report separate evidence. Kept the clinical and invoice workflow ordered.
+- Added controlled benchmarks, interrupted-run recovery and unattended orchestration checks.
+
 ### v0.15.0 — Internal billing and invoices (2026-12-31)
 
 - Added clinic and patient invoice history, catalog and completed procedure charges, exact VND totals and historical snapshots.
