@@ -6338,6 +6338,117 @@
         ]
       }
     },
+    "/api/v1/clinics/{clinicId}/reports": {
+      "get": {
+        "operationId": "Reports_read_api/v1",
+        "parameters": [
+          {
+            "name": "grouping",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week"
+              ]
+            }
+          },
+          {
+            "name": "doctorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "management",
+                "outstanding",
+                "operations",
+                "finance",
+                "services",
+                "doctors",
+                "personal"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "yesterday",
+                "seven",
+                "month",
+                "previous",
+                "custom"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicId",
+            "required": true,
+            "in": "path",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregate view by inclusive ICT dates. Monetary fields are decimal VND strings. Services, doctors and outstanding return 25 rows per page and more."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
     "/api/v1/clinics": {
       "get": {
         "operationId": "AuthController_clinics_api/v1",
@@ -7835,7 +7946,7 @@
   "info": {
     "title": "Pi Dental Clinic API",
     "description": "",
-    "version": "0.16.0",
+    "version": "0.17.0",
     "contact": {}
   },
   "tags": [],

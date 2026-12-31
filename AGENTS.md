@@ -114,3 +114,9 @@ Always use the adaptive runner through scripts/test-all.sh for mandatory Android
 Keep runner-started emulators alive across active release batches and debugging iterations. Recheck identity and lightweight health before reuse. Reduce concurrency under resource pressure. Automatically clean up owned devices on release completion, cancellation, terminal failure or usage safe-stop. For a release ending outside the runner, run `./scripts/run_android_tests.sh --finish-release` before stopping. Preserve user-started emulators and reusable AVD definitions. Never interrupt an active batch to change lifecycle policy.
 
 For v0.16 onward reuse [approved P01–P36](docs/BUSINESS_RULES.md#d-07--payments) and [payment roles](docs/PERMISSIONS.md#d-03--payments) without reconfirmation.
+
+## Permanent execution tracking from v0.17.0
+
+At the first command initialize or resume the same release via [tracking instructions](docs/TESTING.md#release-execution). Preserve the original UTC start, host, Git revision and pseudonymous session. Track every meaningful phase, command, test attempt, fix, retry, wait, migration, review, commit and cleanup. Use the existing usage checkpoints. At handoff close measured spans, interrupt and regenerate the report. Record unfinished work and exact next action. Never reconstruct missing time or store arguments, raw logs, identities, secrets or patient data. Preserve failures. Include the generated Markdown report with each release and present the chronological timing summary to the owner. No further confirmation required.
+
+For v0.17.0 and later read and reuse [R01–R40 and reporting D-06/D-09](docs/BUSINESS_RULES.md#approved-reporting-policies--v0170), [access](docs/PERMISSIONS.md#reporting-access) and the [metric dictionary](docs/REPORT_METRICS.md) without reconfirmation.

@@ -147,6 +147,8 @@ def check(root, thread, now):
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(Path.home() / ".codex" / "sessions",
-                           os.environ.get("CODEX_THREAD_ID"), datetime.now(UTC)),
-                     allow_nan=False))
+    from release_tracker import usage
+    metrics = check(Path.home() / ".codex" / "sessions",
+                           os.environ.get("CODEX_THREAD_ID"), datetime.now(UTC))
+    usage(metrics)
+    print(json.dumps(metrics, allow_nan=False))

@@ -54,7 +54,7 @@ Reject negative totals and allocations exceeding either remaining amount. Use a 
 
 Use `Asia/Ho_Chi_Minh` for business dates. Store timestamps in UTC. Convert consecutive local midnights into a half-open UTC interval. For example, 1 January 2026 runs from 31 December 2025 at 17:00 UTC through, but excluding, 1 January at 17:00 UTC. Tomorrow is the next local calendar day.
 
-Count appointments by start time for each day. Count completed encounters separately from services performed. Aggregate procedure values from historical prices and receipts from payment rows. Compute balances from invoices and allocations up to the reporting cutoff. Avoid joining raw lines, procedures and payments together because that multiplies totals. A single encounter with two procedures and two payments still counts as one encounter and two procedures.
+D-06 and D-09 resolved 2026-12-31. Apply the [approved dictionary](REPORT_METRICS.md). Count signed encounters independently of completed appointments and walk-ins. Count procedures by completion. Aggregate each source independently. Report current clinic debt and available deposits separately at calculation time.
 
 Compose the Vietnamese share text from aggregate fields only. Preview it before opening the Android share sheet for user selection of Zalo. Exclude patient identifiers, individual amounts, notes and contact details. No Zalo OA connection is required.
 
@@ -64,7 +64,7 @@ Schedule in PostgreSQL through NestJS. A future authenticated Cloud Scheduler in
 
 ## Decision register
 
-The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) is authoritative. D-01 is resolved by the roadmap. D-09 uses Asia/Ho_Chi_Minh. The following questions remain **OPEN**.
+The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) is authoritative. D-01 is resolved by the roadmap. D-09 uses Asia/Ho_Chi_Minh. Resolved portions are marked below. Other questions remain **OPEN**.
 
 | ID | Decision needed before affected implementation |
 | --- | --- |
@@ -72,10 +72,10 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | D-03 | Clinical duty evidence and future patient onboarding |
 | D-04 | Personal access resolved below. See explicit appointment grants below |
 | D-05 | Schedule ownership, duration, transition permissions, walk-ins and conflicting days off |
-| D-06 | Clinical and planning decisions below. Future reporting timestamp remains open |
+| D-06 | Reporting resolved. [Approved reporting rules](REPORT_METRICS.md). Prior clinical and planning decisions remain in force. |
 | D-07 | Catalog permissions resolved below. Invoice policy approved below. Payments approved below |
 | D-08 | Reminder configuration, recipients and offsets already past when booked |
-| D-09 | Counted appointment statuses, gross or discounted service value and balance population at cutoff |
+| D-09 | Reporting resolved. [Approved reporting rules](REPORT_METRICS.md). Prior clinical and planning decisions remain in force. |
 | D-10 | Auditable actions, log readers, retention, backup frequency, acceptable loss and recovery time |
 
 ## Decisions that affect workflow design
@@ -87,7 +87,7 @@ These are questions for the clinic, not additional release features. Leave undec
 - **D-06** One examination per source. Target dates have no appointment requirement. See treatment planning below for explicit completion rules.
 See approved D-07 internal invoices below. See D-07 payments below.
 - **D-08** Decide recipient and device rules, missing accounts, retry limits and late reminders. A patient without a registered eligible device has no FCM destination. Never redirect to someone sharing a phone number. Recheck eligibility on retries.
-- **D-09** Example for reconciliation assuming confirmed work counts on the service day and balances are cumulative. Monday’s services total 300,000 VND before a 30,000 discount. A 50,000 deposit received Sunday is applied Monday. Monday closes with 220,000 due and no new receipts. Tuesday’s 100,000 payment yields 100,000 receipts, zero new service value and 120,000 due. Agree whether Monday reports 300,000 gross or 270,000 net and how to attribute discounts across dates.
+- **D-09** Use gross issued lines linked to completed work. Never estimate unbilled work or distribute invoice discounts. Report invoice flows by event date and cash by ledger posting date. See [metric dictionary](REPORT_METRICS.md).
 
 ## v0.4.0 registration and maintenance
 
@@ -264,3 +264,22 @@ Owner approved v0.16.0, 2026-12-31. Preserve BILL-01–20. These decisions super
 - P34 No external integrations or automatic verification.
 - P35 Internal records only. No tax or certification claims.
 - P36 No write-offs, bad debt accounting, installments or debt transfers.
+
+## Approved reporting policies · v0.17.0
+
+Recovered 2026-12-31. Reporting D-06 and D-09 resolved. [Metric definitions](REPORT_METRICS.md) and [report access](PERMISSIONS.md#reporting-access) govern RPT-01 and RPT-02. Preserve all earlier non-reporting decisions.
+
+- R01 Integer VND only. R02 Authoritative invoices and ledger. R03 Separate invoiced value and receipts.
+- R04 Attribute issuance by issuedAt. R05 Exclude drafts. R06 Show cancellation by cancelledAt separately and subtract period cancellations from period issuance.
+- R07 Use postedAt for movements. R08 Include advance deposits in external receipts without assuming revenue. R09 Allocation is internal.
+- R10 Show actual refunds separately and reduce net receipts. R11 Show erroneous reversals as corrections, never as refunds.
+- R12 Reuse v0.16 current outstanding calculations. R13 Show unused deposits separately without netting.
+- R14 No profit. R15 Internal management only, no accounting or tax claim.
+- R16 Keep appointments and WalkInArrival separate, no duplicate visits. R17 Use real lifecycle states for completed, cancelled and no-show counts.
+- R18 Require an eligible clinical encounter and actual consultation completion. D-06 signing and procedure completion have separate clocks. Never count addenda.
+- R19 New patients by clinic record creation. R20 Returning patients require an earlier eligible visit. R21 Deduplicate unique patients.
+- R22 Only completed eligible procedures. R23 Attribute visits and procedures to doctors, no payroll or commissions. R24 Never infer quality from volume. R25 Preserve historical service names and amounts.
+- R26 Asia/Ho_Chi_Minh. R27 Today, yesterday, trailing seven days, current and prior month and custom dates. R28 Operations default today. R29 Finance defaults current month.
+- R30 Backend computes all results. R31 Active clinic membership and authorization. R32 Admin gains no clinical access. R33 Doctor self only. R34 No patient or family reporting.
+- R35 Timestamp current balances, never historical closing figures. R36 No fabricated empty data. R37 Loading, empty, error and refresh. R38 Bound ranges and paginate details.
+- R39 Prefer read-only aggregation, migrate only when necessary. R40 No Excel, PDF, print or automatic delivery.

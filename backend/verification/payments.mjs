@@ -396,6 +396,57 @@ try {
     await t.financialEntry.count({ where: { requestId: retry.requestId } }),
     1,
   );
+  // Real v0.16 postings. Compare deltas against the populated ledger.
+  const { finance } = await import('../dist/modules/reports/finance.js');
+  const read = () =>
+    finance(t, clinicId, {
+      gte: new Date('2000-01-01Z'),
+      lt: new Date('2100-01-01Z'),
+    });
+  const freshInvoice = await invoice();
+  const start = await read();
+  await pay(freshInvoice, 1000000);
+  const advance = await deposit(800000);
+  await allocate(freshInvoice, advance, 200000);
+  const part = await allocate(freshInvoice, advance, 100000);
+  await adjust('allocation_reversal', part, 100000);
+  const mid = await read();
+  const delta = (a, b, k) => BigInt(b[k]) - BigInt(a[k]);
+  assert.equal(delta(start, mid, 'available'), 600000n);
+  assert.equal(delta(start, mid, 'receipts'), 1800000n);
+  assert.equal(delta(start, mid, 'refunds'), 0n);
+  const nextInvoice = await invoice();
+  const receipt = await pay(nextInvoice, 1200000);
+  const wrong = await pay(nextInvoice, 300000);
+  const unused = await deposit(500000);
+  await adjust('payment_refund', receipt, 200000);
+  await adjust('deposit_refund', unused, 100000);
+  await adjust('payment_reversal', wrong, 300000);
+  const after = await read();
+  for (const [key, n] of Object.entries({
+    receipts: 2000000,
+    refunds: 300000,
+    correctionEffect: -300000,
+    netReceipts: 1400000,
+  }))
+    assert.equal(delta(mid, after, key), BigInt(n));
+  await t.$transaction(
+    async (tx) => {
+      const snapshot = await finance(tx, clinicId, {
+        gte: new Date('2000-01-01Z'),
+        lt: new Date('2100-01-01Z'),
+      });
+      await deposit(17);
+      const stable = await finance(tx, clinicId, {
+        gte: new Date('2000-01-01Z'),
+        lt: new Date('2100-01-01Z'),
+      });
+      assert.deepEqual(stable, snapshot);
+    },
+    { isolationLevel: 'RepeatableRead' },
+  );
+  console.log('PASS report B/C and concurrent snapshot');
+  await (await import('./reports.mjs')).verify(url, sql);
   for (const status of ['SUSPENDED', 'REVOKED']) {
     await t.membership.update({
       where: { id: desk.memberId },

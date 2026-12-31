@@ -48,3 +48,4 @@ scripts/node_modules/
 # Local test diagnostics
 *.log
 /.test-logs/
+/.release-tracking/

@@ -70,7 +70,7 @@ export class Scheduling {
   audit(ctx: Context, p: Page) {
     return this.run(ctx, false, ['ADMIN'], async (tx) => ({
       items: await tx.scheduleEvent.findMany({
-        where: { clinicId: ctx.clinicId },
+        where: { clinicId: ctx.clinicId, action: { not: 'REPORT_READ' } },
         orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
         take: p.pageSize,
         skip: (p.page - 1) * p.pageSize,

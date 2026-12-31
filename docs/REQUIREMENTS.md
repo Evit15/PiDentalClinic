@@ -114,8 +114,8 @@ A provider link connects a sign-in method to an account. A patient access permis
 
 | ID | Priority | Business rule | Acceptance criteria |
 | --- | --- | --- | --- |
-| RPT-01 | Core | Receptionists and Admins can generate daily clinic reports with appointment count, completed encounter count, services performed and tomorrow's appointment count. | Both roles can generate the report. One completed encounter with two procedures counts once and shows both services. Tomorrow's appointments are counted separately. |
-| RPT-02 | Core | Show total service value, actual payments received and outstanding balances separately. | A payment received today for an earlier invoice contributes to today's receipts without increasing today's service value. Unpaid amounts remain distinguishable from receipts. |
+| RPT-01 | Core | Admin and Receptionist share operational and patient statistics. Admin also sees service and doctor groups. Doctor sees own activity only. Apply [R01–R40](BUSINESS_RULES.md#approved-reporting-policies--v0170). | Shared counts agree. Restricted projections are denied. One completed encounter with two procedures counts once and shows both services. Tomorrow's appointments are counted separately. |
+| RPT-02 | Core | Admin only. Separate billed completed work, invoicing, ledger movements, timestamped current balances and deposits per [dictionary](REPORT_METRICS.md). | A payment received today for an earlier invoice contributes to today's receipts without increasing today's service value. Unpaid amounts remain distinguishable from receipts. |
 | RPT-03 | Core | Share an aggregate text summary to Zalo through the Android share sheet. Exclude sensitive patient information. | With Zalo installed, the user can select it and preview aggregate figures without patient names, identifiers, contact details, clinical notes or individual patient details. No Zalo OA integration is needed. |
 
 ## 13. Security and recovery
@@ -149,10 +149,10 @@ A provider link connects a sign-in method to an account. A patient access permis
 | D-03 | Payment authority approved, other open items tracked separately | ROLE-02, PAT-01, TRT-03, BILL-01–03 | How is the first Admin established? Which staff roles manage profiles, and who establishes, verifies and ends clinical duties? How are Patient roles provisioned, staff roles ended and the last Admin protected? What search normalization should staff expect? |
 | D-04 | Approved for v0.5.0 | LINK-01–05 | See [in-person checks and independent grants](BUSINESS_RULES.md). Guardian booking requires explicit appointment authority in v0.8. |
 | D-05 | Partially resolved | APT-01–04 | See v0.7 and v0.8 for scheduling, booking and reads. Walk-ins, status changes, late arrival and no-show handling remain open. |
-| D-06 | PARTIAL | TRT-05, PLAN-01–02, HIST-01 | See approved plan ownership below. What establishes staff participation and when is an encounter counted as completed? Decide draft visibility, correction procedure, current allergy and history source, and plan, appointment and encounter cardinalities. |
+| D-06 | Reporting resolved | TRT-05, PLAN-01–02, HIST-01, RPT-01–02 | [Approved reporting rules](REPORT_METRICS.md). Preserve plan ownership below and prior clinical decisions. Reporting does not settle unrelated participation, draft visibility, correction, allergy, history or cardinality questions. |
 | D-07 | Catalog and invoices approved (see BUSINESS_RULES.md), payments approved | SVC-02, BILL-01–03 | When is the historical price fixed? How are deposits allocated and which discount rules apply? See [approved catalog permissions](PERMISSIONS.md). Decide duplicate and split billing, standalone lines and the process for incorrect financial entries. |
 | D-08 | OPEN | NTF-01–03 | Who configures offsets and receives appointment updates? How should the server handle reminder times already past at booking? Decide guardian eligibility, accounts without devices, shared devices and failed deliveries. |
-| D-09 | OPEN | RPT-01–02 | Use Asia/Ho_Chi_Minh. Which appointment statuses count? Is service value before or after discounts? Are balances clinic-wide at day end or limited to that day's invoices? |
+| D-09 | Resolved | RPT-01–02 | [Approved reporting rules](REPORT_METRICS.md). Prior clinical and planning decisions remain in force. |
 | D-10 | OPEN | SEC-03–04 | What search audit detail is required, which actions require auditing, who can review logs and how long are they retained? What backup frequency, retention, acceptable data loss and restore time are required? |
 
 ### D-06 plan ownership · approved 2026-12-30

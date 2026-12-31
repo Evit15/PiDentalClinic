@@ -47,6 +47,7 @@ def exercise(api, request, tokens, users, check):
     call('admin', ids['inactive']+'/status', {'status': 'SUSPENDED'}, method='PATCH')
     call('inactive', members, status=403)
     check(not own('inactive'), 'Suspension not immediate')
+    call('inactive',primary+'/reports?view=finance',status=403)
     call('admin', ids['inactive']+'/status', {'status': 'ACTIVE'}, method='PATCH')
     call('inactive', members)
     call('admin', ids['inactive']+'/roles/ADMIN', method='DELETE')

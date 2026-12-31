@@ -65,6 +65,10 @@ def adb_for(run, serial):
     return adb
 
 
+import release_tracker as tracker
+
+
+@tracker.timed('discovery')
 def inventory(run):
     sdk = Path(os.environ['ANDROID_HOME'])
     root = Path(os.getenv('ANDROID_AVD_HOME', Path(os.getenv('ANDROID_USER_HOME', Path.home()/'.android'))/'avd'))
@@ -104,6 +108,7 @@ def candidates(info):
     return live, stopped
 
 
+@tracker.timed('provisioning')
 def create(run, info):
     if not info['images']:
         sp.run(['sdkmanager', IMAGES[0].replace('/', ';')], stdin=sp.DEVNULL,
@@ -216,11 +221,14 @@ class Pool:
                         args += ['-read-only']
                     if chosen and cfg['HEADLESS_ADDITIONAL_EMULATORS']:
                         args += ['-no-window']
+                    if '-no-window' in args:
+                        report['headless_started'] = report.get('headless_started',0)+1
                     child = sp.Popen(args, start_new_session=True, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
                     self.owned[serial] = child
                     report['started'][serial] = name
                 cached = bool(not child and self.lease and self.lease.matches(serial,name))
-                ready(adb_for(run, serial), name, cfg['BOOT_TIMEOUT'] if child else 30, child, cached)
+                with tracker.timed('startup' if child else 'readiness', device=serial):
+                    ready(adb_for(run, serial), name, cfg['BOOT_TIMEOUT'] if child else 30, child, cached)
                 if child and self.lease:
                     self.lease.remember(serial,child,name)
                 if cached:

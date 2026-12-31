@@ -35,7 +35,7 @@ The guard authenticates. NestJS services enforce the complete policy, including 
 | View patient treatment history | Active responsible Doctor | Independently owned sources only |
 | Create and edit services, categories and prices | Doctor or Admin in clinic | See catalog matrix below |
 | Receive or allocate payments | Receptionist or Admin | Report access does not confer billing rights |
-| Generate and share daily report | Receptionist or Admin in clinic | Aggregate data only |
+| Generate reports | [View-specific access](#reporting-access) | Aggregates only, no sharing |
 | Assign or end clinical duties | OPEN D-03 | Require independent authority, a patient or encounter scope and a validity rule |
 | View catalog | Admin, Doctor, Receptionist or Assistant | Active only for Receptionist and Assistant |
 | Read booking availability | Authorized personal booker, Admin or Receptionist in clinic | Available times only |
@@ -189,3 +189,18 @@ Owner approved v0.16.0. Recheck authenticated active membership and union of act
 | Doctor, Assistant, Patient, family grant | None. Preserve independent clinical and personal rights. |
 
 No other grants. Nobody may edit or delete posts, set status, bypass integrity or obtain clinical access through finance. No financial fields on personal routes.
+
+## Reporting access
+
+Approved v0.17.0. Check active account, clinic membership and active assignments on every request including pagination. Multi-role users may request only views authorized by a current assignment. The selected Flutter role narrows navigation. Revocation and suspension apply on the next request.
+
+| View | Allowed scope |
+|---|---|
+| operations | Admin and Receptionist, clinic appointments, walk-ins, operational visits and patient aggregates |
+| finance | Admin only, clinic invoices, work value, ledger and current debt and credit |
+| doctors, services | Admin only, clinic activity aggregates |
+| personal | Doctor only, own appointments, visits and procedures determined from server membership |
+
+Admin has the full management dashboard. Receptionists have no aggregate finance, balance, doctor or service access. Doctor membership grants no clinic totals, financial, patient, service or peer activity access. Assistant, Patient and Family grants provide no reports. Existing patient-level finance and personal/family permissions remain unchanged. No clinical detail access through reports. Sharing remains deferred.
+
+Admin-only management combines the authorized clinic summaries. Admin-only outstanding pages may show patient codes, totals and counts. Use the separate existing billing workflow for patient-level detail. Only Admin may select an individual doctor's activity or filter historical services. Doctor personal scope is fixed by the server. No new financial access follows from appointment or family permissions.

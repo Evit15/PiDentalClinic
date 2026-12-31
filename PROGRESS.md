@@ -499,9 +499,9 @@ Run 4 scripts/test-all.sh exited 0. PI_HISTORY_OK, PI_BILLING_OK, PI_BOOKING_OK,
 
 ## [v0.17 Daily Report](docs/releases/v0.17.md)
 
-- [ ] v0.17-T1 · A · 5h — Count appointments and clinical activity
-- [ ] v0.17-T2 · B · 2.5h — Reconcile service value, receipts and balances
-- [ ] v0.17-T3 · B · 2.5h — Present daily totals and verify permissions
+- [x] v0.17-T1 · A · 5h — Count appointments and clinical activity
+- [x] v0.17-T2 · B · 2.5h — Reconcile service value, receipts and balances
+- [x] v0.17-T3 · B · 2.5h — Present daily totals and verify permissions
 
 ## [v0.18 Share Zalo](docs/releases/v0.18.md)
 
@@ -569,3 +569,27 @@ Final e3e0a37 fingerprint c67487c4, 1014.04 s, target two and effective two. Cat
 
 Supplemental T5 on disposable fixture with 800000 available and two concurrent identical 300000 allocations returned the same result, one persisted entry and 500000 remaining. Changed amount with reused key conflicted. Exit 0. Final review covers only v0.16.0. All release gates passed. No push, deployment or subsequent release work.
 Reviewed staged release set of 36 paths and migration SHA-256. No unrelated changes or temporary artifacts.
+
+## v0.17.0 Daily Report and release tracking
+
+2026-12-31 · Started 04:24:55.433751 UTC at 344fda4. [Execution report](docs/releases/v0.17.0-execution-report.md). Usage initially unknown, then NORMAL. Both [inventory](docs/INFRASTRUCTURE.md) connections matched read-only. Recovery not independently verified. No migration approved or applied for this release. API 38576 listening and existing emulator-5554/5556 online. Tracker 4, usage 15 and runner 22 tests passed. D-06 and D-09 resolved. Working tree unstaged. Next verify T1 then T2/T3 and release gates.
+
+T1 initial compile failed on contextual Prisma groupBy inference. Fixed and passed two focused cases. Recovered R01–R40 and [permissions](docs/PERMISSIONS.md#reporting-access). Gap review found original T1 lacked encounter eligibility, patient deduplication, range and personal scope. Add those, Admin-only finance, paginated doctor and service aggregates, audited endpoint and role-specific Android states. No new schema needed.
+
+Expanded implementation · Four report tests passed including dates and large integer ledger values. Targeted build, OpenAPI generation and ESLint passed. Flutter analysis initially reported two brace issues, fixed and rechecked clean. Five role widget cases passed. Android Firebase package matches. Unattended gate 24c474bd started with target two, no development database writes. Active report, runner, tests and docs unstaged.
+
+Release gate 24c474bd failed route inventory (52/53). Updated the route list, failing OpenAPI case passed alone. Additional focused report suite 5/5 including earlier invoice payment. Next preflight found a runner instrumentation indentation error, fixed and ran 22/22. Gate c6f2c975 started with tracker, checker and runner 41/41 and backend 54/54 including contract. No migration or staged changes. Existing API 38576 on 8080 belongs to previous session. Preserve it and validate the updated build separately.
+
+Gate c6f2c975 passed isolated stack, integration and concurrency then failed Flutter analysis on missing braces in the new test fake. Fixed and checked the affected file. Gate 86acaa1d passed 41 infrastructure, 54 backend and 108 Flutter tests, format, lint, schema, OpenAPI, Docker build, isolated replay, financial concurrency, REST regressions and rollback. Android running. Development v0.17.0 built on 8081 PID 47094 to preserve 8080 PID 38576. Both health and ready HTTP 200, new OpenAPI route and version confirmed.
+
+Supplemental checkpoint · [gap matrix](docs/releases/v0.17-compliance.md). Original gate still running against its private copy. Patient and family device flows passed. Schedule and services runtime starts observed on separate devices. Both existing AVDs visible, zero headless. At 04:46 UTC PID 38576 was no longer present and 8080 no longer responded. No command stopped or restarted it. Preserve port 8080 untouched. API 47094 remains on 8081. No migration.
+
+Gate 86acaa1d · first Android attempt passed 7/7 in 926.152 s, requested/effective 2/2 on reused 5554 and 5556 (zero headless), build 121.613 s, checks 4.661 s, runtime overlap 96.352 s, no fallback. No interrupted tasks. Stack removed. Supplemental code changed during private-copy verification and invalidates that gate for final acceptance.
+
+Supplemental work · Management, debt and filtered reports, trends, signed corrections, methods, metadata and actual device scenarios added. Focused analysis clear after null-aware fix, six Flutter cases passed. PostgreSQL B/C and concurrent snapshot passed. Historical fixture failed twice on enum namespace, corrected using source-derived fixture enums. A–G passed. Fixed Prisma author relation compile error and passed six backend cases, lint, build and contract generation. Isolated PostgreSQL repeat passed including separate attribution, pagination and two plans. Next full gate on updated copy. No persistent migration. Unstaged. Preserve port 8080. Development 8081 needs refreshed build after final gate.
+
+Gate 9104bc47 · 41 infrastructure, 55 backend and 109 Flutter passed. Docker, isolated migrations and financial A–G checks, rollback and integration passed. Android attempt 2 active. Updated only our 8081 service after source changes, PID 53318. HTTP 200 ok and ready and management contract verified. No 8080 intervention. Working tree unstaged. Next verify report REST/device evidence and runner cleanup, development build, final review and commit.
+
+9104bc47 Android attempt 2 · Auth, patient, access, catalog and schedule passed. Isolated REST report projections, audit, permissions, period limits, grouped filters and billing reconciliation passed. Serial booking workflow in progress. No change in ownership, staging or migration status.
+
+Final gate 9104bc47 completed 05:13 UTC. 7/7 Android groups, PI_HISTORY_OK, PI_BILLING_OK, PI_PAYMENTS_OK, PI_REPORTS_OK and PI_BOOKING_OK. Android attempt 2 took 907.034 s on two reused devices, zero headless, 83.442 s runtime overlap, no fallback. Isolated services and automated APK removed. --finish-release returned 0. T1–T3 verified against [evidence matrix](docs/releases/v0.17-compliance.md). Updated debug APK on emulator-5554 PID 15010 shows Vietnamese connected state with public 8081 origin, API GET 200, no app-scoped exceptions. Both existing devices preserved. API 53318 running. No persistent migration, settings change, push or deployment. Local completion record in .release-tracking/v0.17.0-final.md after commit.

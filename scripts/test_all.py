@@ -1,5 +1,6 @@
 """Own a local test stack. Never borrow credentials or reset shared services."""
 import json
+import release_tracker as tracker
 from contextlib import contextmanager
 import android_runner as runner
 import android_lifecycle
@@ -58,6 +59,35 @@ class CommandFailure(RuntimeError):
 
 
 def run(*args, cwd=ROOT, timeout=120):
+    kind = {
+        ('docker','build'): 'backend-build', ('flutter','analyze'): 'flutter-analysis',
+        ('flutter','test'): 'flutter-tests', ('flutter','build'): 'android-build',
+        ('node','--test'): 'integration', ('node','verification/payments.mjs'): 'concurrency',
+        ('dart','format'): 'verification', ('npm','ci'): 'verification',
+        ('node_modules/.bin/prisma','migrate'): 'post-migration',
+    }.get(args[:2])
+    group = None
+    if args[:2] == ('npm','run'):
+        kind = {'generate':'schema','lint:generated':'lint','build:generated':'backend-build',
+                'test:generated':'backend-tests','test:compile':'backend-build',
+                'db:deploy':'replay','db:validate':'verification','openapi':'verification'}.get(args[2])
+    if args[:2]==('docker','build'):
+        kind='docker-build'
+    if kind == 'integration':
+        group = next((k for k in ('access','appointment','catalog','schedule','provisioning')
+                      if args[2] == 'dist/tests/test/'+k+'.integration.js'), 'integration')
+    if not kind:
+        return invoke(args,cwd,timeout,{})
+    if kind == 'android-build':
+        group = next((k for k in runner.MANIFEST if 'integration_test/'+k+'_test.dart' in args),'app')
+    with tracker.timed(kind, group=group, scope='full' if full_run else 'targeted') as result:
+        return invoke(args,cwd,timeout,result)
+
+
+full_run = False
+
+
+def invoke(args,cwd,timeout,result):
     child = sp.Popen(args, cwd=cwd, env=env, stdout=sp.PIPE, stderr=sp.STDOUT,
                      start_new_session=True)
     try:
@@ -68,7 +98,13 @@ def run(*args, cwd=ROOT, timeout=120):
         if isinstance(error, sp.TimeoutExpired):
             raise CommandFailure(args, 124) from None
         raise
+    result['code'] = child.returncode
+    if args[:2] in (('node','--test'), ('npm','run'), ('flutter','test')):
+        result['counts'] = tracker.counts(output)
     if child.returncode:
+        result['failure'] = runner.classify(CommandFailure(args,child.returncode))
+        if args[:2] in (('npm','run'),('node','--test')):
+            result['failure'] = 'test or compilation failure'
         if args[0] == 'flutter':
             print('\n'.join(line[:180] for line in output.splitlines() if
                   re.search(r'Error:|FAILURE:|^> |^  error |^   info |^Exception:|^Expected:|^Failed|\[E\]|_test.dart:', line)
@@ -78,6 +114,8 @@ def run(*args, cwd=ROOT, timeout=120):
             # Show source locations only, never assertion payloads or SDK output.
             locations = re.findall(r'(?:src|test)/[\w./-]+\.(?:ts|js)(?:[:(]\d+)?', output)
             if locations:
+                result['locations'] = [name for name in dict.fromkeys(locations)
+                                       if re.fullmatch(r'test/[a-z-]+(?:\.e2e)?\.(?:spec|integration)\.js(?::\d+)?',name)][:4]
                 print('Check:', ', '.join(dict.fromkeys(locations))[:400])
         raise CommandFailure(args, child.returncode)
     return output.strip()
@@ -132,6 +170,7 @@ def sql(statement):
                'psql', '-U', 'postgres', '-d', 'auth_test', '-Atc', statement)
 
 
+@tracker.timed('upgrade')
 def verify_booking_upgrade():
     """Replay the legacy schema beside synthetic fixtures in the disposable container."""
     migrations = sorted((BACKEND/'prisma/migrations').glob('*/migration.sql'))
@@ -196,6 +235,7 @@ def verify_booking_upgrade():
     print('PASS populated v0.9 appointment and walk-in upgrade')
 
 
+@tracker.timed('fixtures')
 def accounts():
     endpoint = API+'/auth/me'
     request(endpoint, expected=401)
@@ -217,12 +257,17 @@ def accounts():
         run('npm','run','bootstrap:admin','--',users['admin'],'Clinic A','--confirm-initial-admin',cwd=BACKEND)
     run('node','dist/tests/test/second-clinic.js',users['outside'],cwd=BACKEND)
     print('PASS ten fixtures, idempotent bootstrap, 401 and 403')
-    exercise(API, request, tokens, users, check)
+    with tracker.timed('integration',group='roles'):
+        exercise(API, request, tokens, users, check)
     users_before = sql('SELECT COUNT(*) FROM users')
-    verify_patients(API, request, tokens, check)
-    verify_links(API, request, tokens, users, check, sql)
-    verify_catalog(API, request, tokens, check)
-    verify_schedule(API, request, tokens, check, sql)
+    with tracker.timed('integration',group='patients-rest'):
+        verify_patients(API, request, tokens, check)
+    with tracker.timed('integration',group='links-rest'):
+        verify_links(API, request, tokens, users, check, sql)
+    with tracker.timed('integration',group='catalog-rest'):
+        verify_catalog(API, request, tokens, check)
+    with tracker.timed('integration',group='schedule-rest'):
+        verify_schedule(API, request, tokens, check, sql)
     check(sql('SELECT COUNT(*) FROM users') == users_before, 'Patient created an account')
     check(sql("""SELECT EXISTS (
         SELECT 1 FROM patient_events WHERE action = 'SEARCH'
@@ -246,7 +291,8 @@ def stack():
     shutil.copy(ROOT/'firebase.json', work)
     service('firebase', work/'cli/node_modules/.bin/firebase', 'emulators:start',
             '--only', 'auth', '--project', PROJECT, cwd=work, settings=env)
-    wait('Firebase Auth', lambda: request(AUTH+'/emulator/v1/projects/'+PROJECT+'/config') is not None)
+    with tracker.timed('fixtures',group='auth-emulator'):
+        wait('Firebase Auth', lambda: request(AUTH+'/emulator/v1/projects/'+PROJECT+'/config') is not None)
     print('PASS Auth Emulator ready')
     env['POSTGRES_PASSWORD'] = secrets.token_hex(24)
     run('docker', 'run', '--rm', '-d', '--cidfile', work/'cid', '-e', 'POSTGRES_PASSWORD',
@@ -288,6 +334,7 @@ def stack():
         del env[key]
 
 
+@tracker.timed('cleanup')
 def cleanup():
     for child in reversed(services):
         if child.poll() is None:
@@ -374,6 +421,7 @@ def build(app, key):
 
 
 def scenario(adb, key, markers, timeout):
+    @tracker.timed('runtime', group=key, device=adb('get-serialno'))
     def phase(marker):
         adb('shell', 'am', 'force-stop', PACKAGE)
         adb('shell', 'am', 'start', '-W', '-n', PACKAGE+'/vn.pidental.pi_dental_clinic.MainActivity')
@@ -381,10 +429,14 @@ def scenario(adb, key, markers, timeout):
         check(pid.isdigit(), 'Test app failed to start')
 
         captured = False
-        payments_seen = history_seen = billing_seen = False
+        reports_seen = payments_seen = history_seen = billing_seen = False
         def finished():
-            nonlocal captured, history_seen, billing_seen, payments_seen
+            nonlocal captured, history_seen, billing_seen, payments_seen, reports_seen
+
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
+            if marker=='PI_BOOKING_OK' and 'PI_REPORTS_OK' in lines and not reports_seen:
+                reports_seen=True
+                print('PASS Android PI_REPORTS_OK')
             if marker=='PI_BOOKING_OK' and 'PI_PAYMENTS_OK' in lines and not payments_seen:
                 payments_seen = True
                 print('PASS Android PI_PAYMENTS_OK')
@@ -415,6 +467,7 @@ def scenario(adb, key, markers, timeout):
 
         wait('Android '+marker, finished, timeout or {'PI_SERVICES_OK': 240, 'PI_BOOKING_OK': 900}.get(marker, 150))
         if marker=='PI_BOOKING_OK':
+            check(reports_seen,'Missing Android report verification')
             check(payments_seen,'Missing Android payment verification')
             check(billing_seen,'Missing Android billing verification')
             check(history_seen,'Missing Android history verification')
@@ -443,10 +496,13 @@ def scenario(adb, key, markers, timeout):
                   'Emulator timezone restoration failed')
 
 
+@tracker.timed('fixtures')
 def booking_setup():
     # The access suite exhausts the unassigned account's link request quota.
-    booking_tokens = {w:authenticate(w) for w in (*FIXTURES, 'booking-owner')}
-    verify_appointments(API, request, booking_tokens, check, sql, work/"clock")
+    with tracker.timed('authentication',group='booking'):
+        booking_tokens = {w:authenticate(w) for w in (*FIXTURES, 'booking-owner')}
+    with tracker.timed('integration',group='appointments'):
+        verify_appointments(API, request, booking_tokens, check, sql, work/"clock")
     env['TEST_DATABASE_URL'] = isolated_booking_url
     try:
         run('node','--test','dist/tests/test/appointment.integration.js',cwd=BACKEND)
@@ -455,9 +511,14 @@ def booking_setup():
     print('PASS appointment rollback')
     verify_booking_upgrade()
     from billing_checks import verify as verify_billing
-    verify_billing(API, request, booking_tokens, check, sql)
+    with tracker.timed('integration',group='billing'):
+        verify_billing(API, request, booking_tokens, check, sql)
+    from report_checks import verify as verify_reports
+    with tracker.timed('integration',group='reports'):
+        verify_reports(API,request,booking_tokens,check,sql)
     from payment_upgrade import verify as verify_payment_upgrade
-    verify_payment_upgrade(run, (work/"cid").read_text().strip(),
+    with tracker.timed('upgrade',group='payments'):
+        verify_payment_upgrade(run, (work/"cid").read_text().strip(),
         BACKEND/"prisma/migrations/20261231110000_payments/migration.sql", checkpoint, check)
 
 
@@ -499,7 +560,17 @@ def verify(args, evidence):
     if args.release:
         release_flutter()
     checkpoint()
-    runner.execute(sys.modules[__name__],evidence,args)
+    with tracker.timed('android-tests', requested=evidence.data['requested'],
+                       evidence=str(evidence.path/'result.json'),
+                       scope='targeted' if args.groups or args.resume else 'full',
+                       reason='resume' if args.resume else None) as summary:
+        try:
+            runner.execute(sys.modules[__name__],evidence,args)
+        except BaseException as error:
+            summary['failure'] = runner.classify(error)
+            raise
+        finally:
+            summary.update(runner.measurements(evidence.data))
     runtime_logs()
 
 
@@ -546,8 +617,15 @@ def runtime_logs():
     print('PASS runtime logs')
 
 
+@tracker.timed('cleanup',group='devices')
+def finish_devices(lease):
+    lease.finish()
+
+
 def main():
+    global full_run
     args = runner.options()
+    full_run = args.release
     cfg = devices.config()
     if args.inventory or args.dry_run:
         runner.validate()
@@ -561,14 +639,15 @@ def main():
     with android_lifecycle.exclusive():
         args.lease = android_lifecycle.Lease(run)
         if args.finish_release:
-            args.lease.finish()
+            finish_devices(args.lease)
             return
         try:
             runner.validate()
-            batch(args,cfg)
+            with tracker.timed('regression',scope='full' if args.release else 'targeted'):
+                batch(args,cfg)
         except BaseException as error:
             if not args.debug_batch or isinstance(error,KeyboardInterrupt):
-                args.lease.finish()
+                finish_devices(args.lease)
             raise
 
 
@@ -591,7 +670,7 @@ def batch(args,cfg):
         checkpoint()
         if args.release or not cfg['KEEP_EMULATORS']:
             d['release_cleanup'] = 'pending'
-            args.lease.finish()
+            finish_devices(args.lease)
             d['release_cleanup'] = 'passed'
         d['status'] = 'passed' if len(d['selected']) == len(runner.MANIFEST) else 'selected-only'
     except BaseException as error:

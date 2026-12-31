@@ -8,6 +8,14 @@ import android_lifecycle as lifecycle
 import android_devices as dev
 import android_runner as runner
 import test_all as api
+from unittest.mock import patch as tracker_patch
+
+def setUpModule():
+    import contextlib
+    guard = tracker_patch("release_tracker.journal", lambda: contextlib.nullcontext(([], None)))
+    guard.start()
+    unittest.addModuleCleanup(guard.stop)
+
 
 
 def inventory(n, running=0):

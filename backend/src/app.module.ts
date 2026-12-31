@@ -1,3 +1,4 @@
+import { ReportModule } from './modules/reports/controller.js';
 import { BillingModule } from './modules/billing/controller.js';
 import { ClinicalModule } from './modules/clinical/controller.js';
 import { ScheduleModule } from './modules/scheduling/controller.js';
@@ -36,6 +37,7 @@ export class AppModule {
         AppointmentModule.configure(identity),
         ClinicalModule.configure(identity),
         BillingModule.configure(identity),
+        ReportModule.configure(identity),
       ],
     };
   }

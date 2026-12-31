@@ -1,5 +1,6 @@
 """Dependency barriers and durable, allowlisted Android evidence."""
 import argparse
+import release_tracker as tracker
 import hashlib
 import json
 import os
@@ -221,8 +222,37 @@ def dispatch_pressure(run, data):
     return reason
 
 
+def measurements(data):
+    devices_used = data.get('devices', [])
+    started = set(data['started'])
+    tests = data['tests']
+    current = [tests[k] for k in tests if k not in data.get('previous', [])]
+    # Read only a count, never retain process command lines.
+    headless = None
+    try:
+        processes=subprocess.check_output(['ps','-axo','args'],text=True,timeout=5).splitlines()
+        avds={data.get('inventory',{}).get('running',{}).get(s,{}).get('name') or data['started'].get(s) for s in devices_used}
+        matches=[line for line in processes if 'qemu-system' in line and
+                 any(name and ('-avd '+name+' ') in line+' ' for name in avds)]
+        if len(matches)==len(devices_used):
+            headless=sum('-no-window' in line.split() for line in matches)
+    except (OSError,subprocess.SubprocessError):
+        pass
+    return dict(provisioned=len(data['created']),headless=headless,effective=data['actual'], devices=devices_used,
+                existing=len(set(devices_used)-started), launched=len(started),
+                headless_started=data.get('headless_started',0),
+                serial_only=[k for k in data['selected'] if k not in SAFE],
+                fallback=data['fallback'], reused_results=data.get('previous',[]),
+                build_s=data['build_s'], provision_s=data['provision_s'],
+                readiness_s=data['startup_s'], cleanup_s=data.get('device_cleanup_s'),
+                counts={'groups':len(current), 'pass':sum(r['status']=='passed' for r in current),
+                        'fail':sum(r['status']=='failed' for r in current),
+                        'skipped':len(data['skipped']), 'pending':len(data['selected'])-len(tests)})
+
+
 def execute(api, evidence, args):
     d = evidence.data
+    d['previous'] = list(d['tests'])
     cfg = d['config']
     pending = [k for k in d['selected'] if k not in d['tests']]
     count = concurrency(cfg,pending,d['fallback'])
@@ -275,10 +305,13 @@ def execute(api, evidence, args):
                             start = time.monotonic()
                             try:
                                 api.check(digest_apk(apk)==sha,'Changed APK')
-                                api.check('Success' in targets[i]('install','-r',apk),'APK install failed')
+                                with tracker.timed('install',group=key,device=serials[i],lane=i):
+                                    api.check('Success' in targets[i]('install','-r',apk),'APK install failed')
                                 row['install_s'] = time.monotonic()-start
                                 row['stage'] = 'runtime'
-                                api.scenario(targets[i],key,MANIFEST[key][2],args.timeout)
+                                with tracker.timed('shard', group=key, device=serials[i], lane=i,
+                                                   build_reused=False):
+                                    api.scenario(targets[i],key,MANIFEST[key][2],args.timeout)
                                 row['status'] = 'passed'
                             except BaseException as error:
                                 row['status'] = 'interrupted' if isinstance(error,KeyboardInterrupt) else 'failed'

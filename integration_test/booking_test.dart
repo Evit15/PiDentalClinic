@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+import 'package:pi_dental_clinic/features/billing/billing.dart' show vnd;
 import 'package:uuid/uuid.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -876,6 +878,11 @@ void main() {
     }
 
     await signIn('admin');
+    await press('Báo cáo nội bộ');
+    await wait(find.text('Lịch hẹn trong kỳ'));
+    await press('Tài chính');
+    await wait(find.text('Số dư hiện tại'));
+    await back();
     await reopen();
     await tap(find.text('Giảm theo dòng').first);
     await enter('Số tiền (VND)', '1.2');
@@ -1014,11 +1021,90 @@ void main() {
         await repo.request('GET', "$invoices/${issued['id']}/audit") as List;
     expect(audit.first['kind'], 'CANCEL');
     await leaveBilling();
+    final reports = 'clinics/$clinic/reports?view=';
+    await press('Báo cáo nội bộ');
+    await wait(find.text('Đến trực tiếp'));
+    expect(find.text('Bệnh nhân quay lại'), findsOneWidget);
+    await press('Tổng quan phòng khám');
+    await wait(find.text('Tài chính trong kỳ'));
+    await press('7 ngày qua');
+    await wait(find.text('Tổng quan vận hành'));
+    await tap(find.byTooltip('Làm mới'));
+    await wait(find.text('Số dư hiện tại'));
+    await press('Tài chính');
+    await wait(find.text('Dòng tiền'));
+    final f = await get('${reports}finance');
+    expect(f['available'], '600');
+    expect(f['netReceipts'], '600');
+    expect(f['DEPOSIT_REFUND'], '200');
+    expect(f['ALLOCATION'], '100');
+    expect(f['ALLOCATION_REVERSAL'], '100');
+    expect(int.parse(f['correctionEffect']), lessThan(0));
+    expect(int.parse(f['PAYMENT_REFUND']), greaterThan(0));
+    for (final field in [
+      'issued',
+      'cancelled',
+      'netInvoiced',
+      'gross',
+      'refunds',
+      'correctionEffect',
+      'netReceipts',
+    ]) {
+      expect(find.text(vnd(f[field])), findsWidgets);
+    }
+    expect(find.text('Chưa xuất hóa đơn'), findsOneWidget);
+    await press('Tháng trước');
+    await wait(find.text('Không có phát sinh trong kỳ.'));
+    await press('Công nợ');
+    await wait(find.textContaining('Tính lúc'));
+    expect(find.text('600 ₫'), findsWidgets);
+    await press('Bác sĩ');
+    await wait(find.text('Lượt khám xong').first);
+    final doctorRows = (await get('${reports}doctors'))['items'] as List;
+    expect(doctorRows.any((r) => r['procedures'] > 0), true);
+    await tap(find.text('Xem riêng').first);
+    await wait(find.text('Bỏ bộ lọc'));
+    await press('Dịch vụ');
+    await wait(find.text('Số lượng đã lập hóa đơn').first);
+    final serviceRows = (await get('${reports}services'))['items'] as List;
+    expect(serviceRows.any((r) => r['procedures'] > 0), true);
+    expect(find.textContaining(serviceRows.first['name']), findsWidgets);
+    expect(
+      serviceRows
+          .fold<BigInt>(BigInt.zero, (a, r) => a + BigInt.parse(r['gross']))
+          .toString(),
+      f['gross'],
+    );
+    await back();
     await signIn('doctor');
+    await press('Báo cáo nội bộ');
+    await wait(find.text('Thủ thuật hoàn tất'));
+    expect(find.text('Bệnh nhân quay lại'), findsNothing);
+    expect(find.text('Tài chính'), findsNothing);
+    final mine = await get('${reports}personal');
+    expect(mine['procedures'], greaterThan(0));
+    for (final view in ['doctors', 'management', 'finance']) {
+      await expectLater(get('$reports$view'), throwsA(AuthFailure.forbidden));
+    }
+    await back();
     expect(find.textContaining(issued['number']), findsNothing);
     expect(await get(path), updated);
     debugPrint('PI_BILLING_OK');
     await signIn('receptionist');
+    await press('Báo cáo nội bộ');
+    await wait(find.text('Lịch hẹn trong kỳ'));
+    expect(find.text('Bệnh nhân mới'), findsOneWidget);
+    expect(find.text('Tài chính'), findsNothing);
+    for (final view in [
+      'finance',
+      'outstanding',
+      'services',
+      'doctors',
+      'management',
+    ]) {
+      await expectLater(get('$reports$view'), throwsA(AuthFailure.forbidden));
+    }
+    await back();
     await expectLater(get(path), throwsA(AuthFailure.forbidden));
     await expectLater(get('$path/plans'), throwsA(AuthFailure.forbidden));
     await expectLater(get(history), throwsA(AuthFailure.forbidden));
@@ -1054,8 +1140,22 @@ void main() {
     await signIn('booking-owner');
     await expectLater(get(finance), throwsA(AuthFailure.forbidden));
     expect(find.text('Hóa đơn nội bộ'), findsNothing);
+    Future<void> denyReports() async {
+      expect(find.text('Báo cáo nội bộ'), findsNothing);
+      GoRouter.of(t.element(find.text('Đăng xuất'))).go('/reports');
+      await wait(find.text('Bạn không có quyền truy cập.'));
+      await press('Về trang chủ');
+      await expectLater(
+        get('${reports}operations'),
+        throwsA(AuthFailure.forbidden),
+      );
+    }
+
+    await denyReports();
     debugPrint('PI_PAYMENTS_OK');
     await signIn('booking-no-grant');
+    await denyReports();
+    debugPrint('PI_REPORTS_OK');
     await expectLater(get(daily), throwsA(AuthFailure.forbidden));
     await press('Đặt lịch khám');
     await wait(find.text('Liên kết hồ sơ bệnh nhân'));

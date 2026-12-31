@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.17.0 — Internal reports and release execution tracking
+
+- Added role-specific Vietnamese operational, patient, personal, financial, doctor and service views with bounded ICT dates, clinic auditing and current balances.
+- Added permanent local timing, retry history, usage checkpoints and generated execution reports to release verification.
+
 ### v0.16.0 — Payments and outstanding balances (2026-12-31)
 
 - Added internal VND payments, deposits, allocations, Admin refunds and corrections, protected cancellation and separate debt and credit summaries.

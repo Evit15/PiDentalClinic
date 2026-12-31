@@ -1,3 +1,4 @@
+import '../../reports/reports.dart';
 import '../../billing/billing.dart';
 import '../../appointments/domain/booking.dart';
 import '../../doctor_schedule/domain/schedule.dart';
@@ -61,6 +62,12 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     Text(user.email),
                     const RoleHome(),
+                    if (ref.watch(accessProvider).value?.views.isNotEmpty ==
+                        true)
+                      TextButton(
+                        onPressed: () => context.go('/reports'),
+                        child: const Text('Báo cáo nội bộ'),
+                      ),
                     if (ref.watch(accessProvider).value?.billing == true)
                       TextButton(
                         onPressed: () => context.go('/billing'),

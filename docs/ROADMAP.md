@@ -51,7 +51,7 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 
 - Run [scripts/test-all.sh](TESTING.md) unattended before every release. Keep provider smoke testing separate.
 
-- Match the [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md). Resolve applicable OPEN decisions with the clinic before implementing dependent behavior. Keep unapproved permissions denied. The business timezone portion of D-09 is settled.
+- Match the [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md). Resolve applicable OPEN decisions with the clinic before implementing dependent behavior. Keep unapproved permissions denied. Reporting D-06 and D-09 are resolved in the [metric dictionary](REPORT_METRICS.md).
 - Follow the [architecture](ARCHITECTURE.md). Use Flutter feature folders, Riverpod, GoRouter and a NestJS REST API with OpenAPI. Keep domain logic platform-independent, identifiers English and Android UI Vietnamese. Store structured data only, monetary values in whole VND and instants in UTC. Use Asia/Ho_Chi_Minh for business dates.
 - Apply [database](DATABASE.md), [permission](PERMISSIONS.md) and [security](SECURITY.md) rules from the first affected task. Version every database change as a Prisma SQL migration. Check clean migration and upgrade where applicable. Test backend RBAC, resource checks and REST denial across two synthetic clinics, transactional rollback and sensitive access auditing as relevant. v0.20 verifies protections already built.
 - From v0.16 use the [v0.15.1 adaptive runner](releases/v0.15.1.md) through scripts/test-all.sh for mandatory Android verification.
