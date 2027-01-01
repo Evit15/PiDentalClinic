@@ -147,6 +147,7 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
     '/api/v1/clinics/{clinicId}/services/{id}/audit-logs',
     '/api/v1/clinics/{clinicId}/services/{id}/price-history',
     '/api/v1/clinics/{clinicId}/services/{id}/restore',
+    '/api/v1/environment',
     '/api/v1/health',
     '/api/v1/health/ready',
     '/api/v1/me/appointments',
@@ -307,6 +308,16 @@ test('production health matches OpenAPI with unreachable DB and no public docs',
       assert.equal(result.status, 401);
     }
   }
+  const probe = await fetch(url + '/api/v1/environment');
+  assert.deepEqual(await probe.json(), { environment: 'production' });
+  assert.equal(
+    (
+      await fetch(url + '/api/v1/auth/me', {
+        headers: { 'X-PiDental-Environment': 'development' },
+      })
+    ).status,
+    409,
+  );
   const response = await fetch(url + '/api/v1/health');
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ok' });
@@ -385,7 +396,7 @@ test('global validation rejects invalid and extra fields and hides exception det
     controllers: [Probe],
   }).compile();
   const app = module.createNestApplication({ logger: false });
-  configureHttp(app);
+  configureHttp(app, 'test');
   t.after(() => app.close());
   await app.listen(0, '127.0.0.1');
   const url = (await app.getUrl()) + '/api/v1/probe';

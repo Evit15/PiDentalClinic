@@ -1,5 +1,7 @@
 # PostgreSQL design
 
+Check the [authoritative major version and drift gate](INFRASTRUCTURE.md#postgresql-major-standard) before database work. Historical benchmark versions describe only the named run.
+
 Logical model for [the requirements](REQUIREMENTS.md). Build only the tables needed for each approved release. The versioned sections and Prisma schema define implemented storage through treatment planning. Billing and other later workflows remain designs. Plan children inherit clinic and author through the immutable plan and guarded relationships.
 
 ## Keys and tenant boundaries
@@ -184,7 +186,7 @@ NestJS derives the actor and authorized clinic. Scope every Prisma read and muta
 
 ## Migration policy
 
-Use the standard PostgreSQL connector in Prisma for Neon development and Cloud SQL production. Do not depend on provider APIs, extensions, serverless drivers or database-managed login identities. Apply the same reviewed SQL in both environments. Keep role, grant and audit lookups in the application database. Composite tenant foreign keys defend against accidental cross-clinic relationships but cannot authorize reads.
+Use the standard PostgreSQL connector in Prisma for separate Development and Production Neon projects. Do not depend on provider APIs, extensions, serverless drivers or database-managed login identities. Apply the same reviewed SQL in both environments. Keep role, grant and audit lookups in the application database. Composite tenant foreign keys defend against accidental cross-clinic relationships but cannot authorize reads.
 
 Track schema and ordered SQL in backend/prisma. Generate and inspect migrations in isolated development, including hand-reviewed SQL for partial uniqueness, checks or locking needs that Prisma cannot express directly. Use parameterized queries for row locks inside the same transaction client. Never interpolate client input into SQL. Test migration from empty and from the prior release. Use a direct migration connection and restricted runtime credentials. Run [Prisma migration deployment](https://www.prisma.io/docs/orm/prisma-migrate/workflows/development-and-production) once per approved environment outside application startup. Do not edit applied migrations or use schema push for production.
 

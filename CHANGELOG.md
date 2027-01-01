@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### v0.21.0 — Development and Production isolation
+
+- Separated Firebase projects, Android flavors, Web settings, report links, API sessions, runtime secrets and PostgreSQL targets. Added keyless ADC validation and restricted persistent database tooling.
+- Standardized on PostgreSQL 18. Froze former Production for separate retirement review. Verified replacement targets and all three independent restricted logins on an empty database.
+- Replaced unsupported Neon client-generated password verifiers with parameterized server-side SCRAM binding. Added logging safeguards, provider catalog checks, one-use authorization, transaction reconciliation and 51 passing isolated checks. Preserved failed attempts in the execution record.
+- Verified the registered Upload certificate and isolated Gradle APK/AAB signatures. Documented custody, recovery and future readiness gates. Offline backup and restoration remain unverified. No deployment or distributable build.
+
 ### v0.20.5 — Web and Android parity
 
 - Added a shared synthetic visit from Web registration and booking through Android check-in observation and consultation start, Web clinical documentation and collection, and Android balance reconciliation.

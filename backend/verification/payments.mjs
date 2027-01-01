@@ -23,7 +23,7 @@ const cid = docker(
   'POSTGRES_PASSWORD',
   '-p',
   '127.0.0.1::5432',
-  'postgres:17-alpine',
+  'postgres:18-alpine',
 );
 let db, client;
 try {
@@ -41,6 +41,7 @@ try {
     }
   }
   const sql = async (s) => (await client.query(s)).rows;
+  assert.equal((await sql("SELECT current_setting('server_version_num')::int / 10000 AS major"))[0].major, 18);
   const folder = 'prisma/migrations/';
   const files = readdirSync(folder)
     .filter((x) => /^\d/.test(x))

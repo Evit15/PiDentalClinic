@@ -4,9 +4,23 @@ export async function post<T>(
   payload: Data,
   signal?: AbortSignal,
 ): Promise<T> {
+  const environment = import.meta.env?.MODE ?? "test";
+  const probe = await fetch("/api/v1/environment", {
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    signal,
+  });
+  if (!probe.ok || (await probe.json()).environment !== environment)
+    throw Error("Môi trường API không khớp");
   const response = await fetch("/api/v1/staff" + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-PiDental": "admin" },
+    redirect: "error",
+    headers: {
+      "X-PiDental-Environment": environment,
+      "Content-Type": "application/json",
+      "X-PiDental": "admin",
+    },
     body: JSON.stringify(payload),
     credentials: "same-origin",
     cache: "no-store",

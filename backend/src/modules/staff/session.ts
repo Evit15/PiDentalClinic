@@ -15,10 +15,16 @@ import { staff, type Tx } from './invite.js';
 export const deny = () => {
   throw new ForbiddenException();
 };
+// Preserve existing DEV session hashes. Domain-separate production sessions.
+function sessionDigest(raw: string) {
+  return digest(
+    process.env.APP_ENV === 'production' ? 'production:' + raw : raw,
+  );
+}
 export function browser(req: Request) {
   const origin = process.env.STAFF_ORIGIN;
   const dev =
-    (process.env.NODE_ENV === 'development' &&
+    ((process.env.APP_ENV ?? process.env.NODE_ENV) === 'development' &&
       origin === 'http://localhost:5173') ||
     (process.env.NODE_ENV === 'test' && origin === 'http://127.0.0.1:5173');
   if (
@@ -29,14 +35,18 @@ export function browser(req: Request) {
     !req.is('application/json')
   )
     deny();
-  const name = dev ? 'pi_local' : '__Host-pi_staff';
+  const name = dev
+    ? 'pi_local'
+    : process.env.APP_ENV === 'production'
+      ? '__Host-pi_prod'
+      : '__Host-pi_staff';
   const raw =
     req.headers.cookie
       ?.split(/;\s*/)
       .find((c) => c.startsWith(name + '='))
       ?.slice(name.length + 1) ?? '';
   return {
-    id: digest(raw),
+    id: sessionDigest(raw),
     set: (res: Response, value: string) =>
       res.cookie(name, value, {
         httpOnly: true,
@@ -84,7 +94,7 @@ export async function rotate(
   const cookie = opaque();
   await tx.webSession.create({
     data: {
-      digest: digest(cookie),
+      digest: sessionDigest(cookie),
       credentialId: c.id,
       started: old?.started,
       verified: verified ? new Date() : old?.verified,

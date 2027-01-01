@@ -13,6 +13,8 @@ function metric(name) {
   console.log('METRIC', name, Math.round(now - started));
   started = now;
 }
+assert([undefined,'test'].includes(process.env.APP_ENV));
+process.env.APP_ENV='test';
 const password = uuid();
 const docker = (...args) =>
   execFileSync('docker', args, {
@@ -30,7 +32,7 @@ const cid = docker(
   'POSTGRES_PASSWORD',
   '-p',
   '127.0.0.1::5432',
-  'postgres:17-alpine',
+  'postgres:18-alpine',
 );
 let db, client;
 try {
@@ -48,6 +50,7 @@ try {
     }
   }
   const sql = async (s) => (await client.query(s)).rows;
+  assert.equal((await sql("SELECT current_setting('server_version_num')::int / 10000 AS major"))[0].major, 18);
   const folder = 'prisma/migrations/';
   const files = readdirSync(folder)
     .filter((x) => /^\d/.test(x))
@@ -97,7 +100,7 @@ try {
       'prisma/schema.prisma',
       '--exit-code',
     ],
-    { env: { ...process.env, MIGRATION_DATABASE_URL: url }, stdio: 'pipe' },
+    { env: { ...process.env, APP_ENV:'test', NODE_ENV:'test', MIGRATION_DATABASE_URL: url }, stdio: 'pipe' },
   );
   assert.deepEqual(await history(), original);
   const [integrity] = await sql(
@@ -158,7 +161,7 @@ try {
     })
     .compile();
   const app = mod.createNestApplication({ logger: false });
-  configureHttp(app);
+  configureHttp(app,'test');
   await app.listen(0, '127.0.0.1');
   try {
     const base = (await app.getUrl()) + '/api/v1/';

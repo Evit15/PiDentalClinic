@@ -1,5 +1,7 @@
 part of 'reports.dart';
 
+const reportScheme = appFlavor == 'prod' ? 'pidental' : 'pidental-dev';
+const reportVersion = appFlavor == 'prod' ? '2' : '1';
 const disclosure =
     'Nội dung chia sẻ có thể được người nhận lưu hoặc chuyển tiếp ra ngoài PiDental.';
 const reportChannel = MethodChannel('pidental/reports');
@@ -28,11 +30,11 @@ class ReportDestination {
     String? filter,
     int page,
   ) => Uri(
-    scheme: 'pidental',
+    scheme: reportScheme,
     host: 'reports',
     path: '/open',
     queryParameters: {
-      'version': '1',
+      'version': reportVersion,
       'clinic': clinic,
       'type': view,
       'from': from,
@@ -45,7 +47,7 @@ class ReportDestination {
 
   static ReportDestination? parse(String raw) {
     if (raw.length > 512 ||
-        !raw.startsWith('pidental://reports/open?') ||
+        !raw.startsWith('$reportScheme://reports/open?') ||
         !RegExp(r'^[a-z0-9:/?=&-]+$').hasMatch(raw)) {
       return null;
     }
@@ -74,7 +76,7 @@ class ReportDestination {
     }
     final view = q['type'], clinic = q['clinic'], filter = q['filter'];
     final uuid = RegExp(r'^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$');
-    if (q['version'] != '1' ||
+    if (q['version'] != reportVersion ||
         clinic == null ||
         !uuid.hasMatch(clinic) ||
         view == null ||

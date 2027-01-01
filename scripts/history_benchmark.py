@@ -1,4 +1,4 @@
-"""Run in a disposable PostgreSQL 17 container without network access."""
+"""Run in a disposable PostgreSQL 18 container without network access."""
 from pathlib import Path
 import subprocess as sp
 
@@ -42,10 +42,14 @@ INSERT INTO plan_teeth SELECT id,36,ARRAY['MESIAL'] FROM plan_items;
 ANALYZE;
 """
 args = "md5('c')::uuid,md5('d')::uuid,md5('a')::uuid,md5('p')::uuid," + 'NULL,'*12 + '16'
-cid = sp.check_output(['docker','run','--rm','-d','--network','none','-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:17-alpine'],text=True).strip()
+cid = sp.check_output(['docker','run','--rm','-d','--network','none','-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:18-alpine'],text=True).strip()
 try:
     cmd=['docker','exec','-i',cid]
     sp.run(cmd+['sh','-c','until pg_isready -h localhost -U postgres; do sleep 1; done'],timeout=35,check=True)
+    major = sp.check_output(cmd+['psql','-XAt','-U','postgres','-c',
+        "SELECT current_setting('server_version_num')::int / 10000"],text=True,timeout=10).strip()
+    if major != '18':
+        raise RuntimeError('Expected PostgreSQL 18')
     sp.run(cmd+['psql','-Xq','-v','ON_ERROR_STOP=1','-U','postgres'],input=schema+fixture+'PREPARE timeline AS '+query+'; EXPLAIN ANALYZE EXECUTE timeline('+args+');',text=True,timeout=60,check=True)
 finally:
     sp.run(['docker','stop','-t','2',cid],check=True)

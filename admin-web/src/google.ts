@@ -7,22 +7,24 @@ import {
   signInWithPopup,
   signOut,
 } from "firebase/auth";
-const env = import.meta.env;
+
 function create() {
-  const projectId = env.VITE_FIREBASE_PROJECTID,
-    appId = env.VITE_FIREBASE_APPID,
-    apiKey = env.VITE_FIREBASE_APIKEY,
-    authDomain = env.VITE_FIREBASE_AUTHDOMAIN;
+  const projectId = import.meta.env.VITE_FIREBASE_PROJECTID,
+    appId = import.meta.env.VITE_FIREBASE_APPID,
+    apiKey = import.meta.env.VITE_FIREBASE_APIKEY,
+    authDomain = import.meta.env.VITE_FIREBASE_AUTHDOMAIN;
   if (
     !appId ||
     !projectId ||
     !apiKey ||
     authDomain !== projectId + ".firebaseapp.com" ||
-    (env.DEV ? projectId !== "examplegcm123" : projectId === "examplegcm123")
+    import.meta.env.MODE === "test"
   )
     throw Error("config");
   const app =
     getApps()[0] ?? initializeApp({ projectId, appId, apiKey, authDomain });
+  if (app.options.projectId !== projectId || app.options.appId !== appId)
+    throw Error("config");
   return initializeAuth(app, {
     persistence: inMemoryPersistence,
     popupRedirectResolver: browserPopupRedirectResolver,

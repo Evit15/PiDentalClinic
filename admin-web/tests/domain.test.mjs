@@ -31,11 +31,14 @@ test("only active business grants contribute to workspace navigation", () => {
 test("staff and business POST requests share the session transport", async (t) => {
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url === "/api/v1/environment")
+      return Response.json({ environment: "test" });
     calls.push(url);
     assert.equal(init.cache, "no-store");
     assert.equal(init.method, "POST");
     assert.equal(init.credentials, "same-origin");
     assert.deepEqual(init.headers, {
+      "X-PiDental-Environment": "test",
       "X-PiDental": "admin",
       "Content-Type": "application/json",
     });
@@ -49,10 +52,10 @@ test("staff and business POST requests share the session transport", async (t) =
   ]);
 });
 test("propagate session failure without rendering server payloads", async (t) => {
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async () => new Response("private", { status: 401 }),
+  t.mock.method(globalThis, "fetch", async (url) =>
+    url === "/api/v1/environment"
+      ? Response.json({ environment: "test" })
+      : new Response("private", { status: 401 }),
   );
   await assert.rejects(request("patients/list"), (e) => e === 401);
 });
@@ -131,4 +134,41 @@ test("report access and exact sharing projection exclude identity and detail", (
     { items: [{ unbilled: 1, procedures: "private" }] },
   ])
     assert.throws(() => summary({ ...r, ...change }, q, "Clinic"));
+});
+
+test("wrong API identity blocks the staff request", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, "/api/v1/environment");
+    assert.equal(init.credentials, "omit");
+    return Response.json({ environment: "production" });
+  });
+  await assert.rejects(api("status"), /API/);
+});
+
+test("pin web registration and reject foreign variables", async () => {
+  const { validate } = await import("../vite.config.mjs");
+  const fixture = { project: "first-scarab-454506-e4", app: "synthetic" };
+  const env = {
+    VITE_FIREBASE_PROJECTID: fixture.project,
+    VITE_FIREBASE_APPID: "synthetic",
+    VITE_FIREBASE_APIKEY: "fixture",
+    VITE_FIREBASE_AUTHDOMAIN: fixture.project + ".firebaseapp.com",
+  };
+  validate("production", env, fixture);
+  assert.throws(() =>
+    validate(
+      "production",
+      {
+        ...env,
+        VITE_FIREBASE_PROJECTID: "examplegcm123",
+        VITE_FIREBASE_AUTHDOMAIN: "examplegcm123.firebaseapp.com",
+      },
+      { ...fixture, project: "examplegcm123" },
+    ),
+  );
+  assert.throws(() => validate("production", env));
+  assert.throws(() => validate("development", env));
+  assert.throws(() =>
+    validate("production", { ...env, VITE_DATABASE_URL: "unsafe" }, fixture),
+  );
 });

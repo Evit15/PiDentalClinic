@@ -61,7 +61,7 @@ test('auth/me refuses missing, invalid, expired and privilege input and sanitize
     .useValue(verifier)
     .compile();
   const app = mod.createNestApplication({ logger: false });
-  configureHttp(app);
+  configureHttp(app, 'test');
   t.after(() => app.close());
   await app.listen(0, '127.0.0.1');
   const url = (await app.getUrl()) + '/api/v1/auth/me';
@@ -113,5 +113,32 @@ test('production verifier refuses emulator config and unsigned emulator tokens',
     );
   } finally {
     await verifier.onApplicationShutdown();
+  }
+});
+
+test('a verified Google identity cannot cross Firebase projects', () => {
+  for (const [aud, other] of [
+    ['examplegcm123', 'first-scarab-454506-e4'],
+    ['first-scarab-454506-e4', 'examplegcm123'],
+  ]) {
+    const token = {
+      ...claims,
+      aud,
+      iss: 'https://securetoken.google.com/' + aud,
+    };
+    assert.equal(googleIdentity(token, aud).projectId, aud);
+    assert.throws(
+      () => googleIdentity({ ...token, aud: other }, aud),
+      UnauthorizedException,
+    );
+    assert.throws(
+      () =>
+        googleIdentity(
+          { ...token, iss: 'https://securetoken.google.com/' + other },
+          aud,
+        ),
+      UnauthorizedException,
+    );
+    assert.throws(() => googleIdentity(token, other), UnauthorizedException);
   }
 });

@@ -21,10 +21,10 @@ export async function createApp(
   },
 ) {
   const app = await NestFactory.create(
-    AppModule.configure(settings.databaseUrl, settings.auth),
+    AppModule.configure(settings.databaseUrl, settings.auth, settings.mode),
     { logger: false, abortOnError: false },
   );
-  configureHttp(app);
+  configureHttp(app, settings.mode);
   if (settings.mode === 'development') {
     SwaggerModule.setup('api/docs', app, contract(app));
   }

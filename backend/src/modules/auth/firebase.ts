@@ -17,6 +17,7 @@ import {
 export type AuthConfig = {
   projectId?: string;
   credentialsFile?: string;
+  credential?: import('firebase-admin/app').Credential;
   production: boolean;
   emulated?: boolean;
 };
@@ -80,7 +81,7 @@ export class FirebaseVerifier implements OnApplicationShutdown {
       throw new Error('Authentication emulator is not supported');
     let projectId = settings.projectId;
     let credential;
-    if (!settings.production && settings.credentialsFile) {
+    if (settings.credentialsFile) {
       const key = JSON.parse(readFileSync(settings.credentialsFile, 'utf8'));
       if (
         key.type !== 'service_account' ||
@@ -92,7 +93,7 @@ export class FirebaseVerifier implements OnApplicationShutdown {
       credential = cert(key);
     } else {
       if (!projectId) throw new Error('Missing Firebase project');
-      credential = applicationDefault();
+      credential = settings.credential ?? applicationDefault();
     }
     this.project = projectId;
     this.app = initializeApp({ projectId, credential });

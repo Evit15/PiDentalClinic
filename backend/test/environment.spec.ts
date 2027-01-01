@@ -49,6 +49,7 @@ test('only isolated test settings allow Auth Emulator', () => {
   const previous = process.env;
   try {
     process.env = {
+      APP_ENV: 'test',
       NODE_ENV: 'test',
       DATABASE_URL: 'postgres://127.0.0.1:5432/auth_test',
       FIREBASE_PROJECT_ID: 'demo-pidental-test',

@@ -56,3 +56,8 @@ scripts/node_modules/
 /admin-web/dist/
 /admin-web/test-results/
 /admin-web/playwright-report/
+/android/app/src/**/google-services.json
+*.keystore
+*.jks
+*.p12
+/config/production.local.json

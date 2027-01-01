@@ -15,7 +15,7 @@ import 'reports_test.dart' show ReportsFake;
 
 const id = 'e3fc45a7-7a37-4561-b38c-a3a05c43bc42';
 const link =
-    'pidental://reports/open?version=1&clinic=$id&type=finance&from=2024-02-29&to=2024-03-01';
+    'pidental-dev://reports/open?version=1&clinic=$id&type=finance&from=2024-02-29&to=2024-03-01';
 const fields = <String, dynamic>{
   'timeZone': 'Asia/Ho_Chi_Minh',
   'grouping': 'week',
@@ -90,7 +90,8 @@ void main() {
     expect(ReportDestination.parse(grouped)!.link, grouped);
     for (final bad in [
       '',
-      link.replaceFirst('pidental', 'https'),
+      link.replaceFirst('pidental-dev', 'https'),
+      link.replaceFirst('pidental-dev', 'pidental'),
       link.replaceFirst('reports', 'evil'),
       link.replaceFirst('open', 'open/'),
       link.replaceFirst(id, 'bad'),

@@ -5,6 +5,8 @@ import { CatalogService } from '../src/modules/services/service.js';
 
 test('failed history and audit writes each roll back the entire price change', async (t) => {
   const url = new URL(process.env.TEST_DATABASE_URL!);
+  assert.equal(process.env.APP_ENV, 'test');
+  assert.ok(url.port && !url.search && !url.hash);
   assert.equal(url.hostname, '127.0.0.1');
   assert.equal(url.pathname, '/auth_test');
   assert.equal(url.search, '');

@@ -81,7 +81,10 @@ void main() {
         await wait(find.byType(Image));
       }
       await wait(find.text(disclosure));
-      expect(find.textContaining('pidental://reports/open?'), findsOneWidget);
+      expect(
+        find.textContaining('pidental-dev://reports/open?'),
+        findsOneWidget,
+      );
       if (format == 'Hình ảnh') {
         expect(find.byType(Image), findsOneWidget);
       } else {

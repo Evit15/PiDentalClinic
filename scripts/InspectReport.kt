@@ -9,7 +9,7 @@ class ReportSink : Activity()
 
 fun inspectReport(activity: Activity, intent: Intent, text: String, png: ByteArray?) {
     check(intent.action == Intent.ACTION_SEND && intent.getStringExtra(Intent.EXTRA_TEXT) == text)
-    check(text.contains("pidental://reports/open?") && !text.contains("@example.test"))
+    check(text.contains("pidental-dev://reports/open?") && !text.contains("@example.test"))
     val folder = File(activity.cacheDir, "report-shares")
     val old = File(folder, "report-00000000-0000-0000-0000-000000000000.png")
     val unrelated = File(folder, "other.png")

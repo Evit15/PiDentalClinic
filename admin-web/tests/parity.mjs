@@ -7,6 +7,7 @@ export async function parity({ base, initial, google, submit, signal, wait }) {
   const root = fileURLToPath(new URL("../", import.meta.url));
   const server = await createServer({
     root,
+    mode: "test",
     configFile: false,
     envFile: false,
     logLevel: "silent",

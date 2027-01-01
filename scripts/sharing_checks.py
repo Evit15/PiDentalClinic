@@ -28,7 +28,7 @@ class ReportDriver:
         self.adb, self.package = adb, package
         self.done = set()
         primary, other = clinics
-        self.link = f'pidental://reports/open?version=1&clinic={primary}&type=finance&from=2026-01-01&to=2026-01-02'
+        self.link = f'pidental-dev://reports/open?version=1&clinic={primary}&type=finance&from=2026-01-01&to=2026-01-02'
         base = self.link
         invalid = [base.replace('finance','unknown'),base.replace('01-01','02-30'),
                    base.replace(primary,'bad'),base.replace('version=1','version=2'),

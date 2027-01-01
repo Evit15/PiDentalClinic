@@ -1,7 +1,7 @@
 import { recoverAdmin } from './modules/staff/recover.js';
 import { isUUID } from 'class-validator';
 import { Database } from './database/database.js';
-import { runtimeSettings } from './common/environment.js';
+import { verifiedSettings } from './common/environment.js';
 import { firstAdmin } from './modules/staff/invite.js';
 import { hashPassword, opaque } from './modules/staff/security.js';
 async function run() {
@@ -17,7 +17,7 @@ async function run() {
     confirm,
     ...extra
   ] = process.argv.slice(2);
-  const settings = runtimeSettings();
+  const settings = await verifiedSettings();
   const recover =
     confirm === '--recover-verified-admin' &&
     name === 'VERIFIED_LOSS' &&

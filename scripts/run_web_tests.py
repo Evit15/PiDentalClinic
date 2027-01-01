@@ -60,7 +60,9 @@ def profile(workspace, device, engine, size, target, attempt):
     name = uuid.uuid4().hex
     env = {k:v for k,v in os.environ.items() if not k.startswith(
         ('STAFF_', 'DATABASE_', 'PG', 'GOOGLE_', 'FIREBASE_', 'LINK_', 'MIGRATION_', 'TEST_DATABASE_'))}
-    env.update(WEB_ENGINE=engine, WEB_SIZE=size, WEB_DEVICE=device, WEB_RUN=name)
+    if os.getenv('APP_ENV') not in (None, 'test'):
+        raise RuntimeError('Disposable Web configuration required')
+    env.update(APP_ENV='test',NODE_ENV='test',WEB_ENGINE=engine, WEB_SIZE=size, WEB_DEVICE=device, WEB_RUN=name)
     group = f'staff-{device}-{engine}'
     with tracker.timed('browser-tests', group=group, reason='retry' if attempt else os.getenv('RELEASE_REASON'),
                        engine=engine, viewport=size, target=target,

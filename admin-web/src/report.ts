@@ -136,7 +136,9 @@ export function destination(r: Report, q: Query) {
   )
     throw Error();
   return (
-    "pidental://reports/open?version=1&clinic=" +
+    (import.meta.env?.MODE === "production"
+      ? "pidental://reports/open?version=2&clinic="
+      : "pidental-dev://reports/open?version=1&clinic=") +
     r.clinicId +
     "&type=" +
     r.view +

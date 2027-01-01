@@ -4,6 +4,8 @@ import { Database } from '../src/database/database.js';
 import { Scheduling } from '../src/modules/scheduling/service.js';
 test('failed event rolls back weekly schedule and version', async (t) => {
   const url = new URL(process.env.TEST_DATABASE_URL!);
+  assert.equal(process.env.APP_ENV, 'test');
+  assert.ok(url.port && !url.search && !url.hash);
   assert.equal(url.hostname, '127.0.0.1');
   assert.equal(url.pathname, '/auth_test');
   assert.equal(url.search, '');

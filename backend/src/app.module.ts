@@ -13,7 +13,10 @@ import { AppointmentModule } from './modules/appointments/controller.js';
 import { PatientModule } from './modules/patients/patient.module.js';
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { Database } from './database/database.js';
-import { HealthController } from './modules/health/health.controller.js';
+import {
+  HealthController,
+  EnvironmentController,
+} from './modules/health/health.controller.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import type { AuthConfig } from './modules/auth/firebase.js';
 
@@ -29,12 +32,17 @@ class DatabaseModule {
   }
 }
 
-@Module({ controllers: [HealthController] })
+@Module({ controllers: [HealthController, EnvironmentController] })
 export class AppModule {
-  static configure(databaseUrl?: string, auth?: AuthConfig): DynamicModule {
+  static configure(
+    databaseUrl?: string,
+    auth?: AuthConfig,
+    mode = 'test',
+  ): DynamicModule {
     const identity = AuthModule.configure(auth);
     return {
       module: AppModule,
+      providers: [{ provide: 'APP_ENV', useValue: mode }],
       imports: [
         DatabaseModule.configure(databaseUrl),
         PatientModule.configure(identity),

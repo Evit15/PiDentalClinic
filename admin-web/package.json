@@ -3,13 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --mode development",
     "lint": "../backend/node_modules/.bin/eslint --config ../backend/eslint.config.mjs src tests",
     "typecheck": "tsc --noEmit",
     "unit": "node --test tests/*.test.mjs",
-    "bundle": "vite build",
-    "build": "tsc --noEmit && vite build",
-    "test": "cd ../backend && node verification/staff.mjs --browser"
+    "bundle": "vite build --mode test",
+    "build": "npm run build:dev",
+    "test": "cd ../backend && node verification/staff.mjs --browser",
+    "build:dev": "tsc --noEmit && vite build --mode development",
+    "build:prod": "tsc --noEmit && vite build --mode production"
   },
   "dependencies": {
     "@playwright/test": "^1.66.1",

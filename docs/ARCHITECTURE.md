@@ -71,7 +71,7 @@ Use UUID strings, ISO 8601 UTC timestamps and date-only values for birthdays. Re
 | Environment | Compute and persistence |
 | --- | --- |
 | Development | Local NestJS process or Docker container with Neon PostgreSQL over a standard PostgreSQL connection. Use disposable local PostgreSQL for isolated tests and offline migration rehearsals |
-| Production target | Same stateless container on Google Cloud Run, with Cloud SQL for PostgreSQL and a separate controlled migration step. No provisioning approved |
+| Production target | Same container with separate Neon and Firebase projects under the [environment contract](releases/v0.21.0.md). Future Cloud Run deployment requires approval |
 
 Bind the container to 0.0.0.0 on the injected PORT and close resources on shutdown. Keep durable state outside the instance. Reuse one bounded Prisma pool per process. Limit maximum instances times pool size below the database connection budget with headroom for migrations and administration. See the [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract).
 

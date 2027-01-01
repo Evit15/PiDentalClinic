@@ -9,6 +9,8 @@ import {
 import { PatientAccessService } from '../src/modules/patient-access/service.js';
 test('appointment audit failure rolls back code, replay and reservation', async (t) => {
   const url = new URL(process.env.TEST_DATABASE_URL!);
+  assert.equal(process.env.APP_ENV, 'test');
+  assert.ok(url.port && !url.search && !url.hash);
   assert.equal(url.hostname, '127.0.0.1');
   assert.equal(url.pathname, '/auth_test');
   assert.equal(url.search, '');
@@ -122,6 +124,8 @@ test('appointment audit failure rolls back code, replay and reservation', async 
 
 test('clinical audit failure rolls back addition and direct nested edits fail', async (t) => {
   const url = new URL(process.env.TEST_DATABASE_URL!);
+  assert.equal(process.env.APP_ENV, 'test');
+  assert.ok(url.port && !url.search && !url.hash);
   assert.equal(url.hostname, '127.0.0.1');
   assert.equal(url.pathname, '/auth_test');
   assert.equal(url.search, '');

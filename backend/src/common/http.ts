@@ -45,7 +45,7 @@ class ApiErrorFilter implements ExceptionFilter {
   }
 }
 
-export function configureHttp(app: INestApplication) {
+export function configureHttp(app: INestApplication, mode: string) {
   app.enableVersioning({
     type: VersioningType.URI,
     prefix: 'api/v',
@@ -61,6 +61,13 @@ export function configureHttp(app: INestApplication) {
   );
   app.useGlobalFilters(new ApiErrorFilter());
   app.use((req: Request, res: Response, next: NextFunction) => {
+    if (
+      req.headers['x-pidental-environment'] !== undefined &&
+      req.headers['x-pidental-environment'] !== mode
+    ) {
+      res.sendStatus(409);
+      return;
+    }
     const started = Date.now();
     res.setHeader('Cache-Control', 'private, no-store');
     res.once('finish', () => {

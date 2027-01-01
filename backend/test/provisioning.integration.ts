@@ -9,6 +9,8 @@ import { configureHttp } from '../src/common/http.js';
 
 test('concurrent authenticated requests create exactly one user and one mapping', async (t) => {
   const url = new URL(process.env.TEST_DATABASE_URL!);
+  assert.equal(process.env.APP_ENV, 'test');
+  assert.ok(url.port && !url.search && !url.hash);
   assert.equal(url.hostname, '127.0.0.1');
   assert.equal(url.pathname, '/auth_test');
   const mod = await Test.createTestingModule({
@@ -26,7 +28,7 @@ test('concurrent authenticated requests create exactly one user and one mapping'
     })
     .compile();
   const app = mod.createNestApplication({ logger: false });
-  configureHttp(app);
+  configureHttp(app, 'test');
   t.after(() => app.close());
   await app.listen(0, '127.0.0.1');
   const endpoint = (await app.getUrl()) + '/api/v1/auth/me';

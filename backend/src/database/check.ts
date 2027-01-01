@@ -1,8 +1,8 @@
-import { runtimeSettings } from '../common/environment.js';
+import { verifiedSettings } from '../common/environment.js';
 import { Database } from './database.js';
 
 async function check() {
-  const db = new Database(runtimeSettings().databaseUrl);
+  const db = new Database((await verifiedSettings()).databaseUrl);
   try {
     await db.check();
     console.log('Database check passed');

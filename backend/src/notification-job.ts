@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { getApp } from 'firebase-admin/app';
-import { runtimeSettings } from './common/environment.js';
+import { verifiedSettings } from './common/environment.js';
 import { Database } from './database/database.js';
 import { FirebaseVerifier } from './modules/auth/firebase.js';
 import {
@@ -9,7 +9,7 @@ import {
 } from './modules/notifications/worker.js';
 
 async function run() {
-  const settings = runtimeSettings();
+  const settings = await verifiedSettings();
   const db = new Database(settings.databaseUrl);
   let verifier: FirebaseVerifier | undefined;
   try {

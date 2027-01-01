@@ -21,6 +21,9 @@ void main() {
       final attempts = <bool>[];
       final api = ProfileApi(
         MockClient((request) async {
+          if (request.url.path == '/api/v1/environment') {
+            return Response('{"environment":"development"}', 200);
+          }
           expect(request.url.path, '/api/v1/auth/me');
           expect(request.followRedirects, isFalse);
           expect(request.headers['Authorization'], 'Bearer ${attempts.last}');
@@ -52,7 +55,10 @@ void main() {
     test('safe failure ${item.key}', () async {
       var calls = 0;
       final api = ProfileApi(
-        MockClient((_) async {
+        MockClient((request) async {
+          if (request.url.path == '/api/v1/environment') {
+            return Response('{"environment":"development"}', 200);
+          }
           calls++;
           return Response('private', item.key);
         }),
@@ -62,6 +68,19 @@ void main() {
       expect(calls, item.key == 401 ? 2 : 1);
     });
   }
+  test('reject wrong environment before requesting credentials', () async {
+    final api = ProfileApi(
+      MockClient((request) async {
+        expect(request.headers.containsKey('Authorization'), isFalse);
+        return Response('{"environment":"production"}', 200);
+      }),
+      origin,
+    );
+    await expectLater(
+      api.me((_) async => fail('unexpected token')),
+      throwsA(AuthFailure.server),
+    );
+  });
   final button = find.text('Đăng nhập bằng Google');
   Future<void> launch(WidgetTester tester, FakeAuth repo) async {
     await tester.pumpWidget(

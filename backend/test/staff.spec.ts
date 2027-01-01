@@ -87,3 +87,35 @@ test('Production staff sessions require HTTPS origin and explicit JSON header', 
     process.env = before;
   }
 });
+
+test('sessions do not cross environments even if the cookie is renamed', () => {
+  const before = process.env;
+  try {
+    const raw = opaque();
+    const read = (cookie: string) =>
+      browser({
+        headers: {
+          cookie,
+          origin: process.env.STAFF_ORIGIN,
+          'x-pidental': 'admin',
+        },
+        is: () => true,
+      } as unknown as Request).id;
+    process.env = {
+      APP_ENV: 'development',
+      NODE_ENV: 'development',
+      STAFF_ORIGIN: 'http://localhost:5173',
+    };
+    const dev = read('pi_local=' + raw);
+    process.env = {
+      APP_ENV: 'production',
+      NODE_ENV: 'production',
+      STAFF_ORIGIN: 'https://staff.example.test',
+    };
+    assert.equal(read('pi_local=' + raw), read(''));
+    assert.notEqual(read('__Host-pi_prod=' + raw), dev);
+    assert.notEqual(read('__Host-pi_prod=' + raw), read(''));
+  } finally {
+    process.env = before;
+  }
+});

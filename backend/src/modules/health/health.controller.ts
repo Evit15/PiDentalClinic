@@ -1,5 +1,6 @@
 import {
   Controller,
+  Inject,
   Get,
   Header,
   ServiceUnavailableException,
@@ -68,5 +69,33 @@ export class HealthController {
     } catch {
       throw new ServiceUnavailableException();
     }
+  }
+}
+
+@ApiTags('health')
+@Controller({ path: 'environment', version: '1' })
+export class EnvironmentController {
+  constructor(@Inject('APP_ENV') private readonly environment: string) {}
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    operationId: 'getEnvironmentV1',
+    summary: 'Public product environment identity',
+  })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['environment'],
+      properties: {
+        environment: {
+          type: 'string',
+          enum: ['development', 'production', 'test'],
+        },
+      },
+    },
+  })
+  identity() {
+    return { environment: this.environment };
   }
 }

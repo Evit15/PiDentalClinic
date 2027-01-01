@@ -35,8 +35,10 @@ PACKAGE = 'vn.pidental.pi_dental_clinic.automated'
 DEFINE = '--dart-define=API_BASE_URL=http://10.0.2.2:18080'
 FIXTURES = ('admin', 'doctor', 'receptionist', 'assistant', 'patient', 'unassigned','multi','both','inactive','outside')
 env = {k: v for k, v in os.environ.items() if not k.startswith(
-    ('LINK_', 'GOOGLE_', 'FIREBASE_', 'GCLOUD_', 'DATABASE_', 'MIGRATION_', 'PG', 'TEST_DATABASE_'))}
-env.update(CI='true', NODE_ENV='test', NO_UPDATE_NOTIFIER='1')
+    ('ANDROID_KEY','ANDROID_PACKAGE_NAME','PIDENTAL_', 'STAFF_', 'VITE_', 'LINK_', 'GOOGLE_', 'FIREBASE_', 'GCLOUD_', 'DATABASE_', 'MIGRATION_', 'PG', 'TEST_DATABASE_'))}
+if os.getenv('APP_ENV') not in (None,'test'):
+    raise RuntimeError('Isolated test environment required')
+env.update(APP_ENV='test',CI='true', NODE_ENV='test', NO_UPDATE_NOTIFIER='1')
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 services = []
 
@@ -291,7 +293,7 @@ def database(cidfile):
     env['POSTGRES_PASSWORD'] = secrets.token_hex(24)
     try:
         run('docker', 'run', '--rm', '-d', '--cidfile', work/cidfile, '-e', 'POSTGRES_PASSWORD',
-            '-e', 'POSTGRES_DB=auth_test', '-p', '127.0.0.1::5432', 'postgres:17-alpine')
+            '-e', 'POSTGRES_DB=auth_test', '-p', '127.0.0.1::5432', 'postgres:18-alpine')
     finally:
         password = env.pop('POSTGRES_PASSWORD')
     cid = (work/cidfile).read_text().strip()
@@ -299,6 +301,10 @@ def database(cidfile):
     check(port.isdigit(), 'Missing isolated database port')
     wait('PostgreSQL', lambda: 'healthy' == run('docker', 'exec', cid, 'sh', '-c',
          'pg_isready -h 127.0.0.1 -U postgres >/dev/null && echo healthy || echo waiting'))
+    version = run('docker', 'exec', cid, 'psql', '-XAt', '-U', 'postgres', '-d', 'auth_test',
+                  '-c', 'SHOW server_version_num')
+    check(version.isdigit() and int(version) // 10000 == 18, 'Expected PostgreSQL 18')
+    print('Verified isolated PostgreSQL', version)
     return cid, 'postgresql://postgres:'+password+'@127.0.0.1:'+port+'/auth_test'
 
 
@@ -415,6 +421,10 @@ def android_copy():
             '*.jks', '*.keystore', 'key.properties', 'GeneratedPluginRegistrant.java'))
     for file in ('pubspec.yaml', 'pubspec.lock', 'analysis_options.yaml'):
         shutil.copy(ROOT/file, app)
+    identity = app/'lib/core/environment.dart'
+    product = "appFlavor == 'prod' ? 'production' : 'development'"
+    check(identity.read_text().count(product) == 1, 'Unexpected flavor identity')
+    identity.write_text(identity.read_text().replace(product, "'test'"))
     module = app/'android/app'
     import sharing_checks
     sharing_checks.instrument(module)
@@ -439,7 +449,8 @@ def android_copy():
             'oauth_client': [{'client_type': 3, 'client_id': 'demo.apps.googleusercontent.com'}]}],
         'configuration_version': '1'
     }
-    (module/'google-services.json').write_text(json.dumps(config))
+    (module/'src/dev').mkdir(exist_ok=True)
+    (module/'src/dev/google-services.json').write_text(json.dumps(config))
     return app
 
 
@@ -468,9 +479,9 @@ def build(app, key):
     tools = sorted((Path(env['ANDROID_HOME'])/'build-tools').glob('*/aapt'))
     check(tools, 'Missing Android SDK build tools')
 
-    run('flutter', 'build', 'apk', '--debug', '--no-pub', '-t', 'integration_test/'+target,
+    run('flutter', 'build', 'apk', '--flavor', 'dev', '--debug', '--no-pub', '-t', 'integration_test/'+target,
         DEFINE if key == "booking" else DEFINE.replace("18080","18081"), cwd=app, timeout=480)
-    apk = app/'build/app/outputs/flutter-apk/app-debug.apk'
+    apk = app/'build/app/outputs/flutter-apk/app-dev-debug.apk'
     manifest = run(str(tools[-1]), 'dump', 'badging', apk)
     check(manifest.startswith("package: name='" + PACKAGE + "'"), 'Unsafe APK identity')
     artifact = work/(key+'.apk')

@@ -4,11 +4,35 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../auth_repository.dart';
+import '../../../core/environment.dart';
 
 class ProfileApi {
   ProfileApi(this.client, this.origin);
   final http.Client client;
   final Uri? origin;
+
+  Future<void> verifyEnvironment(Uri url) async {
+    try {
+      final probe = http.Request('GET', url.resolve('/api/v1/environment'))
+        ..followRedirects = false;
+      final result = await client
+          .send(probe)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 8));
+      final identity = jsonDecode(result.body);
+      if (result.statusCode != 200 ||
+          identity is! Map ||
+          identity['environment'] != productEnvironment) {
+        throw AuthFailure.server;
+      }
+    } on TimeoutException {
+      throw AuthFailure.network;
+    } on http.ClientException {
+      throw AuthFailure.network;
+    } on FormatException {
+      throw AuthFailure.server;
+    }
+  }
 
   Future<Profile> me(Future<String?> Function(bool refresh) token) async {
     final body = await request(token, 'GET', 'auth/me');
@@ -26,11 +50,13 @@ class ProfileApi {
   ]) async {
     final url = origin?.resolve('/api/v1/$path');
     if (url == null) throw AuthFailure.server;
+    await verifyEnvironment(url);
     for (final refresh in [false, true]) {
       final value = await token(refresh);
       if (value == null || value.isEmpty) throw AuthFailure.session;
       final request = http.Request(method, url)
         ..followRedirects = false
+        ..headers['X-PiDental-Environment'] = productEnvironment
         ..headers['Authorization'] = 'Bearer $value';
       if (data != null) {
         request.headers['Content-Type'] = 'application/json';

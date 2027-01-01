@@ -15,6 +15,7 @@ export async function checkBrowser({
   const root = fileURLToPath(new URL("../", import.meta.url));
   const server = await createServer({
     root,
+    mode: "test",
     configFile: false,
     envFile: false,
     logLevel: "silent",
@@ -534,7 +535,7 @@ export async function checkBrowser({
       await expect(a.page.locator(".report h2")).toBeVisible();
       await a.button("Xem trước văn bản");
       const text = a.page.locator(".report pre");
-      await expect(text).toContainText("pidental://reports/open?version=1");
+      await expect(text).toContainText("pidental-dev://reports/open?version=1");
       await expect(text).toContainText("type=" + view + "&from=");
       await expect(text).not.toContainText("Hồ sơ kiểm thử");
       await expect(text).not.toContainText("Dịch vụ thử");

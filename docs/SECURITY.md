@@ -2,6 +2,8 @@
 
 ## Identity boundary
 
+Apply the [product environment checks](releases/v0.21.0.md) before Firebase or local session authorization. Never promote staff credentials, tokens, factors, data or device registrations across environments.
+
 Flutter accesses clinic data only through the NestJS REST API. Never ship database URLs, Firebase Admin credentials, private keys or backend secrets. The Flutter application may contain only public configuration such as an API origin and later Firebase client settings. Keep development credentials separate and ignored. Use an attached least-privilege identity and Google Secret Manager when approved for Cloud Run.
 
 - Deny protected endpoints by default. In v0.2.0 accept a Firebase ID token over HTTPS. Use [Firebase Admin SDK verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens) for the expected project, including signature, expiry, issuer and audience. Reject invalid tokens, wrong-project tokens and arbitrary user IDs. Never use an unverified decoded token or Google access token as an application identity.

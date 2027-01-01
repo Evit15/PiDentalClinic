@@ -39,7 +39,23 @@ Use the [staff browser matrix](#staff-browser-matrix) with the existing isolated
 
 Desktop Chrome/Chromium full applicable regression for all roles and denials, mobile Chromium meaningful mutations in every module, mobile WebKit auth, navigation, dialogs and representative scheduling, clinical and finance, tablet workflows, desktop WebKit smoke. Optional Firefox/Edge where available. Layout checks at 320×568, 360×800, 390×844, 430×932, 768×1024, 1280×800, 1440×900, 1920×1080 CSS px plus relevant landscape. Do not repeat every E2E at every size. Distinguish viewport, emulation, engine, actual browser and physical device. WebKit does not prove iPhone Safari. Target supported stable Chrome, Edge, Safari, Android Chrome, iPhone Safari and tablet browsers.
 
-Use disposable loopback PostgreSQL 17, Nest harness, Firebase Auth Emulator, isolated Android package, per-run/worker synthetic clinics, identities, ports, contexts and clocks. Only a dedicated cross-platform workflow shares its own fixture across barriers. No shared mutable resets, persistent Neon testing or production bypass. Recheck memory pressure, swap, CPU, disk and existing processes. TARGET_WEB_WORKERS=2 and TARGET_EMULATORS=2 are conditional targets. Start serial under pressure. Avoid simultaneous heavy workloads. Reuse healthy runner-owned emulators across active Android batches, release them before extended Web-only work with no Android scheduled, preserve operator resources. Record actual fallback and concurrency. Keep all coverage.
+Use disposable loopback PostgreSQL 18, Nest harness, Firebase Auth Emulator, isolated Android package, per-run/worker synthetic clinics, identities, ports, contexts and clocks. Only a dedicated cross-platform workflow shares its own fixture across barriers. No shared mutable resets, persistent Neon testing or production bypass. Recheck memory pressure, swap, CPU, disk and existing processes. TARGET_WEB_WORKERS=2 and TARGET_EMULATORS=2 are conditional targets. Start serial under pressure. Avoid simultaneous heavy workloads. Reuse healthy runner-owned emulators across active Android batches, release them before extended Web-only work with no Android scheduled, preserve operator resources. Record actual fallback and concurrency. Keep all coverage.
+
+## v0.21.0 environment checks
+
+Use [the approved PostgreSQL 18 standard](INFRASTRUCTURE.md#postgresql-major-standard). Each disposable database checks the live server major before use. Preserve historical PostgreSQL 17 results separately. No existing volume may be remounted or recreated by these tests. Future Azure service containers must use 18 and run the same major check.
+
+Run the full suite from a clean shell without product settings. The stack sets APP_ENV=test and NODE_ENV=test, generates private disposable credentials and replaces the environment identity only inside the private automated Android copy. The dedicated package must match the demo registration. No device tests run in the installed DEV or PROD package. Web test mode uses an external browser harness and loopback proxy. Keep one effective worker for the exclusive Origin.
+
+Run `python3 -B scripts/test_flavors.py` after the first DEV build. It needs cached Gradle dependencies. It checks the two release identities and schemes, rejects a wrong DEV project and requires refusal of absent PROD configuration. It builds no release artifact. Separately verify the real DEV APK, DEV Web build, absence of private settings and the expected failure of `npm run build:prod` before provisioning. These refusals are negative test results only. Repeat actual PROD verification after approval.
+
+Additional v0.21.0 checks outside the suite:
+
+- Run `node --test backend/verification/neon-binding.test.mjs backend/verification/neon-retry.test.mjs backend/verification/neon-outcome.test.mjs backend/verification/neon-reconcile.test.mjs` for the no-role-DDL B07 checks. Provider contract tests simulate the documented rejection and inspect client bindings. Local PG18 tests inspect bootstrap SCRAM storage, transaction outcomes and synthetic statement visibility. No test of local PostgreSQL proves Neon acceptance. Additional tests below create disposable fixture roles, including independent SCRAM login checks and server credential format assertions.
+- Full isolated B07 verification uses `node --test --test-concurrency=2 --test-reporter=spec backend/verification/neon-*.test.mjs`. This includes temporary synthetic role DDL, server SCRAM storage, credential visibility, crossed-password rejection, rollback, duplicate refusal, controlled acknowledgement loss and a model of the observed provider catalog. PostgreSQL runs on loopback with temporary storage. The strict fixture exercises the provider checks without enabling the Production driver. Provider responses, identities and routing are simulated. Require separate live acceptance evidence.
+- `python3 -B scripts/check_signing_fixture.py` requires the approved macOS signing environment, cached Gradle inputs and Android SDK 36. It signs disposable disabled fixtures offline. This is separate from product builds and the adaptive Android runner.
+- `python3 -B scripts/check_backup.py` reports local readiness only. See [inventory and restoration requirements](BACKUP_INVENTORY.md).
+- Use **DEFERRED TO MANDATORY PRODUCTION VERIFICATION** only with the [v0.23.0 gates](releases/v0.21.0.md#release-gate-alignment--2027-01-01). Missing B07 evidence, isolation defects and failing deterministic checks block v0.21.0.
 
 ## Focused development checks
 
@@ -78,7 +94,7 @@ The runner installs the locked Firebase CLI and backend packages in a private te
 | Environment | Android and Auth | NestJS and PostgreSQL |
 | --- | --- | --- |
 | Development | Normal package, real Google sign-in in development Firebase | Host 8080 and development Neon |
-| Automated | Debug package ending in .automated, demo-pidental-test, 10.0.2.2 port 9099 | Hosts 18080 and 18081, separate disposable PostgreSQL 17 instances named auth_test |
+| Automated | Debug package ending in .automated, demo-pidental-test, 10.0.2.2 port 9099 | Hosts 18080 and 18081, separate disposable PostgreSQL 18 instances named auth_test |
 | Production | Real Firebase, HTTPS API | Production Admin SDK credentials and isolated production database |
 
 ## How isolation works
@@ -239,7 +255,7 @@ Read .test-logs/android/RUN_ID/result.json and the individual group JSON files. 
 
 ## Payment checks
 
-The full suite invokes backend/verification/payments.mjs after the API build. It provisions its own disposable PostgreSQL 17 instance, replays through invoices, populates records through the billing service, applies the payment migration, compares snapshots and exercises the real controllers and database concurrently. It does not accept an external database URL. The booking group checks REST denials and procedure-backed upgrades on a private copy of synthetic data. PI_PAYMENTS_OK is required in addition to PI_HISTORY_OK and PI_BILLING_OK. Never split dependent financial steps across workers. The Android scenario includes multiple staff sign-ins and has a 900-second deadline.
+The full suite invokes backend/verification/payments.mjs after the API build. It provisions its own disposable PostgreSQL 18 instance, replays through invoices, populates records through the billing service, applies the payment migration, compares snapshots and exercises the real controllers and database concurrently. It does not accept an external database URL. The booking group checks REST denials and procedure-backed upgrades on a private copy of synthetic data. PI_PAYMENTS_OK is required in addition to PI_HISTORY_OK and PI_BILLING_OK. Never split dependent financial steps across workers. The Android scenario includes multiple staff sign-ins and has a 900-second deadline.
 
 ## Release execution
 
@@ -270,7 +286,7 @@ See [workflow and fixture ownership](releases/v0.18.md#native-lifecycle-and-veri
 
 ### Notification PostgreSQL checks
 
-After the Nest build, run `bash scripts/notifications/verify.sh` at the repository root. The release runner uses its private copy. A disposable PostgreSQL 17 container on loopback receives migrations and an isolated synthetic fixture before the notification upgrade. SQL checks defaults, personal replacements and invalidation. The Node harness exercises Prisma, controller methods and concurrent processing with a deterministic provider. No real push or persistent database is involved.
+After the Nest build, run `bash scripts/notifications/verify.sh` at the repository root. The release runner uses its private copy. A disposable PostgreSQL 18 container on loopback receives migrations and an isolated synthetic fixture before the notification upgrade. SQL checks defaults, personal replacements and invalidation. The Node harness exercises Prisma, controller methods and concurrent processing with a deterministic provider. No real push or persistent database is involved.
 
 Run `TARGET_EMULATORS=2 ./scripts/run_android_tests.sh --debug-batch --groups notifications` for targeted device checks. The runner seeds only its private mobile copy, authenticates separate synthetic users and installs a disposable probe. It substitutes a synthetic registration token, grants POST_NOTIFICATIONS for the first launch and revokes it for the next. PI_NOTICE_BACKGROUND_OK requires a stopped activity and an active notification with a content intent in the access channel. PI_NOTICE_LOGIN_OK verifies a warm PendingIntent. PI_NOTICES_OK covers a restarted app with test-supplied cold intent extras and an expired session. These checks do not establish live FCM receipt. Never reuse the development installation or any real account as a test recipient.
 

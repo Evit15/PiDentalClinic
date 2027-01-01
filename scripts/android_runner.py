@@ -301,7 +301,7 @@ def execute(api, evidence, args):
             if args.release:
                 api.checkpoint()
                 start = time.monotonic()
-                api.run('flutter','build','apk','--debug','--no-pub',api.DEFINE,cwd=app,timeout=480)
+                api.run('flutter','build','apk','--flavor','dev','--debug','--no-pub',api.DEFINE,cwd=app,timeout=480)
                 d['build_s'] += time.monotonic()-start
             with monitor(api.run,d):
                 d['estimates'] = history()

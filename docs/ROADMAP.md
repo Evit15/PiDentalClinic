@@ -1,6 +1,6 @@
 # PiDental roadmap
 
-**Local releases complete through v0.20.4.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. MASTER ALL-IN launched on 2026-12-31. DEC-13 authorizes sequential transitions through v0.20.5.
+**Local releases complete through v0.21.0.** v0.2.1 adds unattended verification. Documentation does not authorize implementation. The existing v0.2 filename and task IDs refer to v0.2.0. Work on one explicitly requested version at a time. MASTER ALL-IN launched on 2026-12-31. DEC-13 authorizes sequential transitions through v0.20.5.
 
 ## Estimates and order
 
@@ -37,9 +37,10 @@ The original Android estimate covered 82 tasks across 54 five-hour sessions, app
 | [v0.20.3 — Web Billing & Payments](../.release-tracking/v0.20.3-final.md) | — | Locally complete |
 | [v0.20.4 — Web Reports & Notifications](../.release-tracking/v0.20.4-final.md) | — | Locally complete |
 | v0.20.5 — Web/Mobile Feature Parity | — | Staff Web campaign |
-| v0.21.0 — DEV/PROD Isolation & Environment Configuration | — | Future, separate scope |
+| v0.21.0 — DEV/PROD Isolation & Environment Configuration | — | Both phases verified locally, Production activation deferred |
 | v0.22.0 — Security, QA & GCP Readiness | — | Future, separate scope |
-| v0.22.1 — Automated Product Videos & User Guides | — | Future, separate scope |
+| v0.22.1 — Brand Identity & UI Design System | — | After v0.22.0 · [Design approval and rollout](#v0221-brand-identity--ui-design-system) |
+| v0.22.2 — Automated Product Videos & User Guides | — | Requires the finalized v0.22.1 visual identity |
 | v0.23.0 — Real Device UAT & Production Deployment | — | Future, separate scope |
 | [v1.0.0 — Production Release](releases/v1.0.md) | 10 | SCP-01 SCP-02 SEC-05 |
 
@@ -83,10 +84,48 @@ Prefer free-tier services. No subscription or publication is authorized by this 
 - v0.20.5 — Web/Mobile Feature Parity
 - v0.21.0 — DEV/PROD Isolation & Environment Configuration
 - v0.22.0 — Security, QA & GCP Readiness
-- v0.22.1 — Automated Product Videos & User Guides
+- v0.22.1 — Brand Identity & UI Design System
+- v0.22.2 — Automated Product Videos & User Guides
 - v0.23.0 — Real Device UAT & Production Deployment
 - v1.0.0 — Production Release
 
 The former v0.19.2 environment scope, including Flutter flavors and separate projects, moves to v0.21.0. The [legacy security plan](releases/v0.20.md) including D-10 and restoration now belongs to v0.22.0. The [legacy provider checklist](releases/v0.21.md) now belongs to v0.23.0. v1.0.0 depends on these revised milestones. Preserve historical evidence. Deployment always requires separate authorization.
 
 FUT-01 staff Web expansion in progress. FDI odontogram already exists on Android. Native iOS, phone OTP, camera/image storage, PDF receipts, online payments and messaging integrations stay outside this campaign.
+
+At v0.23.0 use actual provider-generated HTTPS endpoints for authorized deployment. Optional custom domains are deferred until Production is deployed, tested and operating correctly. They are not a v0.21.0 gate. See [endpoint migration](releases/v0.21.0.md#provider-endpoints-and-later-domain-migration).
+
+## Production readiness gates
+
+Future Azure DevOps Linux database services must pin PostgreSQL 18, verify the server major and use disposable storage under the [infrastructure policy](INFRASTRUCTURE.md#postgresql-major-standard). Keep the former project out of pipelines, fallback settings and secret references. Require independently verified replacement pins before any PROD integration.
+
+Follow the [release acceptance matrix](releases/v0.21.0.md#release-gate-alignment--2027-01-01). v0.21.0 requires live restricted Neon credentials and isolation, deterministic ADC, signing checks and recovery documentation. v0.22.0 requires security audit, QA, CI signing and artifact verification, encrypted restoration drills, IAM design, deployment configuration and measured FinOps evaluation. v0.23.0 requires separately authorized deployment and dedicated identity, verified IAM and real ADC, provider HTTPS, approved distribution version, final signed APK and AAB, Play enrollment, internal distribution and physical UAT. No activation before verified recovery.
+
+## Android distribution and automation dependencies
+
+- v0.21.0 prepares DEV/PROD isolation, CI-compatible Gradle signing and one independently held Production Upload Key. Google will manage the separate app signing key.
+- v0.22.0 designs Azure DevOps Android, backend and Web pipeline templates. Evaluate Secure Files, protected variables, automated Flutter version extraction and monotonic Play build numbers, artifact identity and signature checks, CI-compatible impact regression, release reporting and deployment approval gates. Evaluate [Workload Identity Federation for Azure DevOps](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) rather than issuing lasting service-account keys. Review existing Gradle@4, Bash@3, AndroidSigning@3, GooglePlayRelease@4 and PublishBuildArtifacts@1 conventions. Adapt to Flutter flavors. Never sign an AAB with AndroidSigning@3 or apksigner.
+- v0.23.0 requires separate authorization for dedicated least-privilege PiDental connections, Google Cloud deployment, Play App Signing enrollment, registration of Google's signing certificate, Internal Testing and real-device UAT. Do not reuse Evit15 connections, credentials or signing material.
+- v1.0.0 requires explicit approval for production promotion and distribution.
+
+## v0.22.0 deployment architecture evaluation only
+
+Evaluate Cost Optimization and FinOps without expired trial credits. Model monthly Singapore Cloud Run request billing and applicable Free Tier from measured CPU, memory, scale-to-zero, cold starts, Prisma connections and egress. Include Artifact Registry retention, Secret Manager, logs, notifications, scheduled jobs and budget alerts. No provisioning.
+
+Plan the backend on Google Cloud Run in Singapore. Compare A, Cloud Run Web with a same-origin reverse proxy, and B, Firebase Hosting with Cloud Run rewrites. No Web selection yet. Evaluate security compatibility, operational complexity, measured latency and actual costs before selection. Firebase Hosting was intentionally left disabled during Web registration.
+
+Test [Hosting cookie forwarding](https://firebase.google.com/docs/hosting/manage-cache#using_cookies) and the special __session behavior against the existing __Host-pi_prod session cookie. Verify strict Origin and CSRF checks, MFA, revocation, expiry and cache isolation for protected responses. Reject candidates that require weaker controls. Do not rename the cookie or relax policy to accommodate a provider. Keep custom domains and DNS deferred. Deployment remains separately authorized work at v0.23.0.
+
+## v0.22.1 Brand Identity & UI Design System
+
+After v0.22.0, establish one official Nha Khoa Pi identity across Flutter Android and the responsive React staff application in `admin-web/`. This future scope requires separate implementation authorization.
+
+1. **Establish the reference.** The operator will add official logo assets to Git before implementation. Review those files and the [official Nha Khoa Pi website](https://nhakhoapi.vn/). Extract the brand palette and document its sources. If the website is unavailable, use the supplied assets, leave unsupported colors undecided and ask only for missing decisions. Never invent official colors. Redesigning or materially altering the logo requires separate operator approval.
+2. **Propose the design.** Capture baseline screenshots using synthetic data. Specify shared tokens for primary and secondary colors, semantic status colors, typography and component states. Show representative Android and Web screens, including clinical and financial states, at relevant viewport sizes.
+3. **Obtain operator design approval before application-wide rollout.** Record the approved proposal and any revisions. Pause rollout until the operator approves the proposed identity across both clients.
+4. **Apply the approved system.** Map the shared specification to Flutter `ThemeData` and `ColorScheme`, React CSS tokens and shared component styles. Integrate the official logo, Android launcher icon and splash screen, Web favicon and branding. Align navigation, authentication, dashboards, buttons, forms, cards, tables, dialogs and clinical and financial interfaces. Refine desktop, tablet and mobile layouts.
+5. **Verify and document.** Test accessibility, color contrast and visual regressions. Compare before-and-after screenshots for the same workflows and viewport sizes. Preserve all business functionality, authorization boundaries, clinical semantics, financial integrity and responsive capabilities. Publish brand guidelines with approved logo usage, tokens, platform mappings and component examples.
+
+## v0.22.2 Automated Product Videos & User Guides
+
+Begin generation only after v0.22.1 is complete. Record product videos and produce user guides from the finalized Android and responsive Web interfaces. Verify that screenshots, recordings and instructions match the approved identity and actual workflows. Complete v0.22.2 before v0.23.0 real-device UAT and deployment. Preserve mandatory U01–U24 and the separate deployment approval before v1.0.0.

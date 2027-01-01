@@ -98,6 +98,42 @@
         ]
       }
     },
+    "/api/v1/environment": {
+      "get": {
+        "operationId": "getEnvironmentV1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "environment"
+                  ],
+                  "properties": {
+                    "environment": {
+                      "type": "string",
+                      "enum": [
+                        "development",
+                        "production",
+                        "test"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public product environment identity",
+        "tags": [
+          "health"
+        ]
+      }
+    },
     "/api/v1/clinics/{clinicId}/patients": {
       "get": {
         "operationId": "PatientController_list_api/v1",
