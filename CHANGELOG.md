@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.20.5 — Web and Android parity
+
+- Added a shared synthetic visit from Web registration and booking through Android check-in observation and consultation start, Web clinical documentation and collection, and Android balance reconciliation.
+- Clarified that appointment access includes booking. The reviewer still defaults to no appointment rights.
+- Extended browser coverage with desktop WebKit, keyboard navigation and 200% content zoom. No persistent migration or change to production authorization.
+
 ### v0.20.4 — Web Reports & Notifications
 
 - Added seven scoped reports, ICT trends and paged groups, aggregate text and PNG previews, Web Share and confirmed clipboard fallback.

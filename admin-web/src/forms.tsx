@@ -411,8 +411,8 @@ export function Review({ row, save, mark }: FormProps & { row: Row }) {
               Quyền lịch hẹn
               <select name="rights">
                 <option value="none">Không cấp</option>
-                <option value="read">Xem lịch</option>
-                <option value="manage">Xem và quản lý lịch</option>
+                <option value="read">Xem và đặt lịch</option>
+                <option value="manage">Xem, đặt và quản lý lịch</option>
               </select>
             </label>
             <button>Duyệt liên kết</button>

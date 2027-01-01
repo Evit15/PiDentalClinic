@@ -304,8 +304,10 @@ def database(cidfile):
 
 @tracker.timed('fixtures',group='mobile')
 def mobile_snapshot():
+    global parity_database
     source = (work/'cid').read_text().strip()
     cid, url = database('mobile-cid')
+    parity_database = url
     check(cid != source, 'Shared database container')
     dump = '/tmp/seed.dump'
     run('docker','exec',source,'pg_dump','-U','postgres','-Fc','-f',dump,'auth_test')
@@ -504,6 +506,11 @@ def scenario(adb, key, markers, timeout):
             nonlocal captured, history_seen, billing_seen, payments_seen, reports_seen
 
             lines = adb('logcat', '--pid='+pid, '-d', '-t', '500')
+            if key == 'parity':
+                check(peer.poll() in (None, 0), 'Parity browser failed')
+                for stage in ('READ','STARTED'):
+                    if 'PI_PARITY_'+stage in lines:
+                        (barrier/stage).touch()
             if key == 'sharing':
                 driver.poll(lines)
             if marker == 'PI_NOTICE_LOGIN_OK' and not captured and 'PI_NOTICE_BACKGROUND_OK' in lines:
@@ -553,6 +560,35 @@ def scenario(adb, key, markers, timeout):
             check(billing_seen,'Missing Android billing verification')
             check(history_seen,'Missing Android history verification')
         print('PASS Android', marker)
+
+    if key == 'parity':
+        # Files are empty synchronization signals in an isolated per-attempt directory.
+        with tempfile.TemporaryDirectory(dir=work) as temp, tracker.timed('cross-platform',group='parity'):
+            barrier=Path(temp).resolve()
+            peer=sp.Popen(['node','verification/parity.mjs'],cwd=BACKEND,
+                          env=dict(env,TEST_DATABASE_URL=parity_database,PARITY_DIR=str(barrier)),
+                          stdout=sp.DEVNULL,stderr=sp.PIPE,start_new_session=True)
+            try:
+                def ready():
+                    check(peer.poll() is None, 'Parity setup failed')
+                    return (barrier/'BOOKED').exists()
+                wait('Parity booking',ready,120)
+                phase('PI_PARITY_OK')
+                check(peer.wait(timeout=45)==0 and (barrier/'SETTLED').exists(),
+                      'Missing parity settlement')
+            finally:
+                if peer.poll() is None:
+                    os.killpg(peer.pid,signal.SIGTERM)
+                    try:
+                        peer.wait(timeout=10)
+                    except sp.TimeoutExpired:
+                        os.killpg(peer.pid,signal.SIGKILL)
+                        peer.wait(timeout=5)
+                for line in peer.stderr.read().splitlines():
+                    if re.fullmatch(rb"Parity source line [0-9]+",line):
+                        print(line.decode())
+                peer.stderr.close()
+        return
 
     if key == 'booking':
         booking_setup()
@@ -634,10 +670,12 @@ def verify(args, evidence):
     else:
         shutil.copytree(ROOT/'scripts/notifications', work/'scripts/notifications')
         release_backend()
+    if args.release or not args.groups or 'parity' in args.groups:
         web = work/'admin-web'
         shutil.copytree(ROOT/'admin-web', web, ignore=shutil.ignore_patterns(
             'node_modules','dist','.env*','test-results','playwright-report'))
         run('npm','ci','--ignore-scripts','--no-audit','--no-fund',cwd=web,timeout=240)
+    if args.release:
         for task, category in [('lint','web-lint'), ('typecheck','web-typecheck'),
                                ('unit','web-unit'), ('bundle','web-build')]:
             with tracker.timed(category,scope='full'):

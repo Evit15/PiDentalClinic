@@ -13,7 +13,7 @@ import release_tracker as tracker
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = {
-    'desktop': [('chromium', '1440x900')],
+    'desktop': [('chromium', '1440x900'), ('webkit', '1440x900')],
     'mobile': [('chromium', '360x800'), ('webkit', '390x844')],
     'tablet': [('webkit', '768x1024')],
 }

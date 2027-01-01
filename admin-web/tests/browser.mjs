@@ -45,7 +45,7 @@ export async function checkBrowser({
       .map(Number);
     const mobile = width < 1000;
     browser = await (engine === "webkit" ? webkit : chromium).launch(
-      mobile ? {} : { channel: "chrome" },
+      mobile || engine === "webkit" ? {} : { channel: "chrome" },
     );
     const pass = randomUUID();
     async function visit(proof) {
@@ -98,6 +98,13 @@ export async function checkBrowser({
       return { page, button, fill, login, onboard, heading };
     }
     const a = await visit(admin);
+    if (!mobile) {
+      await a.page.locator("[name=username]").click();
+      await a.page.keyboard.press("Tab");
+      await expect(a.page.locator("[name=password]")).toBeFocused();
+      await a.page.keyboard.press("Shift+Tab");
+      await expect(a.page.locator("[name=username]")).toBeFocused();
+    }
     await a.onboard("operator", initial);
     await a.page.reload();
     await a.heading("Bảo mật cá nhân");
@@ -137,6 +144,15 @@ export async function checkBrowser({
         ).toBeLessThanOrEqual(w);
       }
       await a.page.setViewportSize({ width, height });
+      // Simulate 200% content zoom without changing the host browser settings.
+      await a.page.evaluate(() => (document.body.style.zoom = "2"));
+      await expect(a.page.getByLabel("Họ và tên")).toHaveValue(
+        "Hồ sơ kiểm thử",
+      );
+      expect(
+        await a.page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      await a.page.evaluate(() => (document.body.style.zoom = ""));
     }
     expect(
       await a.page.evaluate(() => document.documentElement.scrollWidth),

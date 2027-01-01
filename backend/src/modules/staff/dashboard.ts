@@ -87,15 +87,13 @@ class Dashboard {
  ORDER BY n.created_at DESC,n.id DESC LIMIT 21`;
       return {
         ...(await this.count(tx, c)),
-        items: rows
-          .slice(0, 20)
-          .map(({ id, kind, createdAt, readAt }) => ({
-            id,
-            kind,
-            createdAt,
-            readAt,
-            ...content(kind),
-          })),
+        items: rows.slice(0, 20).map(({ id, kind, createdAt, readAt }) => ({
+          id,
+          kind,
+          createdAt,
+          readAt,
+          ...content(kind),
+        })),
         next: rows.length > 20 ? rows[19].id : null,
       };
     });

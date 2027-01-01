@@ -20,6 +20,7 @@ import android_devices as devices
 # Each entry is indivisible, including both launches of auth and all billing transitions.
 # A shared mutable resource binds groups to one device in manifest order.
 MANIFEST = {
+    'parity': ('Shared Web and Android visit through settlement', 120, ['PI_PARITY_OK']),
     'staff': ('Web onboarding, linked Google accounts and revoked access', 38, ['PI_STAFF_OK']),
     'backend': ('health', 5, ['Android reaches both NestJS probes']),
     'auth_emulator': ('memberships', 55, ['PI_TEST_AUTHENTICATED','PI_TEST_SWITCHED']),
@@ -36,6 +37,7 @@ MANIFEST = {
 # Precondition for every entry is the verified stack snapshot. The two
 # namespaces share only immutable provider claims. Sessions are device local.
 WRITES = {
+    'parity': {'parity-clinic','parity-accounts','parity-barriers','origin-5173'},
     'staff': {'staff-clinic','staff-accounts','staff-sessions'},
     'backend': set(),
     'auth_emulator': {'roles'},
