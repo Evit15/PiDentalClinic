@@ -1,0 +1,11 @@
+-- Disposable PG18 test policy only. No future object grants.
+GRANT SELECT, INSERT ON users,firebase_identities,clinics,clinic_memberships,clinic_roles,role_events,patients,patient_events,link_requests,patient_grants,link_events,service_categories,services,service_price_history,catalog_events,doctor_weekly_schedules,doctor_schedule_exceptions,doctor_windows,schedule_events,appointments,appointment_events,appointment_receipts,walk_in_arrivals,walk_in_voids,walk_in_events,encounters,allergies,findings,diagnoses,addenda,clinical_events,dental_procedures,procedure_teeth,procedure_diagnoses,procedure_events,treatment_plans,plan_revisions,plan_decisions,plan_phases,plan_items,plan_teeth,plan_diagnoses,plan_executions,plan_allocations,plan_events,invoice_counters,invoices,invoice_items,invoice_events,financial_entries,notifications,push_devices,push_preferences,push_deliveries,staff_credentials,recovery_codes,web_sessions,security_events,auth_throttle,local_policies TO pidental_runtime;
+GRANT UPDATE ON users,appointments,clinic_roles,clinics,dental_procedures,doctor_schedule_exceptions,encounters,invoices,invoice_items,invoice_counters,local_policies,clinic_memberships,notifications,patients,patient_grants,link_requests,plan_executions,plan_revisions,push_deliveries,push_devices,services,service_categories,staff_credentials,treatment_plans,walk_in_arrivals,web_sessions,auth_throttle TO pidental_runtime;
+GRANT DELETE ON invoice_items,procedure_teeth,procedure_diagnoses,push_devices,plan_diagnoses,plan_teeth,plan_items,plan_phases,plan_allocations,web_sessions,doctor_weekly_schedules,doctor_schedule_exceptions,doctor_windows,recovery_codes TO pidental_runtime;
+GRANT EXECUTE ON FUNCTION billing_discount(bigint,text,bigint,bigint),
+  payment_settled(uuid), payment_remaining(uuid), payment_invoice(invoices),
+  payment_summary(uuid,uuid,uuid), notice_audience(uuid,text,uuid),
+  notice_remind(timestamptz,integer) TO pidental_runtime;
+GRANT SELECT ON notice_schedule TO pidental_runtime;
+GRANT DELETE ON allergies, findings, diagnoses TO pidental_runtime;
+GRANT UPDATE ON diagnoses TO pidental_runtime;

@@ -1,0 +1,32 @@
+trigger: none
+pr: none
+pool:
+  name: PiDental-Protected
+jobs:
+  - deployment: WebBundle
+    environment: pidental-web-build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - download: none
+            - checkout: self
+              persistCredentials: "false"
+            - task: DownloadSecureFile@1
+              name: settings
+              inputs:
+                secureFile: pidental-web-production.env
+            - bash: |
+                set -euo pipefail
+                test "$(node -v)" = v26.15.1
+                cd admin-web
+                npm ci --ignore-scripts --no-audit
+                install -m600 "$(settings.secureFilePath)" .env.production.local
+                npm run build:prod
+                test -z "$(find dist -name '*.map' -print -quit)"
+                cp -R dist "$BUILD_ARTIFACTSTAGINGDIRECTORY/"
+                cd ..
+                bash ci/metadata.sh
+            - publish: $(Build.ArtifactStagingDirectory)
+              artifact: web

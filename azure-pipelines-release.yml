@@ -1,0 +1,52 @@
+trigger: none
+pr: none
+pool:
+  name: PiDental-Protected
+resources:
+  pipelines:
+    - pipeline: build
+      source: PiDental-CI
+    - pipeline: signed
+      source: PiDental-Android
+    - pipeline: site
+      source: PiDental-Web
+stages:
+  - stage: Provenance
+    jobs:
+      - job: Inspect
+        steps:
+          - checkout: self
+            persistCredentials: "false"
+          - download: build
+            artifact: api
+          - download: signed
+            artifact: android
+          - download: site
+            artifact: web
+          - bash: bash ci/verify.sh
+            env:
+              API_RUN: $(resources.pipeline.build.runID)
+              ANDROID_RUN: $(resources.pipeline.signed.runID)
+              WEB_RUN: $(resources.pipeline.site.runID)
+  - stage: MigrationReview
+    jobs:
+      - deployment: Review
+        environment: pidental-migration
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: none
+                - bash: echo "Evidence review only. No database command."
+  - stage: DeploymentReview
+    jobs:
+      - deployment: BlockActivation
+        environment: pidental-production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: none
+                - bash: |
+                    echo "Activation disabled. Follow reviewed smoke and rollback procedure in docs/OPERATIONS.md."
+                    exit 1

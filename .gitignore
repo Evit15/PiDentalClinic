@@ -61,3 +61,6 @@ scripts/node_modules/
 *.jks
 *.p12
 /config/production.local.json
+
+# Never version credential backups, including the operator-approved iCloud ZIP.
+bk_credential_v*.zip

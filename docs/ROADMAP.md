@@ -38,7 +38,7 @@ The original Android estimate covered 82 tasks across 54 five-hour sessions, app
 | [v0.20.4 — Web Reports & Notifications](../.release-tracking/v0.20.4-final.md) | — | Locally complete |
 | v0.20.5 — Web/Mobile Feature Parity | — | Staff Web campaign |
 | v0.21.0 — DEV/PROD Isolation & Environment Configuration | — | Both phases verified locally, Production activation deferred |
-| v0.22.0 — Security, QA & GCP Readiness | — | Future, separate scope |
+| v0.22.0 — Security, QA & GCP Readiness | — | [Local readiness](releases/v0.22.0.md) |
 | v0.22.1 — Brand Identity & UI Design System | — | After v0.22.0 · [Design approval and rollout](#v0221-brand-identity--ui-design-system) |
 | v0.22.2 — Automated Product Videos & User Guides | — | Requires the finalized v0.22.1 visual identity |
 | v0.23.0 — Real Device UAT & Production Deployment | — | Future, separate scope |
@@ -99,7 +99,7 @@ At v0.23.0 use actual provider-generated HTTPS endpoints for authorized deployme
 
 Future Azure DevOps Linux database services must pin PostgreSQL 18, verify the server major and use disposable storage under the [infrastructure policy](INFRASTRUCTURE.md#postgresql-major-standard). Keep the former project out of pipelines, fallback settings and secret references. Require independently verified replacement pins before any PROD integration.
 
-Follow the [release acceptance matrix](releases/v0.21.0.md#release-gate-alignment--2027-01-01). v0.21.0 requires live restricted Neon credentials and isolation, deterministic ADC, signing checks and recovery documentation. v0.22.0 requires security audit, QA, CI signing and artifact verification, encrypted restoration drills, IAM design, deployment configuration and measured FinOps evaluation. v0.23.0 requires separately authorized deployment and dedicated identity, verified IAM and real ADC, provider HTTPS, approved distribution version, final signed APK and AAB, Play enrollment, internal distribution and physical UAT. No activation before verified recovery.
+Follow the [release acceptance matrix](releases/v0.21.0.md#release-gate-alignment--2027-01-01). v0.21.0 requires live restricted Neon credentials and isolation, deterministic ADC, signing checks and recovery documentation. v0.22.0 requires security audit, QA, CI signing and artifact verification, operator-approved iCloud credential recovery drills, IAM design, deployment configuration and measured FinOps evaluation. v0.23.0 requires separately authorized deployment and dedicated identity, verified IAM and real ADC, provider HTTPS, approved distribution version, final signed APK and AAB, Play enrollment, internal distribution and physical UAT. No activation before verified recovery.
 
 ## Android distribution and automation dependencies
 

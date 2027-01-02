@@ -137,3 +137,7 @@ On Android open **Lịch hẹn** then **Lịch khám hôm nay** (Admin or Recept
 After starting a consultation, the assigned doctor uses **Lịch khám của tôi → Khám bệnh**. Save incomplete work with **Lưu bản nháp**. Review the saved content before **Ký xác nhận**. Complete the visit separately. Reopen a completed signed record from **Danh sách → Hồ sơ khám** to append a correction. See the [clinical specification](docs/releases/v0.11.md).
 
 See the [backup inventory](docs/BACKUP_INVENTORY.md) and [replacement machine procedure](docs/MACHINE_RECOVERY.md).
+
+### v0.22.0 readiness
+
+[Security and QA gates](docs/releases/v0.22.0.md) · [Azure and Cloud Run operations](docs/OPERATIONS.md) · [FinOps](docs/FINOPS.md) · [Credential recovery](docs/MACHINE_RECOVERY.md). No Production activation.

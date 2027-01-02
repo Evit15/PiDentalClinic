@@ -59,11 +59,14 @@ export function targets(env: NodeJS.ProcessEnv, approved = production) {
     const value = env[key];
     if (
       (prod || value !== undefined) &&
-      (!value || !/^[a-f0-9]{64}$/i.test(value) || /^(.{2})\1+$/.test(value))
+      (!value || !/^[a-f0-9]{64}$/i.test(value) || /^(.{2})\1+$/i.test(value))
     )
       throw Error('Invalid ' + key);
   }
-  if (prod && env.STAFF_TOTP_KEY === env.LINK_HMAC_KEY)
+  if (
+    prod &&
+    env.STAFF_TOTP_KEY?.toLowerCase() === env.LINK_HMAC_KEY?.toLowerCase()
+  )
     throw Error('Separate keys required');
   const urls = [env.DATABASE_URL, env.MIGRATION_DATABASE_URL].map((raw, i) => {
     if (!raw || !URL.canParse(raw)) throw Error('Missing database target');

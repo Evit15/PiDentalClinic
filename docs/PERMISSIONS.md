@@ -238,3 +238,7 @@ From v0.20.0 apply DEC-03–05 after local activation, MFA and active home membe
 | Membership and role directory, changes and audit | ADMIN, recent authentication for changes |
 
 Temporary invitation, role intent, personal account, family grant or email match alone gives no business rights. Clinical and financial permissions remain separate.
+
+### Database verification boundary
+
+The isolated staff HTTP harness uses pidental_runtime with the [test ACL](../backend/verification/runtime-grants.sql). Fixture setup keeps its own owner connection. Database permissions do not represent human roles. Every request still requires the applicable clinic and resource checks above.

@@ -143,8 +143,19 @@ try {
   process.env.STAFF_ORIGIN = 'http://127.0.0.1:5173';
   process.env.STAFF_TOTP_KEY =
     uuid().replaceAll('-', '') + uuid().replaceAll('-', '');
+  // Only this disposable loopback server holds the synthetic login.
+  await sql(`DO $$ DECLARE secret text := gen_random_uuid()::text;
+    BEGIN
+      EXECUTE format('CREATE ROLE pidental_runtime LOGIN NOINHERIT PASSWORD %L', secret);
+      PERFORM set_config('fixture.runtime', secret, false);
+    END $$`);
+  const runtime = new URL(url);
+  runtime.username = 'pidental_runtime';
+  runtime.password = (await sql("SELECT current_setting('fixture.runtime') AS value"))[0].value;
+  await sql('REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC');
+  await sql(readFileSync('verification/runtime-grants.sql', 'utf8'));
   const mod = await Test.createTestingModule({
-    imports: [AppModule.configure(url)],
+    imports: [AppModule.configure(runtime.href)],
   })
     .overrideProvider(FirebaseVerifier)
     .useValue({

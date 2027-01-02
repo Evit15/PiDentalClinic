@@ -177,3 +177,11 @@ test('PROD verifies both login and effective roles on each connection', async (t
     }
   }
 });
+
+test('production compares hex key material independently of casing', () => {
+  const env = settings(fixture);
+  env.LINK_HMAC_KEY = env.STAFF_TOTP_KEY.toUpperCase();
+  assert.throws(() => targets(env, fixture), /Separate keys/);
+  env.LINK_HMAC_KEY = 'aBAb'.repeat(16);
+  assert.throws(() => targets(env, fixture), /Invalid LINK_HMAC_KEY/);
+});

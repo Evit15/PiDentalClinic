@@ -20,7 +20,7 @@ impact web-lint web-typecheck web-unit responsive cross-platform backend web web
 backend-build lint backend-tests integration concurrency database-tests flutter-analysis
 flutter-tests widget-tests discovery provisioning startup readiness android-build install
 fixtures android-tests runtime shard android-investigation migration post-migration
-documentation review commit cleanup regression approval user external""".split()
+documentation review commit cleanup regression approval user external credential-change""".split()
 REASONS = 'initial regression retry fix resume environment targeted usage session authorization dependency'.split()
 
 
@@ -153,8 +153,34 @@ def counts(output):
     return data
 
 
+def credential_backup():
+    # Only the trusted local release workflow may invoke the private custody tool.
+    return subprocess.run(
+        ['/usr/bin/python3', '-I', '-B', '-c',
+         'import sys,runpy;sys.path.insert(0,"scripts");'
+         'runpy.run_path("scripts/backup_credentials.py",run_name="__main__")'],
+        cwd=ROOT, timeout=420, check=False).returncode
+
+
 def command(category, args, scope, reason, group=None):
     with timed(category, scope=scope, reason=reason, group=group) as result:
+        if category == 'commit':
+            if credential_backup():
+                result.update(status='FAIL', code=1, failure='credential backup')
+                return 1
+        if category == 'credential-change':
+            # No command output enters the journal or terminal. Never pass values in argv.
+            # Reconcile even after partial failure of an approved change.
+            try:
+                code = subprocess.run(args, stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL).returncode
+            finally:
+                backup_code = credential_backup()
+            if code or backup_code:
+                result.update(status='FAIL', code=1, failure='credential change or backup')
+                return 1
+            result.update(code=0)
+            return 0
         with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
             totals = {}
             for line in child.stdout:

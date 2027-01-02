@@ -76,7 +76,7 @@ The [requirements register](REQUIREMENTS.md#decisions-requiring-clarification) i
 | D-07 | Catalog permissions resolved below. Invoice policy approved below. Payments approved below |
 | D-08 | Resolved under v0.19.0 notifications |
 | D-09 | Reporting resolved. [Approved reporting rules](REPORT_METRICS.md). Prior clinical and planning decisions remain in force. |
-| D-10 | Auditable actions, log readers, retention, backup frequency, acceptable loss and recovery time |
+| D-10 | [Approved operational and recovery targets](MACHINE_RECOVERY.md#d-10-targets). Audit readers require least privilege and privacy review. |
 
 ## Decisions that affect workflow design
 

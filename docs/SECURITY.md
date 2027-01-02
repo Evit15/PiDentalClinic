@@ -113,3 +113,7 @@ Google sign-in does not assert Google MFA or PiDental TOTP. Force Local MFA only
 Each business POST uses the staff cookie, exact Origin, JSON and X-PiDental checks. Reject bearer credentials, clinic headers and query strings here. Require active onboarding stage and home A/D/R membership. Sensitive directory changes require recent authentication. Business DTOs and services enforce scope and permissions. Never pass session metadata into Prisma audit writes. Use the Android endpoints only with their original authorization.
 
 Status returns remaining absolute session lifetime and qualifying role names for navigation. Browser timers, account-change broadcasts and history restoration reloads limit stale views. The database session remains authoritative. Keep proof, codes, QR images, account details and business records out of diagnostics. Provider checks and physical device checks remain due under [DEC-12](releases/v0.20-campaign.md#mandatory-uat).
+
+## Readiness controls
+
+All API responses including environment mismatch carry server-generated correlation IDs and no-store. Never trust an incoming correlation ID. Compare hexadecimal key material case-insensitively. Android excludes application data from backup and transfer. Keep export limited to the existing report cache and explicit grants. See [audit](releases/v0.22.0.md) and [incident response](OPERATIONS.md).

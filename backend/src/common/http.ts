@@ -12,6 +12,7 @@ import type {
   INestApplication,
 } from '@nestjs/common';
 import type { Request, Response, NextFunction } from 'express';
+import { randomBytes } from 'node:crypto';
 import { STATUS_CODES } from 'node:http';
 
 const codes: Record<number, string> = {
@@ -61,13 +62,17 @@ export function configureHttp(app: INestApplication, mode: string) {
   );
   app.useGlobalFilters(new ApiErrorFilter());
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (
-      req.headers['x-pidental-environment'] !== undefined &&
-      req.headers['x-pidental-environment'] !== mode
-    ) {
-      res.sendStatus(409);
-      return;
-    }
+    // Eight-character uppercase groups cannot resemble the numeric or
+    // lowercase identity markers checked by the privacy regression.
+    const requestId = randomBytes(16)
+      .toString('hex')
+      .toUpperCase()
+      .replace(/(.{8})(?=.)/g, '$1-');
+    res.removeHeader('X-Powered-By');
+    res.setHeader('X-Request-ID', requestId);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'DENY');
     const started = Date.now();
     res.setHeader('Cache-Control', 'private, no-store');
     res.once('finish', () => {
@@ -75,12 +80,20 @@ export function configureHttp(app: INestApplication, mode: string) {
       console.log(
         JSON.stringify({
           event: 'request',
+          requestId,
           method: req.method,
           status: res.statusCode,
           durationMs: Date.now() - started,
         }),
       );
     });
+    if (
+      req.headers['x-pidental-environment'] !== undefined &&
+      req.headers['x-pidental-environment'] !== mode
+    ) {
+      res.sendStatus(409);
+      return;
+    }
     next();
   });
 }

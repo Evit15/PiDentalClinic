@@ -22,7 +22,7 @@ def run(*cmd, env=None, cwd=None):
     return result.stdout
 
 
-def check(work):
+def check(work, *, restored_store=None, restored_password=None):
     (work / "gradle.properties").write_text("android.builtInKotlin=false\nkotlin.stdlib.default.dependency=false\n")
     source = (ANDROID / 'app/build.gradle.kts').read_text()
     plugin = re.search(r'id\("com.android.application"\) version "[\d.]+"',
@@ -48,10 +48,14 @@ def check(work):
         'android:label="OFFLINE FIXTURE"/></manifest>')
     env = {k: os.environ[k] for k in ['PATH', 'HOME', 'JAVA_HOME', 'LANG', 'TMPDIR']
            if k in os.environ}
-    password = run('/usr/bin/security', 'find-generic-password', '-s',
-                   'PiDental PROD Android Upload', '-a', 'pidental-upload', '-w').rstrip('\n')
-    env.update(ANDROID_HOME=str(SDK), ANDROID_KEYSTORE_PATH=str(
-        Path.home() / '.config/pidental/production/android-upload/pidental-upload.p12'),
+    if (restored_store is None) != (restored_password is None):
+        raise RuntimeError('Incomplete restored signing pair')
+    if restored_store is None:
+        restored_store = Path.home() / '.config/pidental/production/android-upload/pidental-upload.p12'
+        restored_password = run('/usr/bin/security', 'find-generic-password', '-s',
+                                'PiDental PROD Android Upload', '-a', 'pidental-upload', '-w').rstrip('\n')
+    password = restored_password
+    env.update(ANDROID_HOME=str(SDK), ANDROID_KEYSTORE_PATH=str(restored_store),
         ANDROID_KEY_ALIAS='pidental-upload', ANDROID_PACKAGE_NAME=PACKAGE,
         ANDROID_KEYSTORE_PASSWORD=password, ANDROID_KEY_PASSWORD=password)
     run(ANDROID / 'gradlew', '--offline', '--no-daemon', '--no-configuration-cache',

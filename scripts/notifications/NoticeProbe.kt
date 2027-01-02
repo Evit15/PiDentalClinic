@@ -26,17 +26,32 @@ fun installProbe(activity: MainActivity, engine: FlutterEngine) {
                 val data = call.arguments as Map<String,String>
                 check(activity.moveTaskToBack(true))
                 val handler = android.os.Handler(android.os.Looper.getMainLooper())
-                handler.postDelayed({
-                    check(!activity.hasWindowFocus() && !activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
-                    present(activity, data)
-                    handler.postDelayed({
-                        val notice = manager.activeNotifications.single { it.tag == data["id"] }
+                // A loaded emulator can take several frames to stop and post.
+                // Keep the original assertions and fail within a bounded deadline.
+                val deadline = android.os.SystemClock.elapsedRealtime() + 10000
+                fun pollBackground(posted: Boolean) {
+                    if (android.os.SystemClock.elapsedRealtime() >= deadline) {
+                        result.error("TIMEOUT", "Background notice not confirmed", null)
+                        return
+                    }
+                    val stopped = !activity.hasWindowFocus() &&
+                        !activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                    if (stopped && !posted) {
+                        present(activity, data)
+                        handler.postDelayed({ pollBackground(true) }, 100)
+                        return
+                    }
+                    val notice = manager.activeNotifications.singleOrNull { it.tag == data["id"] }
+                    if (stopped && posted && notice != null) {
                         check(notice.notification.contentIntent != null)
                         check(notice.notification.channelId == "access")
-                        android.util.Log.i("NoticeProbe","PI_NOTICE_BACKGROUND_OK")
+                        android.util.Log.i("NoticeProbe", "PI_NOTICE_BACKGROUND_OK")
                         result.success(true)
-                    }, 750)
-                }, 1500)
+                        return
+                    }
+                    handler.postDelayed({ pollBackground(posted) }, 100)
+                }
+                handler.postDelayed({ pollBackground(false) }, 100)
                 return@setMethodCallHandler
             }
             "present" -> present(activity,call.arguments as Map<String,String>)

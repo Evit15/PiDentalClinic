@@ -1,0 +1,42 @@
+{
+  "activation": false,
+  "project": "first-scarab-454506-e4",
+  "region": "asia-southeast1",
+  "api": {
+    "name": "pidental-api-prod",
+    "identity": "pidental-api-prod@first-scarab-454506-e4.iam.gserviceaccount.com",
+    "imageDigest": null,
+    "maxInstances": 3,
+    "minInstances": 0,
+    "concurrency": 3,
+    "cpu": 1,
+    "memoryMiB": 512,
+    "timeoutSeconds": 30,
+    "port": 8080,
+    "startupPath": "/api/v1/health/ready",
+    "livenessPath": "/api/v1/health",
+    "env": {
+      "NODE_ENV": "production",
+      "APP_ENV": "production",
+      "FIREBASE_PROJECT_ID": "first-scarab-454506-e4",
+      "FIREBASE_RUNTIME_ACCOUNT": "pidental-api-prod@first-scarab-454506-e4.iam.gserviceaccount.com",
+      "STAFF_ORIGIN": null
+    },
+    "secretRefs": {
+      "DATABASE_URL": "pi-prod-db-runtime",
+      "MIGRATION_DATABASE_URL": "pi-prod-db-check",
+      "STAFF_TOTP_KEY": "pi-prod-totp",
+      "LINK_HMAC_KEY": "pi-prod-link"
+    }
+  },
+  "web": {
+    "name": "pidental-web-prod",
+    "maxInstances": 2,
+    "minInstances": 0,
+    "concurrency": 40,
+    "cpu": 1,
+    "memoryMiB": 256,
+    "timeoutSeconds": 35,
+    "apiOrigin": null
+  }
+}

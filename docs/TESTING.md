@@ -301,3 +301,16 @@ For v0.19.1 local finalization alone, successful real Google authentication is *
 ### Staff browser matrix
 
 After building backend locally, run `python3 -B scripts/run_web_tests.py` or select `--device desktop|mobile|tablet` and/or `--engine chromium|webkit`. The full release runner uses a clean build in its private workspace. Workflow staff-{device}-{engine} owns a disposable PostgreSQL instance, random test credentials and MFA key, Vite and browser contexts. Each workflow replays the upgrade and writes identity, policy and session fixtures. Exclusive test Origin 127.0.0.1:5173 requires serial dispatch even with TARGET_WEB_WORKERS=2. Desktop uses Chrome and WebKit, mobile uses Chromium and WebKit, tablet uses WebKit. Physical verification remains outstanding.
+
+## v0.22.0 supplemental gates
+
+Use the active tracker wrapper on commands below. Never run them on a shared external database. Anonymous test container mounts are disposable. Check available memory and port 5173 before browser testing.
+
+- Run node --test backend/verification/neon-*.test.mjs in the backend working directory with the path adjusted to verification/neon-*.test.mjs. No live provisioning. Run bash scripts/rehearse_grants.sh and bash scripts/container_probe.sh. Runtime-grants SQL is a fixture only. Use the existing release runner to exercise staff verification under the restricted role.
+- Run python3 -B scripts/test_backup.py, node --test scripts/recovery.test.mjs and python3 -B scripts/restore_fixture.py. The last requires macOS encrypted disk image support. These gates cannot accept actual backup or restoration.
+- Run python3 -B scripts/test_flavors.py. Check certificate fingerprints against inventory. Real signing recovery uses separately approved operator access only.
+- Follow [scanner and Azure reproduction](releases/v0.22.0.md#supply-chain-reproduction). Keep generated inventories in ignored local evidence. Check current configuration with the production Web build in an isolated output directory. See [performance](FINOPS.md) for sampling.
+
+### Credential automation
+
+Test offline using python3 -B scripts/test_backup_credentials.py. Actual operator-authorized local releases use python3 -B scripts/release_tracker.py run commit -- git commit ... for Stage A. This ensures a versioned backup and rechecks it on retry. Never run this gate in PR jobs. For separately approved credential changes invoke the reviewed no-argument local updater through python3 -B scripts/release_tracker.py run credential-change -- PATH_TO_APPROVED_UPDATER. Supply no secrets in arguments or output. The hook checks custody even on failure. Reconcile before retry. Manual edits outside this wrapper require immediate backup. See MACHINE_RECOVERY.md for remote status and restoration.

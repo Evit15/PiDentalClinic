@@ -347,9 +347,15 @@ def stack():
         with socket.socket() as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(('127.0.0.1', port))
-    shutil.copy(ROOT/'firebase.json', work)
+    # The Auth CLI has no need to enumerate the repository or other fixtures.
+    auth_dir = work/'auth-only'
+    auth_dir.mkdir(mode=0o700)
+    (auth_dir/'firebase.json').write_text(json.dumps({'emulators': {
+        'auth': {'host': '127.0.0.1', 'port': 9099},
+        'ui': {'enabled': False}, 'singleProjectMode': True,
+    }}))
     service('firebase', work/'cli/node_modules/.bin/firebase', 'emulators:start',
-            '--only', 'auth', '--project', PROJECT, cwd=work, settings=env)
+            '--only', 'auth', '--project', PROJECT, cwd=auth_dir, settings=env)
     with tracker.timed('fixtures',group='auth-emulator'):
         wait('Firebase Auth', lambda: request(AUTH+'/emulator/v1/projects/'+PROJECT+'/config') is not None)
     print('PASS Auth Emulator ready')
@@ -540,7 +546,10 @@ def scenario(adb, key, markers, timeout):
             if marker=='PI_BOOKING_OK' and 'PI_HISTORY_OK' in lines and not history_seen:
                 print('PASS Android PI_HISTORY_OK')
                 history_seen=True
-            if 'EXCEPTION CAUGHT' in lines:
+            if re.search('FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed', lines):
+                # Only fixed categories and source positions, never exception text.
+                kinds = re.findall(r'\b(?:TimeoutException|SocketException|PlatformException|StateError|TestFailure|FirebaseAuthException|MissingPluginException|ClientException|FormatException|RangeError|AssertionError|FATAL EXCEPTION|Unhandled Exception|EXCEPTION CAUGHT|Test failed)\b', lines)
+                print('Android failure categories', ', '.join(dict.fromkeys(kinds)))
                 locations=re.findall(r'\b(?:booking_test|sharing_test|notifications_test|history)\.dart:\d+',lines)
                 if locations:
                     print('Android source locations',', '.join(dict.fromkeys(locations))[:280])
@@ -672,7 +681,7 @@ def verify(args, evidence):
     BACKEND = work/'backend'
     shutil.copytree(ROOT/'backend', BACKEND, ignore=shutil.ignore_patterns(
         'node_modules', 'dist', 'coverage', 'generated', '.env*', '*.log',
-        '*firebase*.json', '*.pem', '*.key'))
+        'secrets', '*firebase*.json', '*.pem', '*.key', '*.p12', '*.jks'))
     for project in (cli, BACKEND):
         run('npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', cwd=project, timeout=300)
     if not args.release:
@@ -765,8 +774,10 @@ def runtime_logs():
     check(run('docker','exec',cid,'psql','-U','postgres','-d','auth_test','-Atc',
               "SELECT count(*) FROM services WHERE name='Mobile Booking'") == '0',
           'Booking fixtures leaked into mobile database')
-    check(not re.search(r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic plan|Synthetic rationale|Synthetic procedure|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd', log),
-          'Backend runtime error')
+    # Report only the static rule number, never the match, URL or request.
+    rules = r'"status":5|Unhandled|Exception|Bearer |startup_failed|@example\.test|Kiểm Thử|0912345678|Synthetic plan|Synthetic rationale|Synthetic procedure|Synthetic complaint|Synthetic addition|Synthetic desk note|/patients|\b\d{12}\b|fingerprint|cccd'.split('|')
+    hits = [i for i, rule in enumerate(rules, 1) if re.search(rule, log)]
+    check(not hits, 'Backend runtime error, rule IDs ' + str(hits))
     print('PASS runtime logs')
 
 

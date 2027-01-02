@@ -1,0 +1,16 @@
+steps:
+  - checkout: self
+    persistCredentials: "false"
+    clean: "true"
+  - bash: |
+      set -euo pipefail
+      test "$(node -v)" = v26.15.1
+      trivy fs --offline-scan --skip-db-update --skip-java-db-update --scanners vuln,secret --exit-code 1 --severity HIGH,CRITICAL --quiet --format json . > /dev/null
+      cd backend
+      npm ci --ignore-scripts --no-audit
+      npm run db:validate
+      npm run build
+      npm run lint:generated
+      npm run test:generated
+      npm run openapi
+      git diff --exit-code --quiet -- openapi.json

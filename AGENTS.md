@@ -165,4 +165,10 @@ Keep Azure DevOps integration planning-only until v0.22.0. Gradle signs Flutter 
 
 ## Permanent recovery requirement
 
-Every release introducing, retiring, relocating or rotating configuration, keys, credentials, runtime secrets or service dependencies must update [inventory](docs/BACKUP_INVENTORY.md) and [recovery](docs/MACHINE_RECOVERY.md). Review before Production activation and disclose missing critical backups in acceptance reports. Never infer backup from local existence. Require separate authorization and an explicitly selected encrypted offline destination before any copy. Never commit secrets or backup archives.
+From v0.22.0 the operator approves standard ZIP without archive encryption or passphrase for essential credentials only in personal iCloud Drive at $HOME/Library/Mobile Documents/com~apple~CloudDocs/PiDentalClinic. This is cloud storage. Anyone who can read it can recover all included secrets. Never share this directory, export other Keychain entries, add credentials to arguments or logs, or commit archives. Source, Git and journals are managed separately by the operator. Report unpushed commits. Never push.
+
+Every release must use release_tracker.py run commit so backup_credentials.py creates or verifies bk_credential_vX.Y.Z.zip before committing. Every separately authorized credential update must use release_tracker.py run credential-change with a reviewed local updater taking no secrets on its command line. The hook runs automatically even on updater failure. For manual provider changes immediately run python3 -B scripts/backup_credentials.py after updating custody. No background observation of unrelated Keychain items. Never overwrite or automatically delete backups. Verify CRC, isolated recovery and iCloud upload status. Apply [recovery](docs/MACHINE_RECOVERY.md) and update [inventory](docs/BACKUP_INVENTORY.md) at each configuration change. Rehearse quarterly. Permission for these scoped checks never grants rotation, provisioning, deployment or changes to IAM. No backup passphrase setup.
+
+## v0.22.0 boundary
+
+Only the approved recovered signing fixture may use the restored upload password. Verify APK and AAB independently. Follow [gates](docs/releases/v0.22.0.md). Same-origin Cloud Run Web approved for design only. Stop after the two local commits. Do not begin v0.22.1 automatically.

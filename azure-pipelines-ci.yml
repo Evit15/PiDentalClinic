@@ -1,0 +1,47 @@
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: [main]
+pool:
+  name: PiDental-Ephemeral
+jobs:
+  - job: Backend
+    steps:
+      - template: ci/backend.yml
+      - bash: |
+          set -euo pipefail
+          bash scripts/rehearse_grants.sh
+          node --test scripts/recovery.test.mjs
+          node --test ci/cloud.test.mjs
+          python3 -B ci/test_artifacts.py
+          ruby ci/validate.rb
+          cd backend
+          node --test verification/neon-*.test.mjs
+          node verification/payments.mjs
+          docker build -t pidental-api:$BUILD_SOURCEVERSION .
+          trivy image --offline-scan --skip-db-update --skip-java-db-update --scanners vuln --exit-code 1 --severity HIGH,CRITICAL pidental-api:$BUILD_SOURCEVERSION
+          docker save pidental-api:$BUILD_SOURCEVERSION -o "$BUILD_ARTIFACTSTAGINGDIRECTORY/api.tar"
+          cd ..
+          bash ci/metadata.sh
+      - publish: $(Build.ArtifactStagingDirectory)
+        artifact: api
+  - job: Web
+    steps:
+      - template: ci/backend.yml
+      - bash: |
+          set -euo pipefail
+          cd admin-web
+          npm ci --ignore-scripts --no-audit
+          npm run lint
+          npm run typecheck
+          npm run unit
+          npm run bundle
+          for WEB_ENGINE in chromium webkit; do
+            export WEB_ENGINE
+            npm test
+          done
+  - job: Flutter
+    steps:
+      - bash: bash ci/flutter.sh

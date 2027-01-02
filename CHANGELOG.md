@@ -224,3 +224,10 @@
 - Re-estimated the same 21 Android milestones at 48 five-hour sessions with 76 pending tasks.
 
 No release has been published.
+
+## v0.22.0 · 2027-01-02
+
+- Enforce private response headers and generated request IDs even for environment rejection. Reject equivalent hex secrets and mixed-case repeated bytes.
+- Exclude Android app data from automatic backup and device transfer.
+- Exercise restricted PostgreSQL runtime permissions, standard ZIP iCloud credential recovery and isolated drills and local CI readiness. Production remains disabled.
+- Verify scoped iCloud ZIP recovery, restored signing and consumer-specific secret controls. Record approved D-10 operational targets and restrict Firebase CLI test inputs.

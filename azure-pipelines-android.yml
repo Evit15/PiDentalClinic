@@ -1,0 +1,38 @@
+trigger: none
+pr: none
+pool:
+  name: PiDental-Protected
+jobs:
+  - deployment: Sign
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    environment: pidental-signing
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - download: none
+            - checkout: self
+              persistCredentials: "false"
+            - task: DownloadSecureFile@1
+              name: store
+              inputs:
+                secureFile: pidental-upload.p12
+            - task: DownloadSecureFile@1
+              name: firebase
+              inputs:
+                secureFile: pidental-prod-google-services.json
+            - bash: |
+                set -euo pipefail
+                install -Dm600 "$(firebase.secureFilePath)" android/app/src/prod/google-services.json
+                bash ci/flutter.sh
+            - bash: bash ci/sign.sh
+              env:
+                ANDROID_KEYSTORE_PATH: $(store.secureFilePath)
+                ANDROID_KEYSTORE_PASSWORD: $(PiDentalStorePassword)
+                ANDROID_KEY_PASSWORD: $(PiDentalKeyPassword)
+                ANDROID_KEY_ALIAS: pidental-upload
+                ANDROID_PACKAGE_NAME: vn.pidental.pi_dental_clinic.prod
+                API_BASE_URL: $(ApprovedProductionApi)
+                LAST_CODE: $(LastPublishedCode)
+            - publish: $(Build.ArtifactStagingDirectory)
+              artifact: android

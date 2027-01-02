@@ -263,3 +263,11 @@ Isolated role testing approved and completed. Final B07 suite 50/50 passed, zero
 
 
 **B07 PASS · 2027-01-02 ICT.** Operator executed the one approved server-side binding on old-boat-02048738 / br-broad-field-brbm4cjm / neondb. COMMIT acknowledged, independently committed by pg_xact_status. Both routes matched 180007 and three roles. Independent authentication passed for pidental_runtime pooled, pidental_inspect direct with read-only default, and pidental_migrate direct for offline use. Each is NOINHERIT without superuser, role/database creation, replication, RLS bypass, ownership, direct grants, persistent CREATE or membership, inheritance or SET path to neon_superuser. Each has one incoming owner administration edge without SET or INHERIT. PUBLIC CONNECT, TEMP and public USAGE remain. No PUBLIC CREATE. Provider roles and exact nine default privileges matched, with no application path. No unexpected logins, writable schemas, accessible relations, executable definers, application objects or migration history. Both one-time authorizations consumed. Never replay provisioning.
+
+## v0.22.0 design checkpoint
+
+2027-01-02 ICT. Both read-only DEV routes matched IDs and 180007 with 18 finished checksums. No fresh authenticated PROD or recovery assertion. Azure definitions now exist locally only. See [operations](OPERATIONS.md) and [sizing](FINOPS.md). Former PG17 host and ID absent from active application source search. Historical evidence of empty replacement and B07 does not prove former project data, recovery independence or external references. Preserve obsolete Keychain references under item 18. No retirement without fresh owner inventory and separately approved loss of history, endpoints and credentials.
+
+### v0.22.0 operator decision
+
+Cloud Run Web with a same-origin proxy approved. No service created. Standard iCloud ZIP exception replaces historical encrypted offline archive policy only for allowlisted local credential custody. [Inventory](BACKUP_INVENTORY.md) and [D-10 targets](MACHINE_RECOVERY.md#d-10-targets) control. Uploaded flag confirmed on macOS. No new service subscription. Provider disaster recovery remains independently unverified.

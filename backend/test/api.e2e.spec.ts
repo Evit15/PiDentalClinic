@@ -424,3 +424,35 @@ test('global validation rejects invalid and extra fields and hides exception det
     message: 'Internal Server Error',
   });
 });
+
+test('early environment denials receive private headers and fresh server IDs', async (t) => {
+  const app = await createApp(
+    readEnvironment({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://127.0.0.1:1/unreachable',
+    }),
+  );
+  t.after(() => app.close());
+  await app.listen(0, '127.0.0.1');
+  const ids = new Set();
+  for (let i = 0; i < 2; i++) {
+    const response = await fetch(await app.getUrl(), {
+      headers: {
+        'x-pidental-environment': 'wrong',
+        'x-request-id': 'untrusted',
+      },
+    });
+    assert.equal(response.status, 409);
+    const headers = response.headers;
+    assert.equal(headers.get('cache-control'), 'private, no-store');
+    assert.equal(headers.get('x-powered-by'), null);
+    assert.equal(headers.get('x-frame-options'), 'DENY');
+    assert.equal(headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(headers.get('referrer-policy'), 'no-referrer');
+    const id = headers.get('x-request-id');
+    assert.match(id ?? '', /^(?:[A-F0-9]{8}-){3}[A-F0-9]{8}$/);
+    ids.add(id);
+    await response.text();
+  }
+  assert.equal(ids.size, 2);
+});
