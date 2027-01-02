@@ -271,3 +271,7 @@ Isolated role testing approved and completed. Final B07 suite 50/50 passed, zero
 ### v0.22.0 operator decision
 
 Cloud Run Web with a same-origin proxy approved. No service created. Standard iCloud ZIP exception replaces historical encrypted offline archive policy only for allowlisted local credential custody. [Inventory](BACKUP_INVENTORY.md) and [D-10 targets](MACHINE_RECOVERY.md#d-10-targets) control. Uploaded flag confirmed on macOS. No new service subscription. Provider disaster recovery remains independently unverified.
+
+### Temporary iCloud synchronization exception · v0.22.1 onward
+
+Check upload status once. When remote iCloud synchronization alone is unavailable, record **PENDING — OPERATOR WILL RESOLVE** and continue local finalization. Preserve the approved local ZIP and prior generations. Do not wait for sync, repeatedly retry, remove files or buy storage. Creation or verification by the approved hook, allowlist completeness, CRC and isolated restoration remain mandatory. Never report remote upload as successful without evidence.

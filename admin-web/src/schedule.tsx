@@ -1,3 +1,5 @@
+import { Select } from "./select";
+import { Feedback } from "./brand";
 import { useEffect, useRef, useState } from "react";
 import { request } from "./api";
 import type { WorkspaceProps } from "./workspace";
@@ -77,7 +79,7 @@ function Intervals({
             {weekly && (
               <label>
                 Ngày
-                <select
+                <Select
                   value={span.weekday}
                   onChange={(e) => change({ weekday: Number(e.target.value) })}
                 >
@@ -86,7 +88,7 @@ function Intervals({
                       {name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             <label>
@@ -296,7 +298,7 @@ export function SchedulePanel({
     <section className="workspace">
       <small>GIỜ VIỆT NAM</small>
       <h1>Lịch bác sĩ</h1>
-      <div role="status">{busy ? "Đang xử lý…" : notice}</div>
+      <Feedback>{busy ? "Đang xử lý…" : notice}</Feedback>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         {mode ? (
@@ -313,7 +315,7 @@ export function SchedulePanel({
             {mode !== "week" && (
               <label>
                 Ngoại lệ
-                <select
+                <Select
                   value={kind}
                   onChange={(e) => choose(e.target.value as Kind)}
                 >
@@ -322,7 +324,7 @@ export function SchedulePanel({
                       {label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {(mode === "week" || kind !== "FULL_DAY_OFF") && (
@@ -356,7 +358,7 @@ export function SchedulePanel({
             <div className="inline">
               <label>
                 Bác sĩ
-                <select
+                <Select
                   aria-label="Bác sĩ"
                   value={doctor?.id ?? ""}
                   onChange={(e) => {
@@ -373,7 +375,7 @@ export function SchedulePanel({
                       {d.own ? " · Tôi" : ""} · {d.id.slice(0, 8)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {page > 1 && (
                 <button onClick={() => load(page - 1)}>Trang trước</button>
@@ -481,11 +483,11 @@ export function SchedulePanel({
                     >
                       <label>
                         Ngày xem trước
-                        <select name="day" onChange={() => preview(undefined)}>
+                        <Select name="day" onChange={() => preview(undefined)}>
                           {schedule.days.map((d) => (
                             <option key={d.date}>{d.date}</option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                       <label>
                         Thời lượng (phút)
@@ -545,7 +547,7 @@ export function SchedulePanel({
                 >
                   <label>
                     Bước thời gian
-                    <select
+                    <Select
                       key={settings.version}
                       name="minutes"
                       defaultValue={settings.slotIntervalMinutes}
@@ -553,7 +555,7 @@ export function SchedulePanel({
                       {[5, 10, 15, 20, 30, 60].map((n) => (
                         <option key={n}>{n}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <button>Lưu cấu hình</button>
                 </form>

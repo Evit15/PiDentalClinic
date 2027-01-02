@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -219,7 +221,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
     button('Lịch sử lịch hẹn', () => go(_Step.timeline)),
   ];
   List<Widget> filters() => [
-    ExpansionTile(
+    piExpansion(
       title: const Text('Tìm và lọc lịch hẹn'),
       children: [
         TextFormField(
@@ -231,7 +233,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
             load();
           },
         ),
-        DropdownButtonFormField<String>(
+        piSelectField<String>(
           initialValue: statusFilter ?? '',
           decoration: const InputDecoration(labelText: 'Trạng thái'),
           items: [
@@ -641,7 +643,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
 
   Widget button(String text, VoidCallback action) =>
       FilledButton(onPressed: busy ? null : action, child: Text(text));
-  Widget tile(String name, String subtitle, VoidCallback tap) => Card(
+  Widget tile(String name, String subtitle, VoidCallback tap) => piCard(
     child: ListTile(
       title: Text(name),
       subtitle: Text(subtitle),
@@ -746,6 +748,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
       if (step == _Step.times) ...[
         const Text('Giờ Việt Nam · Chỉ hiển thị giờ còn trống'),
         Row(
+          spacing: PiBrand.gap,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             IconButton(
@@ -859,7 +862,8 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
     if (step == _Step.times) {
       result.add(
         Wrap(
-          spacing: 8,
+          spacing: PiBrand.gap,
+          runSpacing: PiBrand.gap,
           children: [
             for (final s in rows.map(Slot.new))
               ActionChip(
@@ -892,8 +896,8 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
           case _Step.arrivals:
             final waiting = ['WAITING', 'ASSIGNED'].contains(row['status']);
             result.add(
-              Card(
-                child: Column(
+              piCard(
+                child: PiColumn(
                   children: [
                     ListTile(
                       title: Text(
@@ -987,6 +991,7 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
     if (more || page > 1) {
       result.add(
         Row(
+          spacing: PiBrand.gap,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             if (page > 1)
@@ -1027,13 +1032,11 @@ class _FlowState extends ConsumerState<_Flow> with WidgetsBindingObserver {
     }
     final refreshable =
         step != _Step.review && step != _Step.success && !denied;
-    final body = SingleChildScrollView(
+    final body = PiScrollView(
       key: ValueKey((step, page)),
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      child: Column(
+      child: PiColumn(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
         children: content(),
       ),
     );

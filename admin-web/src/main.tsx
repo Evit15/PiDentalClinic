@@ -1,3 +1,5 @@
+import { Select } from "./select";
+import { Brand, Feedback } from "./brand";
 import { Dashboard } from "./dashboard";
 import { Billing } from "./billing";
 import { Appointments } from "./appointments";
@@ -73,13 +75,13 @@ function RoleSelect() {
   return (
     <label>
       Vai trò
-      <select name="role">
+      <Select name="role">
         {Object.entries(roles).map(([k, v]) => (
           <option key={k} value={k}>
             {v}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -315,17 +317,19 @@ function App() {
   const active = user?.stage === "active";
   return (
     <>
-      <header>
-        <strong>
-          <b>π</b> PiDental
-        </strong>
-        <span>{user?.clinic ?? "Quản trị phòng khám"}</span>
-        {user && (
-          <button disabled={busy || saving} onClick={() => run("logout")}>
+      {user && (
+        <header>
+          <Brand compact />
+          <span>{user?.clinic ?? "Quản trị phòng khám"}</span>
+          <button
+            className="secondary"
+            disabled={busy || saving}
+            onClick={() => run("logout")}
+          >
             Đăng xuất
           </button>
-        )}
-      </header>
+        </header>
+      )}
       <main className={active ? "wide" : ""}>
         <fieldset disabled={busy}>
           {active && (
@@ -379,9 +383,10 @@ function App() {
             />
           ) : (
             <section>
+              {!user && <Brand />}
               <small>{user?.username ?? "CỔNG NHÂN VIÊN"}</small>
               <h1>{labels[screen]}</h1>
-              <div role="status">{busy ? "Đang xử lý…" : message}</div>
+              <Feedback>{busy ? "Đang xử lý…" : message}</Feedback>
               {user && !user.recent && (
                 <p>
                   Đăng nhập lại để thay đổi thông tin bảo mật hoặc quyền truy

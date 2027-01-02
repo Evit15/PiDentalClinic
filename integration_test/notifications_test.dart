@@ -116,6 +116,11 @@ void main() {
     await wait(find.byTooltip('Thông báo, ${list.length} chưa đọc'));
     await tap(find.byType(NoticeBell));
     await wait(find.text('Thông báo'));
+    await tap(find.byTooltip('Cài đặt thông báo'));
+    await tap(find.text('Thời gian nhắc trước (phút)'));
+    await wait(find.text('Nhắc trước (phút)'));
+    await tap(find.text('Hủy'));
+    await tap(find.byType(BackButton));
     await tap(find.text('Lịch hẹn đã bị hủy.'));
     await wait(find.text('Thông tin lịch hẹn'));
     expect((await rows()).where((r) => r['readAt'] != null), hasLength(1));

@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+
 import '../appointments/domain/booking.dart';
 import 'push.dart';
 
@@ -229,7 +231,7 @@ class _InboxState extends ConsumerState<Inbox> {
           ),
           data: (data) => RefreshIndicator(
             onRefresh: refresh,
-            child: ListView(
+            child: PiList(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 if (busy) const LinearProgressIndicator(),

@@ -1,3 +1,5 @@
+import { Select } from "./select";
+import { Feedback } from "./brand";
 import { request } from "./api";
 import { sections, translate, type Row, type Area, type Data } from "./domain";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -280,7 +282,7 @@ export function Workspace({
     >
       <small>PHÒNG KHÁM</small>
       <h1>{sections[area]}</h1>
-      <div role="status">{busy ? "Đang xử lý…" : notice}</div>
+      <Feedback>{busy ? "Đang xử lý…" : notice}</Feedback>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         {(history || row || editing) && (
@@ -322,10 +324,13 @@ export function Workspace({
             <Details row={row} />
             <div className="inline">
               {editable && !archived && (
-                <button onClick={() => edit(true)}>Chỉnh sửa</button>
+                <button className="primary" onClick={() => edit(true)}>
+                  Chỉnh sửa
+                </button>
               )}
               {admin && !access && !members && (
                 <button
+                  className={archived ? "secondary" : "danger"}
                   onClick={() => {
                     if (
                       confirm(
@@ -392,7 +397,7 @@ export function Workspace({
               {(access || (!members && (patients ? admin : editor))) && (
                 <label>
                   Trạng thái
-                  <select
+                  <Select
                     name="status"
                     defaultValue={String(filter.status ?? "")}
                   >
@@ -412,19 +417,19 @@ export function Workspace({
                         {translate(s) || "Tất cả"}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               {patients && (
                 <label>
                   Sắp xếp
-                  <select
+                  <Select
                     name="sort"
                     defaultValue={String(filter.sort ?? "created")}
                   >
                     <option value="created">Ngày tạo</option>
                     <option value="name">Họ tên</option>
-                  </select>
+                  </Select>
                 </label>
               )}
               {area === "services" && (

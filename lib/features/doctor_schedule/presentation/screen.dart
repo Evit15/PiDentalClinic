@@ -1,3 +1,4 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -251,9 +252,8 @@ class _State extends ConsumerState<_Board> {
     onPressed: () => v == _View.edit ? edit() : open(v),
     child: Text(v.title),
   );
-  Widget selector() => DropdownButton<String>(
+  Widget selector() => piDropdown<String>(
     value: selected!.id,
-    isExpanded: true,
     items: [
       for (final doc in doctors)
         DropdownMenuItem(
@@ -270,6 +270,7 @@ class _State extends ConsumerState<_Board> {
     },
   );
   Widget navigation() => Row(
+    spacing: PiBrand.gap,
     children: [
       IconButton(
         tooltip: 'Tuần trước',
@@ -302,60 +303,58 @@ class _State extends ConsumerState<_Board> {
   );
   Widget dayCard(ScheduleDay day) {
     final r = day.working;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => open(_View.daily, day.date),
-                    child: Text(
-                      '${weekdays[day.date.weekday - 1]} · ${keyDate(day.date)}',
-                    ),
+    return piCard(
+      child: PiColumn(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: PiBrand.gap,
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => open(_View.daily, day.date),
+                  child: Text(
+                    '${weekdays[day.date.weekday - 1]} · ${keyDate(day.date)}',
                   ),
-                ),
-                if (canEdit)
-                  IconButton(
-                    tooltip: 'Thay đổi lịch theo ngày',
-                    onPressed: () => edit(day),
-                    icon: const Icon(Icons.edit_calendar_outlined),
-                  ),
-                if (canEdit && day.kind != null)
-                  IconButton(
-                    tooltip: 'Xóa ngoại lệ',
-                    onPressed: () => remove(day),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-              ],
-            ),
-            if (day.kind != null)
-              Text(
-                kinds[day.kind]!,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.bold,
                 ),
               ),
-            if (day.kind == 'BLOCK_INTERVALS')
-              Text('Tạm nghỉ: ${day.changes.join(", ")}'),
-            if (r.isEmpty) const Text('Không làm việc'),
-            for (var i = 0; i < r.length; i++) ...[
-              if (i > 0)
-                Text(
-                  'Nghỉ ${clock(r[i - 1].end)} – ${clock(r[i].start)}',
-                  style: Theme.of(context).textTheme.bodySmall,
+              if (canEdit)
+                IconButton(
+                  tooltip: 'Thay đổi lịch theo ngày',
+                  onPressed: () => edit(day),
+                  icon: const Icon(Icons.edit_calendar_outlined),
                 ),
-              Text(
-                r[i].toString(),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              if (canEdit && day.kind != null)
+                IconButton(
+                  tooltip: 'Xóa ngoại lệ',
+                  onPressed: () => remove(day),
+                  icon: const Icon(Icons.delete_outline),
+                ),
             ],
+          ),
+          if (day.kind != null)
+            Text(
+              kinds[day.kind]!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          if (day.kind == 'BLOCK_INTERVALS')
+            Text('Tạm nghỉ: ${day.changes.join(", ")}'),
+          if (r.isEmpty) const Text('Không làm việc'),
+          for (var i = 0; i < r.length; i++) ...[
+            if (i > 0)
+              Text(
+                'Nghỉ ${clock(r[i - 1].end)} – ${clock(r[i].start)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            Text(
+              r[i].toString(),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -372,9 +371,8 @@ class _State extends ConsumerState<_Board> {
       Text(selected!.name),
       if (!weekly) ...[
         TextButton(onPressed: pick, child: Text(keyDate(date))),
-        DropdownButton<String>(
+        piDropdown<String>(
           value: kind,
-          isExpanded: true,
           items: [
             for (final k in kinds.entries)
               DropdownMenuItem(value: k.key, child: Text(k.value)),
@@ -393,42 +391,40 @@ class _State extends ConsumerState<_Board> {
       ],
       if (!off)
         for (var i = 0; i < draft.length; i++)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                children: [
-                  if (weekly)
-                    Text(
-                      weekdays[i],
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  Intervals(
-                    rows: draft[i],
-                    onChange: (rows) => setState(() {
-                      draft[i] = rows;
-                      dirty = true;
-                    }),
-                    copy: !weekly
-                        ? null
-                        : () async {
-                            final days = await copyDays(context, i);
-                            if (days != null && mounted) {
-                              setState(() {
-                                for (final day in days) {
-                                  draft[day] = [...draft[i]];
-                                }
-                                dirty = true;
-                              });
-                            }
-                          },
+          piCard(
+            child: PiColumn(
+              children: [
+                if (weekly)
+                  Text(
+                    weekdays[i],
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                ],
-              ),
+                Intervals(
+                  rows: draft[i],
+                  onChange: (rows) => setState(() {
+                    draft[i] = rows;
+                    dirty = true;
+                  }),
+                  copy: !weekly
+                      ? null
+                      : () async {
+                          final days = await copyDays(context, i);
+                          if (days != null && mounted) {
+                            setState(() {
+                              for (final day in days) {
+                                draft[day] = [...draft[i]];
+                              }
+                              dirty = true;
+                            });
+                          }
+                        },
+                ),
+              ],
             ),
           ),
       if (!ready) const Text('Kiểm tra các khoảng giờ trước khi lưu.'),
       Row(
+        spacing: PiBrand.gap,
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           TextButton(onPressed: back, child: const Text('Hủy')),
@@ -498,6 +494,7 @@ class _State extends ConsumerState<_Board> {
             ),
           ),
         Row(
+          spacing: PiBrand.gap,
           children: [
             TextButton(
               onPressed: page == 1
@@ -523,7 +520,11 @@ class _State extends ConsumerState<_Board> {
     }
     return [
       if (view == _View.week && widget.access.admin)
-        Wrap(children: [action(_View.settings), action(_View.audit)]),
+        Wrap(
+          spacing: PiBrand.gap,
+          runSpacing: PiBrand.gap,
+          children: [action(_View.settings), action(_View.audit)],
+        ),
       if (selected == null)
         const Text('Chưa có bác sĩ')
       else ...[
@@ -550,7 +551,8 @@ class _State extends ConsumerState<_Board> {
               const Text('Không có khung giờ khả dụng')
             else
               Wrap(
-                spacing: 6,
+                spacing: PiBrand.gap,
+                runSpacing: PiBrand.gap,
                 children: [
                   for (final s in schedule!.slots) Chip(label: Text(s.label)),
                 ],
@@ -558,6 +560,8 @@ class _State extends ConsumerState<_Board> {
         ] else ...[
           if (view == _View.week)
             Wrap(
+              spacing: PiBrand.gap,
+              runSpacing: PiBrand.gap,
               children: [
                 if (canEdit) action(_View.edit),
                 action(_View.exceptions),
@@ -602,11 +606,10 @@ class _State extends ConsumerState<_Board> {
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
                 onRefresh: editing ? () async {} : () => load(refresh: true),
-                child: SingleChildScrollView(
+                child: PiScrollView(
                   key: ValueKey(view),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
+                  child: PiColumn(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (error != null) ...[

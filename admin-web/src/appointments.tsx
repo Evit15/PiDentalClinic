@@ -1,3 +1,5 @@
+import { Select } from "./select";
+import { Feedback } from "./brand";
 import { Clinical, type RecordView } from "./clinical";
 import type { Service } from "./dental-controls";
 import { useEffect, useRef, useState } from "react";
@@ -417,7 +419,7 @@ export function Appointments({
   return (
     <section className="workspace">
       <h2>Lịch hẹn</h2>
-      <p role="status">{message}</p>
+      <Feedback>{message}</Feedback>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         <div className="inline">
@@ -430,6 +432,7 @@ export function Appointments({
           ].map((m) => (
             <button
               key={m}
+              className={m === "Đặt lịch" ? "primary" : undefined}
               aria-pressed={mode === m}
               onClick={() => {
                 if ((choosing || action) && !confirm("Bỏ lựa chọn hiện tại?"))
@@ -478,17 +481,17 @@ export function Appointments({
                 {desk && (
                   <label>
                     Bác sĩ
-                    <select
+                    <Select
                       name="doctorId"
                       defaultValue={String(filter.doctorId || "")}
                     >
                       <Options rows={filters} />
-                    </select>
+                    </Select>
                   </label>
                 )}
                 <label>
                   Trạng thái
-                  <select
+                  <Select
                     name="status"
                     defaultValue={String(filter.status || "")}
                   >
@@ -500,7 +503,7 @@ export function Appointments({
                           {v}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </label>
                 {mode === "Trong ngày" ? (
                   <>
@@ -515,26 +518,26 @@ export function Appointments({
                     {desk && roles.includes("DOCTOR") && (
                       <label>
                         Phạm vi
-                        <select
+                        <Select
                           name="view"
                           defaultValue={String(filter.view || "")}
                         >
                           <option value="">Tổng hợp</option>
                           <option value="desk">Tiếp đón</option>
                           <option value="doctor">Ca của tôi</option>
-                        </select>
+                        </Select>
                       </label>
                     )}
                     <label>
                       Nguồn
-                      <select
+                      <Select
                         name="source"
                         defaultValue={String(filter.source || "")}
                       >
                         <option value="">Tất cả</option>
                         <option value="APPOINTMENT">Hẹn trước</option>
                         <option value="WALK_IN">Trực tiếp</option>
-                      </select>
+                      </Select>
                     </label>
                   </>
                 ) : (
@@ -748,21 +751,21 @@ export function Appointments({
                 </strong>
                 <label>
                   Dịch vụ
-                  <select name="serviceId" required>
+                  <Select name="serviceId" required>
                     <Options rows={services} />
-                  </select>
+                  </Select>
                 </label>
               </>
             )}
             <label>
               Bác sĩ khám
-              <select
+              <Select
                 name="doctorId"
                 required
                 defaultValue={selected?.doctorId}
               >
                 <Options rows={doctors} />
-              </select>
+              </Select>
             </label>
             <label>
               Ngày khám
@@ -811,39 +814,39 @@ export function Appointments({
             {choosing && (
               <label>
                 Giờ khám
-                <select name="start" required>
+                <Select name="start" required>
                   <option value="">Chọn giờ</option>
                   {slots?.slots.map((s) => (
                     <option key={s.start} value={s.start}>
                       {stamp(s.start)} – {stamp(s.end)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {["assign", "reassign"].includes(action) && (
               <label>
                 Phân cho bác sĩ
-                <select name="doctorId" required>
+                <Select name="doctorId" required>
                   <Options
                     rows={daily!.doctors.filter(
                       (x) => x.id !== selected?.doctorId,
                     )}
                   />
-                </select>
+                </Select>
               </label>
             )}
             {["REJECT", "CANCEL", "RESCHEDULE", "void"].includes(action) && (
               <label>
                 Lý do
-                <select required name="reason">
+                <Select required name="reason">
                   <option value="">Chọn lý do</option>
                   {Object.entries(reasons).map(([k, v]) => (
                     <option value={k} key={k}>
                       {v}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             <button>

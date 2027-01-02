@@ -1,3 +1,5 @@
+import 'picker_checks.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:pi_dental_clinic/features/billing/billing.dart' show vnd;
 import 'package:uuid/uuid.dart';
@@ -275,6 +277,8 @@ void bookingWorkflow({required bool noGrant}) {
     final initial = await byCode(first);
     await press('Đổi lịch hẹn');
     await press('doctor');
+    await tap(find.textContaining(RegExp(r'^\d{2}/\d{2}/\d{4}$')).first);
+    await cancelPicker(t, DatePickerDialog);
     await tap(find.byTooltip('Ngày sau'));
     await press('11:00');
     await wait(find.textContaining('Lịch cũ'));
@@ -344,6 +348,15 @@ void bookingWorkflow({required bool noGrant}) {
     final unrelated = items.firstWhere((r) => r['doctorName'] == 'multi');
     final visitLabel = "${visit['appointmentCode']} · $parent";
     await press('Lịch hẹn');
+    await press('Tất cả bệnh nhân');
+    await wait(find.text('Chọn hồ sơ bệnh nhân'));
+    await back();
+    await press('Tìm và lọc lịch hẹn');
+    await press('Khoảng ngày');
+    await cancelPicker(t, DateRangePickerDialog);
+    await press('Tất cả bác sĩ');
+    await wait(find.text('Lọc theo bác sĩ'));
+    await back();
     await press('Lịch khám hôm nay');
     await wait(find.text(visitLabel));
     await tap(
@@ -406,6 +419,8 @@ void bookingWorkflow({required bool noGrant}) {
     expect(find.text('Dữ liệu có thể đã cũ.'), findsNothing);
     await tap(find.byTooltip('Ngày sau'));
     await wait(find.text(next.toIso8601String().split('T').first));
+    await press(next.toIso8601String().split('T').first);
+    await cancelPicker(t, DatePickerDialog);
     await press('Hôm nay');
     await wait(find.text(doctors['today']));
     await tap(find.byType(DropdownButtonFormField<String>).first);
@@ -444,6 +459,17 @@ void bookingWorkflow({required bool noGrant}) {
       lessThan(t.getTopLeft(find.text('$code · $guest')).dy),
     );
     await press('Phân công bác sĩ');
+    final choices = find.descendant(
+      of: find.byType(SimpleDialog),
+      matching: find.byType(ListTile),
+    );
+    expect(choices.evaluate().length, greaterThan(1));
+    for (var i = 1; i < choices.evaluate().length; i++) {
+      expect(
+        t.getRect(choices.at(i)).top - t.getRect(choices.at(i - 1)).bottom,
+        closeTo(12, 0.1),
+      );
+    }
     await tap(find.widgetWithText(ListTile, 'multi'));
     await press('Đồng ý');
     await wait(find.textContaining('Đang chờ khám'));
@@ -580,6 +606,10 @@ void bookingWorkflow({required bool noGrant}) {
             await press('18\n–');
             await press('Nhai');
             await press('Chẩn đoán · Synthetic diagnosis');
+          }
+          if (n == 1) {
+            await tap(find.textContaining('Ngày dự kiến ·').last);
+            await cancelPicker(t, DatePickerDialog);
           }
           await enter('Chỉ định', 'Synthetic item $n');
           await press('Lưu hạng mục');
@@ -948,6 +978,9 @@ void bookingWorkflow({required bool noGrant}) {
     await wait(find.text('Số dư hiện tại'));
     await back();
     await reopen();
+    await press('Nhật ký tài chính');
+    await wait(find.text('Nhật ký tài chính'));
+    await back();
     await tap(find.text('Giảm theo dòng').first);
     await enter('Số tiền (VND)', '1.2');
     await enter('Lý do', 'Synthetic');
@@ -1093,6 +1126,8 @@ void bookingWorkflow({required bool noGrant}) {
     expect(find.text('Bệnh nhân quay lại'), findsOneWidget);
     await press('Tổng quan phòng khám');
     await wait(find.text('Tài chính trong kỳ'));
+    await press('Tùy chọn');
+    await cancelPicker(t, DateRangePickerDialog);
     await press('7 ngày qua');
     await wait(find.text('Tổng quan vận hành'));
     await tap(find.byTooltip('Làm mới'));

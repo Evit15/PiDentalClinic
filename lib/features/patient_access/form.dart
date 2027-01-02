@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../roles/roles.dart';
@@ -58,7 +60,7 @@ class _LinkFormState extends State<LinkForm> {
   @override
   Widget build(BuildContext context) => Form(
     key: form,
-    child: Column(
+    child: PiColumn(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(linkTitle, style: Theme.of(context).textTheme.titleLarge),
@@ -81,7 +83,7 @@ class _LinkFormState extends State<LinkForm> {
             validator: (v) => validate(e.key, v!.trim()),
             onSaved: (v) => fields[e.key] = v!.trim(),
           ),
-        DropdownButtonFormField<Relationship>(
+        piSelectField<Relationship>(
           initialValue: relationship,
           decoration: const InputDecoration(labelText: 'Quan hệ với bệnh nhân'),
           items: [
@@ -90,7 +92,7 @@ class _LinkFormState extends State<LinkForm> {
           ],
           onChanged: (r) => relationship = r!,
         ),
-        DropdownButtonFormField<String>(
+        piSelectField<String>(
           decoration: const InputDecoration(labelText: 'Ghi chú (nếu có)'),
           items: const [
             DropdownMenuItem(

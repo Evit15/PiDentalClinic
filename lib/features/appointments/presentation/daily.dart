@@ -1,3 +1,6 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
+
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
@@ -198,18 +201,23 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
         title: const Text('Phân công bác sĩ'),
         children: [
           const Padding(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.all(PiBrand.inset),
             child: Text(
               'Không giữ chỗ lịch hẹn. Kiểm tra giờ làm việc và lượt đang khám trước khi chọn.',
             ),
           ),
-          for (final d in s.doctors)
-            if (d['id'] != v.data['doctorId'])
-              ListTile(
-                title: Text(d['name']),
-                subtitle: Text('${hours(d)}\n${activity(d, s)}'),
-                onTap: () => Navigator.pop(ctx, d),
-              ),
+          PiColumn(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final d in s.doctors)
+                if (d['id'] != v.data['doctorId'])
+                  ListTile(
+                    title: Text(d['name']),
+                    subtitle: Text('${hours(d)}\n${activity(d, s)}'),
+                    onTap: () => Navigator.pop(ctx, d),
+                  ),
+            ],
+          ),
           if (!s.doctors.any((d) => d['id'] != v.data['doctorId']))
             const ListTile(title: Text('Không có bác sĩ phù hợp')),
         ],
@@ -284,7 +292,7 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
           builder: (ctx) => AlertDialog(
             scrollable: true,
             title: Text("${v.data['patient']} · ${v.data['code']}"),
-            content: Column(
+            content: PiColumn(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text("Tiếp nhận · ${stamp(DateTime.parse(r['arrivedAt']))}"),
@@ -348,80 +356,79 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
     final busy = data!.doctors.any(
       (d) => d['id'] == r['doctorId'] && d['busy'],
     );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    return piCard(
+      child: PiColumn(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            "${r['code']} · ${r['patient']}",
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            [
+              if (r['carryOver']) 'Từ ngày trước',
+              v.scheduled ? 'Có lịch hẹn' : 'Đến trực tiếp',
+              operationalLabel(v.status),
+            ].join(' · '),
+          ),
+          if (v.scheduled && filter.timeline && !filter.queue)
             Text(
-              "${r['code']} · ${r['patient']}",
-              style: Theme.of(context).textTheme.titleMedium,
+              ['NO_SHOW', 'CANCELLED', 'REJECTED'].contains(v.status)
+                  ? 'Không giữ chỗ'
+                  : 'Khung giờ đã giữ',
             ),
+          if (v.scheduled) Text("${Slot(r).label} · ${r['service']}"),
+          Text(r['doctor'] ?? 'Chưa phân công'),
+          if (v.scheduled &&
+              busy &&
+              ['PENDING', 'CONFIRMED', 'CHECKED_IN'].contains(v.status))
+            const Text('Bác sĩ đang khám lượt khác'),
+          if (r['arrivedAt'] != null)
             Text(
-              [
-                if (r['carryOver']) 'Từ ngày trước',
-                v.scheduled ? 'Có lịch hẹn' : 'Đến trực tiếp',
-                operationalLabel(v.status),
-              ].join(' · '),
+              "Đến · ${stamp(DateTime.parse(r['arrivedAt']))}${minutes == null ? '' : ' · Chờ $minutes phút'}",
             ),
-            if (v.scheduled && filter.timeline && !filter.queue)
-              Text(
-                ['NO_SHOW', 'CANCELLED', 'REJECTED'].contains(v.status)
-                    ? 'Không giữ chỗ'
-                    : 'Khung giờ đã giữ',
-              ),
-            if (v.scheduled) Text("${Slot(r).label} · ${r['service']}"),
-            Text(r['doctor'] ?? 'Chưa phân công'),
-            if (v.scheduled &&
-                busy &&
-                ['PENDING', 'CONFIRMED', 'CHECKED_IN'].contains(v.status))
-              const Text('Bác sĩ đang khám lượt khác'),
-            if (r['arrivedAt'] != null)
-              Text(
-                "Đến · ${stamp(DateTime.parse(r['arrivedAt']))}${minutes == null ? '' : ' · Chờ $minutes phút'}",
-              ),
-            if (r['startedAt'] != null)
-              Text("Bắt đầu · ${stamp(DateTime.parse(r['startedAt']))}"),
-            if (r['completedAt'] != null)
-              Text("Hoàn thành · ${stamp(DateTime.parse(r['completedAt']))}"),
-            Wrap(
-              children: [
-                if (!widget.desk &&
-                    (v.status == 'IN_PROGRESS' ||
-                        r['clinicalStatus'] == 'SIGNED'))
-                  TextButton(
-                    key: ValueKey('clinical-${v.id}'),
-                    onPressed: () async {
-                      await context.push('/clinical', extra: v);
-                      if (mounted) await refresh();
-                    },
-                    child: Text(
-                      v.status == 'IN_PROGRESS' ? 'Khám bệnh' : 'Hồ sơ khám',
+          if (r['startedAt'] != null)
+            Text("Bắt đầu · ${stamp(DateTime.parse(r['startedAt']))}"),
+          if (r['completedAt'] != null)
+            Text("Hoàn thành · ${stamp(DateTime.parse(r['completedAt']))}"),
+          Wrap(
+            spacing: PiBrand.gap,
+            runSpacing: PiBrand.gap,
+            children: [
+              if (!widget.desk &&
+                  (v.status == 'IN_PROGRESS' ||
+                      r['clinicalStatus'] == 'SIGNED'))
+                TextButton(
+                  key: ValueKey('clinical-${v.id}'),
+                  onPressed: () async {
+                    await context.push('/clinical', extra: v);
+                    if (mounted) await refresh();
+                  },
+                  child: Text(
+                    v.status == 'IN_PROGRESS' ? 'Khám bệnh' : 'Hồ sơ khám',
+                  ),
+                ),
+              if (v.scheduled)
+                TextButton(
+                  onPressed: () => widget.onDetail(v.id),
+                  child: const Text('Xem lịch hẹn'),
+                )
+              else ...[
+                TextButton(
+                  onPressed: () => history(v),
+                  child: const Text('Lịch sử tiếp nhận'),
+                ),
+                for (final op in v.actions)
+                  if (walkActions.containsKey(op) &&
+                      widget.desk != ['start', 'complete'].contains(op))
+                    TextButton(
+                      onPressed: () => change(v, op),
+                      child: Text(walkActions[op]!),
                     ),
-                  ),
-                if (v.scheduled)
-                  TextButton(
-                    onPressed: () => widget.onDetail(v.id),
-                    child: const Text('Xem lịch hẹn'),
-                  )
-                else ...[
-                  TextButton(
-                    onPressed: () => history(v),
-                    child: const Text('Lịch sử tiếp nhận'),
-                  ),
-                  for (final op in v.actions)
-                    if (walkActions.containsKey(op) &&
-                        widget.desk != ['start', 'complete'].contains(op))
-                      TextButton(
-                        onPressed: () => change(v, op),
-                        child: Text(walkActions[op]!),
-                      ),
-                ],
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -431,7 +438,7 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
     String? value,
     Map<String, String> options,
     ValueChanged<String?> update,
-  ) => DropdownButtonFormField<String>(
+  ) => piSelectField<String>(
     key: ValueKey((label, value)),
     initialValue: options.containsKey(value) ? value : null,
     isExpanded: true,
@@ -458,7 +465,7 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
           blocks.add((
             start,
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(PiBrand.inset),
               color: work
                   ? Theme.of(context).colorScheme.secondaryContainer
                   : Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -517,6 +524,8 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
     final queue = s.waiting.where((v) => !v.data['carryOver']);
     return [
       Wrap(
+        spacing: PiBrand.gap,
+        runSpacing: PiBrand.gap,
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -553,6 +562,8 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
       Text("Cập nhật · ${stamp(s.now)}"),
       if (widget.desk)
         Wrap(
+          spacing: PiBrand.gap,
+          runSpacing: PiBrand.gap,
           children: [
             TextButton(
               onPressed: widget.onBook,
@@ -575,8 +586,34 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
             ),
           ],
         ),
+      piCard(
+        color: Theme.of(context).colorScheme.primaryContainer,
+        child: piExpansion(
+          title: Text(
+            "Đang chờ ${summary['waiting']} · Đang khám ${summary['current']} · Hoàn thành ${summary['completed']}",
+          ),
+          subtitle: Text(
+            "Lịch hẹn ${summary['appointments']['total']} · Đến trực tiếp ${summary['walkIns']['total']}",
+          ),
+          children: [
+            for (final key in ['appointments', 'walkIns'])
+              ListTile(
+                title: Text(
+                  key == 'appointments' ? 'Có lịch hẹn' : 'Đến trực tiếp',
+                ),
+                subtitle: Text(
+                  [
+                    for (final e in (summary[key]['statuses'] as Json).entries)
+                      '${operationalLabel(e.key)} · ${e.value}',
+                  ].join('\n'),
+                ),
+              ),
+          ],
+        ),
+      ),
       Wrap(
-        spacing: 8,
+        spacing: PiBrand.gap,
+        runSpacing: PiBrand.gap,
         children: [
           ChoiceChip(
             label: const Text('Danh sách'),
@@ -627,30 +664,6 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
         for (final a in AppointmentStatus.values) a.code: a.label,
         ...walkLabels,
       }, (v) => filter.status = v),
-      Card(
-        child: ExpansionTile(
-          title: Text(
-            "Đang chờ ${summary['waiting']} · Đang khám ${summary['current']} · Hoàn thành ${summary['completed']}",
-          ),
-          subtitle: Text(
-            "Lịch hẹn ${summary['appointments']['total']} · Đến trực tiếp ${summary['walkIns']['total']}",
-          ),
-          children: [
-            for (final key in ['appointments', 'walkIns'])
-              ListTile(
-                title: Text(
-                  key == 'appointments' ? 'Có lịch hẹn' : 'Đến trực tiếp',
-                ),
-                subtitle: Text(
-                  [
-                    for (final e in (summary[key]['statuses'] as Json).entries)
-                      '${operationalLabel(e.key)} · ${e.value}',
-                  ].join('\n'),
-                ),
-              ),
-          ],
-        ),
-      ),
       if (!widget.desk || filter.doctorId != null)
         for (final d in s.doctors)
           if (!widget.desk || filter.doctorId == d['id'])
@@ -721,14 +734,12 @@ class _DailyState extends State<DailyDashboard> with WidgetsBindingObserver {
     body: SafeArea(
       child: RefreshIndicator(
         onRefresh: refresh,
-        child: SingleChildScrollView(
+        child: PiScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
           child: AbsorbPointer(
             absorbing: acting,
-            child: Column(
+            child: PiColumn(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
               children: [
                 if (loading) const LinearProgressIndicator(),
                 if (failures > 0) ...[

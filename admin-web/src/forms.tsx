@@ -1,3 +1,4 @@
+import { Select } from "./select";
 import { useState, type FormEvent } from "react";
 import { translate, type Area, type Row, type Save, type Data } from "./domain";
 import { request } from "./api";
@@ -76,7 +77,7 @@ export function Lookup({
       <span role="status">{state}</span>
       <label>
         {patients ? "Chọn bệnh nhân" : "Chọn nhóm dịch vụ"}
-        <select
+        <Select
           required={!optional}
           name={patients ? "patientId" : "categoryId"}
           defaultValue={patients ? "" : String(row?.categoryId ?? "")}
@@ -100,7 +101,7 @@ export function Lookup({
                   : r.name}
               </option>
             ))}
-        </select>
+        </Select>
       </label>
     </div>
   );
@@ -167,12 +168,12 @@ export function Editor({
           {input("dateOfBirth", "Ngày sinh", "date")}
           <label>
             Giới tính
-            <select name="gender" defaultValue={String(row?.gender ?? "")}>
+            <Select name="gender" defaultValue={String(row?.gender ?? "")}>
               <option value="">Chưa cung cấp</option>
               <option value="MALE">Nam</option>
               <option value="FEMALE">Nữ</option>
               <option value="OTHER">Khác</option>
-            </select>
+            </Select>
           </label>
           {input("phoneNumber", "Điện thoại", "tel", 30)}
           {input("email", "Email", "email", 254)}
@@ -272,7 +273,7 @@ export function Membership({ row, save }: { row: Row; save: Save }) {
         >
           <label>
             Vai trò
-            <select name="role">
+            <Select name="role">
               {["ADMIN", "DOCTOR", "RECEPTIONIST", "ASSISTANT", "PATIENT"].map(
                 (r) => (
                   <option key={r} value={r}>
@@ -281,7 +282,7 @@ export function Membership({ row, save }: { row: Row; save: Save }) {
                   </option>
                 ),
               )}
-            </select>
+            </Select>
           </label>
           <button>Thay đổi vai trò</button>
         </form>
@@ -326,12 +327,12 @@ export function Revoke({ row, save }: { row: Row; save: Save }) {
     >
       <label>
         Lý do thu hồi
-        <select name="reason" required>
+        <Select name="reason" required>
           <option value="">Chọn lý do</option>
           <option value="CONSENT_WITHDRAWN">Rút lại đồng ý</option>
           <option value="AUTHORITY_ENDED">Hết thẩm quyền</option>
           <option value="CORRECTION">Đính chính</option>
-        </select>
+        </Select>
       </label>
       <button>Thu hồi quyền</button>
     </form>
@@ -409,11 +410,11 @@ export function Review({ row, save, mark }: FormProps & { row: Row }) {
             ))}
             <label>
               Quyền lịch hẹn
-              <select name="rights">
+              <Select name="rights">
                 <option value="none">Không cấp</option>
                 <option value="read">Xem và đặt lịch</option>
                 <option value="manage">Xem, đặt và quản lý lịch</option>
-              </select>
+              </Select>
             </label>
             <button>Duyệt liên kết</button>
           </form>
@@ -432,7 +433,7 @@ export function Review({ row, save, mark }: FormProps & { row: Row }) {
           >
             <label>
               Quyết định khác
-              <select name="decision" required>
+              <Select name="decision" required>
                 <option value="">Chọn quyết định</option>
                 <option value="question/IDENTITY">Bổ sung danh tính</option>
                 <option value="question/AUTHORITY">Bổ sung thẩm quyền</option>
@@ -442,7 +443,7 @@ export function Review({ row, save, mark }: FormProps & { row: Row }) {
                 <option value="reject/NO_AUTHORITY">
                   Từ chối · Không có thẩm quyền
                 </option>
-              </select>
+              </Select>
             </label>
             <button>Gửi quyết định</button>
           </form>

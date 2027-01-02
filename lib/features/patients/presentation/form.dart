@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../roles/roles.dart';
@@ -161,7 +163,7 @@ class _PatientFormState extends State<PatientForm> {
   Widget input(String key) {
     final name = labels[key]!;
     if (key == 'gender') {
-      return DropdownButtonFormField<String>(
+      return piSelectField<String>(
         initialValue: gender ?? '',
         decoration: InputDecoration(labelText: name),
         items: [
@@ -249,50 +251,41 @@ class _PatientFormState extends State<PatientForm> {
       body: SafeArea(
         child: AbsorbPointer(
           absorbing: busy,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+          child: PiScrollView(
             child: Form(
               key: form,
-              child: Column(
-                children: [
-                  for (final key in labels.keys)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: input(key),
-                    ),
-                ],
+              child: PiColumn(
+                children: [for (final key in labels.keys) input(key)],
               ),
             ),
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (error != null)
-                Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              if (busy && !reviewing) const LinearProgressIndicator(),
-              Row(
-                children: [
-                  TextButton(
-                    onPressed: busy ? null : close,
-                    child: const Text('Hủy'),
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: busy ? null : save,
-                    child: const Text('Lưu'),
-                  ),
-                ],
+      bottomNavigationBar: PiActionBar(
+        child: PiColumn(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (error != null)
+              Text(
+                error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            ],
-          ),
+            if (busy && !reviewing) const LinearProgressIndicator(),
+            Row(
+              spacing: PiBrand.gap,
+              children: [
+                TextButton(
+                  onPressed: busy ? null : close,
+                  child: const Text('Hủy'),
+                ),
+                const Spacer(),
+                FilledButton(
+                  onPressed: busy ? null : save,
+                  child: const Text('Lưu'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     ),

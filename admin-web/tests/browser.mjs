@@ -1,3 +1,4 @@
+import { markScreens, watchScreens } from "./ui-audit.mjs";
 // External harness only. The application and production bundle have no test flag.
 import { createServer } from "vite";
 import { chromium, webkit, expect } from "@playwright/test";
@@ -22,6 +23,7 @@ export async function checkBrowser({
     plugins: [
       {
         name: "isolated-auth-result",
+        transform: markScreens,
         enforce: "pre",
         load(id) {
           if (id.endsWith("/src/google.ts"))
@@ -45,9 +47,35 @@ export async function checkBrowser({
       .split("x")
       .map(Number);
     const mobile = width < 1000;
-    browser = await (engine === "webkit" ? webkit : chromium).launch(
-      mobile || engine === "webkit" ? {} : { channel: "chrome" },
+    // Always use isolated Playwright engines, independent of installed personal browsers.
+    browser = await (engine === "webkit" ? webkit : chromium).launch();
+    const preview = await browser.newPage({ viewport: { width, height } });
+    await preview.goto("http://127.0.0.1:5173/tests/select.html");
+    const combo = preview.getByRole("combobox");
+    expect((await combo.boundingBox()).height).toBeGreaterThanOrEqual(48);
+    await expect(combo).toHaveValue("");
+    await expect(combo).toHaveCSS("color", "rgb(82, 103, 125)");
+    const load = preview.getByText("Tải");
+    await load.hover();
+    const resting = await load.boundingBox();
+    await preview.mouse.down();
+    expect(await load.boundingBox()).toEqual(resting);
+    await preview.mouse.up();
+    await expect(combo).toHaveValue("a");
+    await expect(combo).toHaveCSS("color", "rgb(16, 43, 78)");
+    await combo.focus();
+    await expect(combo).toBeFocused();
+    await expect(combo.locator("option").last()).toHaveCSS(
+      "color",
+      "rgb(16, 43, 78)",
     );
+    await combo.selectOption("b");
+    await preview.getByText("Khóa").click();
+    await expect(combo).toBeDisabled();
+    await expect(combo).toHaveValue("b");
+    await expect(combo).toHaveCSS("opacity", "1");
+    await expect(combo).toHaveCSS("border-top-color", "rgb(153, 41, 36)");
+    await preview.close();
     const pass = randomUUID();
     async function visit(proof) {
       const page = await browser.newPage({
@@ -56,7 +84,24 @@ export async function checkBrowser({
         hasTouch: mobile,
       });
       page.setDefaultTimeout(6000);
-      page.on("dialog", (d) => d.accept());
+      await watchScreens(page, engine);
+      let cancel = false;
+      page.on("dialog", (dialog) =>
+        cancel ? dialog.dismiss() : dialog.accept(),
+      );
+      // Exercise synthetic confirmation paths without performing the action.
+      async function dismiss(name) {
+        cancel = true;
+        try {
+          const [dialog] = await Promise.all([
+            page.waitForEvent("dialog"),
+            button(name),
+          ]);
+          expect(dialog.type()).toBe("confirm");
+        } finally {
+          cancel = false;
+        }
+      }
       await page.addInitScript((id) => {
         window.syntheticProof = id;
       }, proof);
@@ -72,9 +117,12 @@ export async function checkBrowser({
           !(await page.locator("nav").isVisible())
         )
           await menu[mobile ? "tap" : "click"]();
-        return page
-          .getByRole("button", { name, exact: true })
-          [mobile ? "tap" : "click"]();
+        const target = page.getByRole("button", { name, exact: true });
+        if (process.env.PI_UI_AUDIT === "1") {
+          await expect(target).toBeEnabled();
+          await page.evaluate(() => window.piInspect?.());
+        }
+        return target[mobile ? "tap" : "click"]();
       };
       const fill = (key, value) =>
         page.locator("[name=" + key + "]").fill(value);
@@ -96,13 +144,34 @@ export async function checkBrowser({
         await heading("Bảo mật cá nhân");
       }
       await heading("Đăng nhập");
-      return { page, button, fill, login, onboard, heading };
+      return { page, button, dismiss, fill, login, onboard, heading };
     }
     const a = await visit(admin);
+    const logo = a.page.getByRole("img", { name: "Pi Dental Clinic" });
+    await expect(logo).toBeVisible();
+    await expect
+      .poll(() => logo.evaluate((el) => el.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(
+      a.page.locator('link[rel="icon"][type="image/svg+xml"]'),
+    ).toHaveAttribute("href", "/branding/favicon.svg");
+    const submit = a.page.getByRole("button", {
+      name: "Đăng nhập",
+      exact: true,
+    });
+    await expect(submit).toHaveCSS("background-color", "rgb(18, 104, 179)");
+    await expect(submit).toHaveCSS("color", "rgb(255, 255, 255)");
+    expect(
+      await submit.evaluate((b) => b.getBoundingClientRect().height),
+    ).toBeGreaterThanOrEqual(48);
     if (!mobile) {
       await a.page.locator("[name=username]").click();
       await a.page.keyboard.press("Tab");
       await expect(a.page.locator("[name=password]")).toBeFocused();
+      await expect(a.page.locator("[name=password]")).toHaveCSS(
+        "outline-style",
+        "solid",
+      );
       await a.page.keyboard.press("Shift+Tab");
       await expect(a.page.locator("[name=username]")).toBeFocused();
     }
@@ -128,6 +197,8 @@ export async function checkBrowser({
         [844, 390],
       ]) {
         await a.page.setViewportSize({ width: w, height: h });
+        if (process.env.PI_UI_AUDIT === "1")
+          await a.page.evaluate(() => window.piInspect());
         await expect(
           w < 1000 ? a.page.locator(".menu") : a.page.getByRole("navigation"),
         ).toBeVisible();
@@ -139,7 +210,7 @@ export async function checkBrowser({
         await expect(save).toBeInViewport();
         expect(
           await save.evaluate((el) => el.getBoundingClientRect().height),
-        ).toBeGreaterThanOrEqual(44);
+        ).toBeGreaterThanOrEqual(48);
         expect(
           await a.page.evaluate(() => document.documentElement.scrollWidth),
         ).toBeLessThanOrEqual(w);
@@ -164,12 +235,34 @@ export async function checkBrowser({
     const patient = a.page
       .locator(".record")
       .filter({ hasText: "Hồ sơ kiểm thử" });
+    async function inspectHistory() {
+      if (process.env.PI_UI_AUDIT !== "1") return;
+      await a.button("Nhật ký");
+      await a.heading("Nhật ký");
+      await a.button("← Quay lại");
+    }
+    if (process.env.PI_UI_AUDIT === "1") {
+      await expect(patient).toBeVisible();
+      await a.button("Tạo mới");
+      await a.fill("fullName", "Hồ sơ kiểm thử");
+      await a.fill("phoneNumber", "0912345678");
+      await a.dismiss("Lưu");
+      await a.button("← Quay lại");
+    }
     await patient.click();
     await a.button("Chỉnh sửa");
     await a.fill("address", "Địa chỉ thử");
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.dismiss("← Quay lại");
+      await a.dismiss("Đăng xuất");
+    }
     await a.button("Lưu");
     await patient.click();
     await expect(a.page.getByText("Địa chỉ thử")).toBeVisible();
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.dismiss("Lưu trữ");
+    }
+    await inspectHistory();
     await a.button("Quyền truy cập");
     await a.heading("Quyền đang cấp");
     metric("patients");
@@ -180,6 +273,10 @@ export async function checkBrowser({
     await expect(
       a.page.locator(".record").filter({ hasText: "Nhóm thử" }),
     ).toBeVisible();
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.page.locator(".record").filter({ hasText: "Nhóm thử" }).click();
+      await inspectHistory();
+    }
     await a.button("Dịch vụ");
     await a.button("Tạo mới");
     await a.fill("name", "Dịch vụ thử");
@@ -191,16 +288,33 @@ export async function checkBrowser({
     await a.fill("estimatedDurationMinutes", "30");
     await a.button("Lưu");
     await a.page.locator(".record").filter({ hasText: "Dịch vụ thử" }).click();
+    await inspectHistory();
     await a.button("Lịch sử giá");
     await a.heading("Lịch sử giá");
     await expect(a.page.getByText("150.000 ₫")).toBeVisible();
     metric("catalog");
     await a.button("Thành viên");
     await expect(a.page.locator(".record").first()).toBeVisible();
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.button("Thêm thành viên");
+      await a.fill("userId", "00000000-0000-4000-8000-000000000001");
+      await a.dismiss("Lưu");
+      await a.button("← Quay lại");
+      await a.page.locator(".record").first().click();
+      await a.dismiss("Thay đổi vai trò");
+      await a.dismiss("Thu hồi vĩnh viễn");
+      await a.button("← Quay lại");
+    }
     metric("directory");
     await a.button("Liên kết hồ sơ");
     await a.heading("Liên kết hồ sơ");
     await patient.click();
+    await inspectHistory();
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.page.locator("[name=decision]").selectOption("question/IDENTITY");
+      await a.dismiss("Gửi quyết định");
+      await a.dismiss("Đánh dấu hết hạn");
+    }
     await a.button("Tra cứu");
     await expect(a.page.locator("[name=patientId] option")).toHaveCount(2);
     await a.page.locator("[name=patientId]").selectOption({ index: 1 });
@@ -245,6 +359,9 @@ export async function checkBrowser({
     await d.button("Xem lịch");
     await d.button("Sửa lịch tuần");
     await d.button("Thêm ca");
+    if (process.env.PI_UI_AUDIT === "1") {
+      await d.dismiss("Hủy chỉnh sửa");
+    }
     await d.button("Lưu lịch");
     await expect(d.page.getByText("08:00 – 12:00")).toBeVisible();
     await d.button("Ngoại lệ 2035-01-01");
@@ -260,16 +377,26 @@ export async function checkBrowser({
       await d.page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
     await a.button("Lịch bác sĩ");
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.dismiss("Lưu cấu hình");
+    }
     await a.button("Nhật ký lịch");
     await expect(
       a.page.getByText(/DOCTOR_WEEKLY_SCHEDULE_UPDATED/),
     ).toBeVisible();
     metric("scheduling");
     await a.button("Lịch hẹn");
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.button("Khách đến");
+      await a.button("Nhật ký");
+    }
     await a.button("Đặt lịch");
     const choosePatient = () =>
       a.page.getByRole("button", { name: /Hồ sơ kiểm thử/ }).click();
     await choosePatient();
+    if (process.env.PI_UI_AUDIT === "1") {
+      await a.dismiss("Ngày");
+    }
     await a.page.locator("[name=serviceId]").selectOption({ index: 1 });
     await a.page.locator("[name=doctorId]").selectOption(own);
     const monday = new Date(Date.now() + 7 * 3600000);
@@ -338,6 +465,13 @@ export async function checkBrowser({
     const label = (name) => d.page.getByLabel(name, { exact: true });
     await d.fill("complaint", "Kiểm thử");
     await d.fill("assessment", "Đánh giá thử");
+    if (process.env.PI_UI_AUDIT === "1") {
+      await d.dismiss("Thủ thuật");
+      await d.page
+        .getByRole("combobox", { name: "Dị ứng", exact: true })
+        .selectOption("KNOWN");
+      await d.button("Thêm dị nguyên");
+    }
     await d.page
       .getByRole("combobox", { name: "Dị ứng", exact: true })
       .selectOption("NONE");
@@ -540,6 +674,11 @@ export async function checkBrowser({
       await expect(text).not.toContainText("Hồ sơ kiểm thử");
       await expect(text).not.toContainText("Dịch vụ thử");
       if (view === "finance") {
+        if (
+          process.env.PI_UI_AUDIT === "1" &&
+          (await a.page.evaluate(() => !!navigator.clipboard))
+        )
+          await a.dismiss("Sao chép");
         await a.button("Chia sẻ ngay");
         await expect
           .poll(() => a.page.evaluate(() => window.testShare?.[0]))
@@ -604,6 +743,7 @@ export async function checkBrowser({
       .locator("summary")
       .filter({ hasText: "Nhân viên thử" })
       .click();
+    if (process.env.PI_UI_AUDIT === "1") await a.dismiss("Cấp quyền");
     await a.button("Tạm dừng");
     await b.page.reload();
     await b.heading("Đăng nhập");

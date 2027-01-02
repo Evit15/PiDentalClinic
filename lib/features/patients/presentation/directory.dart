@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+
 import '../../billing/billing.dart';
 import '../../patient_access/screens.dart';
 
@@ -196,6 +198,7 @@ class _DirectoryState extends ConsumerState<_Directory> {
   }
 
   Widget pages(int number, bool more, ValueChanged<int> go) => Row(
+    spacing: PiBrand.gap,
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       IconButton(
@@ -211,7 +214,7 @@ class _DirectoryState extends ConsumerState<_Directory> {
       ),
     ],
   );
-  Widget listing() => Column(
+  Widget listing() => PiColumn(
     children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -251,7 +254,7 @@ class _DirectoryState extends ConsumerState<_Directory> {
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: PiBrand.inset),
             child: FilledButton.icon(
               onPressed: loading
                   ? null
@@ -267,7 +270,7 @@ class _DirectoryState extends ConsumerState<_Directory> {
       Expanded(
         child: RefreshIndicator(
           onRefresh: fetch,
-          child: ListView(
+          child: PiList(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
               if (list?.items.isEmpty == true)
@@ -302,14 +305,15 @@ class _DirectoryState extends ConsumerState<_Directory> {
   );
   Widget detail(Patient p) {
     final writer = widget.access.writePatients;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return PiList(
+      padding: const EdgeInsets.all(PiBrand.inset),
       children: [
         Text(p.name, style: Theme.of(context).textTheme.headlineSmall),
         Text('${p.code} · ${p.statusText}'),
-        const SizedBox(height: 12),
+
         Wrap(
-          spacing: 8,
+          spacing: PiBrand.gap,
+          runSpacing: PiBrand.gap,
           children: [
             if (widget.access.billing)
               OutlinedButton(
@@ -354,8 +358,8 @@ class _DirectoryState extends ConsumerState<_Directory> {
     );
   }
 
-  Widget audit(HistoryPage value) => ListView(
-    padding: const EdgeInsets.all(12),
+  Widget audit(HistoryPage value) => PiList(
+    padding: const EdgeInsets.all(PiBrand.inset),
     children: [
       for (final e in value.items)
         ListTile(
@@ -409,13 +413,13 @@ class _DirectoryState extends ConsumerState<_Directory> {
           ),
         ),
         body: SafeArea(
-          child: Column(
+          child: PiColumn(
             children: [
               if (loading) const LinearProgressIndicator(),
               Expanded(
                 child: error != null
                     ? Center(
-                        child: Column(
+                        child: PiColumn(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(patientError(error)),

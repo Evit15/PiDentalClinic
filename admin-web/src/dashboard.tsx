@@ -1,3 +1,4 @@
+import { Select } from "./select";
 import { useEffect, useRef, useState } from "react";
 import { request } from "./api";
 import { Workspace, type WorkspaceProps } from "./workspace";
@@ -372,7 +373,7 @@ export function Dashboard(props: WorkspaceProps) {
             >
               <label>
                 Loại báo cáo
-                <select
+                <Select
                   name="view"
                   value={view}
                   onChange={(e) => choose(e.target.value)}
@@ -382,11 +383,11 @@ export function Dashboard(props: WorkspaceProps) {
                       {views[x]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Kỳ
-                <select
+                <Select
                   name="period"
                   value={period}
                   onChange={(e) => range(e.target.value)}
@@ -397,7 +398,7 @@ export function Dashboard(props: WorkspaceProps) {
                   <option value="month">Tháng này</option>
                   <option value="previous">Tháng trước</option>
                   <option value="custom">Tùy chọn</option>
-                </select>
+                </Select>
               </label>
               {period === "custom" && (
                 <>
@@ -423,10 +424,10 @@ export function Dashboard(props: WorkspaceProps) {
               )}
               <label>
                 Nhóm
-                <select name="grouping" defaultValue={query?.grouping}>
+                <Select name="grouping" defaultValue={query?.grouping}>
                   <option value="day">Ngày</option>
                   <option value="week">Tuần</option>
-                </select>
+                </Select>
               </label>
               <button>Xem báo cáo</button>
             </form>

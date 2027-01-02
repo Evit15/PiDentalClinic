@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,14 +209,13 @@ class _PanelState extends State<_Panel> {
     final d = r.data;
     final pending = r.status == RequestStatus.pending;
     final info = r.status == RequestStatus.info;
-    return Card(
+    return piCard(
       key: ValueKey(r.id),
-      child: ExpansionTile(
+      child: piExpansion(
         title: Text(
           "${d['fullName'] ?? d['clinic']['name']} · ${r.relationship.label}",
         ),
         subtitle: Text(r.status.label),
-        childrenPadding: const EdgeInsets.all(12),
         children: [
           Text(
             "Ngày gửi: ${d['createdAt'].substring(0, 10)} · ${r.id.substring(0, 8)}",
@@ -277,8 +278,8 @@ class _PanelState extends State<_Panel> {
     );
   }
 
-  Widget grant(Json row) => Card(
-    child: ExpansionTile(
+  Widget grant(Json row) => piCard(
+    child: piExpansion(
       title: Text(Relationship.parse(row['relationship']).label),
       subtitle: Text(row['userId']),
       children: [
@@ -301,7 +302,7 @@ class _PanelState extends State<_Panel> {
   @override
   Widget build(BuildContext context) {
     final embedded = widget.patient != null;
-    final content = Column(
+    final content = PiColumn(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (embedded)
@@ -334,7 +335,7 @@ class _PanelState extends State<_Panel> {
           ),
         ] else ...[
           if (widget.clinic != null && !embedded)
-            DropdownButton<RequestStatus>(
+            piDropdown<RequestStatus>(
               value: filter,
               items: [
                 for (final s in RequestStatus.values)
@@ -373,30 +374,28 @@ class _PanelState extends State<_Panel> {
                 onTap: () => select(p),
               ),
             if (selected case final p?)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Text('Hồ sơ · ${p.name}'),
-                      Text(p.code),
-                      if (p.birth != null)
-                        Text('Ngày sinh: ${p.birth!.substring(0, 10)}'),
-                      TextButton(
-                        onPressed: () => act(
-                          'me/patient-access/${p.id}/relinquish',
-                          null,
-                          'Từ bỏ quyền truy cập',
-                        ),
-                        child: const Text('Từ bỏ quyền truy cập'),
+              piCard(
+                child: PiColumn(
+                  children: [
+                    Text('Hồ sơ · ${p.name}'),
+                    Text(p.code),
+                    if (p.birth != null)
+                      Text('Ngày sinh: ${p.birth!.substring(0, 10)}'),
+                    TextButton(
+                      onPressed: () => act(
+                        'me/patient-access/${p.id}/relinquish',
+                        null,
+                        'Từ bỏ quyền truy cập',
                       ),
-                    ],
-                  ),
+                      child: const Text('Từ bỏ quyền truy cập'),
+                    ),
+                  ],
                 ),
               ),
           ],
           if (page > 1 || more)
             Row(
+              spacing: PiBrand.gap,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
@@ -438,10 +437,7 @@ class _PanelState extends State<_Panel> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: panel,
-      ),
+      body: PiScrollView(child: panel),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -338,7 +340,8 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
         ),
       input('Ngày tạo (YYYY-MM-DD)', day),
       Wrap(
-        spacing: 6,
+        spacing: PiBrand.gap,
+        runSpacing: PiBrand.gap,
         children: [
           for (final entry in states.entries)
             ChoiceChip(
@@ -371,6 +374,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       const Text('Không có dữ liệu.'),
     for (final row in rows) tile(row),
     Row(
+      spacing: PiBrand.gap,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         if (page > 0) button('Trước', () => load(section, page - 1)),
@@ -391,7 +395,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     }
     if (section == Section.audit) {
       final change = r['changes'];
-      return ExpansionTile(
+      return piExpansion(
         title: Text("${r['version']} · ${r['kind']}"),
         subtitle: Text(
           "${date(r['at'])} · ${r['actorId']}\n${r['reason'] ?? ''}",
@@ -462,61 +466,63 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       if (r['replacementFor'] != null)
         button('Xem hóa đơn gốc', () => open(r['replacementFor'])),
       for (final i in items)
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("${i['serviceCode']} · ${i['serviceName']}"),
-                Text(
-                  i['procedureId'] == null
-                      ? 'Dịch vụ đã cung cấp'
-                      : 'Thủ thuật đã hoàn thành',
-                ),
-                Text(
-                  "${i['quantity']} × ${vnd(i['unitPrice'])} = ${vnd(i['gross'])}",
-                ),
-                Text("Giảm ${vnd(i['reduction'])} · Còn ${vnd(i['net'])}"),
-                if (edit)
-                  Wrap(
-                    children: [
-                      if (i['procedureId'] == null)
-                        button(
-                          'Số lượng',
-                          () => confirm('QUANTITY', i['serviceName'], {
-                            'itemId': i['id'],
-                          }),
-                        ),
+        piCard(
+          child: PiColumn(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("${i['serviceCode']} · ${i['serviceName']}"),
+              Text(
+                i['procedureId'] == null
+                    ? 'Dịch vụ đã cung cấp'
+                    : 'Thủ thuật đã hoàn thành',
+              ),
+              Text(
+                "${i['quantity']} × ${vnd(i['unitPrice'])} = ${vnd(i['gross'])}",
+              ),
+              Text("Giảm ${vnd(i['reduction'])} · Còn ${vnd(i['net'])}"),
+              if (edit)
+                Wrap(
+                  spacing: PiBrand.gap,
+                  runSpacing: PiBrand.gap,
+                  children: [
+                    if (i['procedureId'] == null)
                       button(
-                        'Bỏ dòng',
-                        () => confirm('REMOVE', i['serviceName'], {
+                        'Số lượng',
+                        () => confirm('QUANTITY', i['serviceName'], {
                           'itemId': i['id'],
                         }),
                       ),
-                      if (admin)
-                        for (final e in const {
-                          'DISCOUNT': 'Giảm theo dòng',
-                          'REFRESH': 'Lấy giá mới',
-                          'OVERRIDE': 'Đổi đơn giá',
-                        }.entries)
-                          button(
-                            e.value,
-                            () => confirm(e.key, e.value, {'itemId': i['id']}),
-                          ),
-                    ],
-                  ),
-              ],
-            ),
+                    button(
+                      'Bỏ dòng',
+                      () => confirm('REMOVE', i['serviceName'], {
+                        'itemId': i['id'],
+                      }),
+                    ),
+                    if (admin)
+                      for (final e in const {
+                        'DISCOUNT': 'Giảm theo dòng',
+                        'REFRESH': 'Lấy giá mới',
+                        'OVERRIDE': 'Đổi đơn giá',
+                      }.entries)
+                        button(
+                          e.value,
+                          () => confirm(e.key, e.value, {'itemId': i['id']}),
+                        ),
+                  ],
+                ),
+            ],
           ),
         ),
       Text("Tạm tính · ${vnd(r['subtotal'])}"),
       Text("Giảm theo dòng · ${vnd(r['lineDiscount'])}"),
       Text("Giảm hóa đơn · ${vnd(r['invoiceDiscount'])}"),
       Text("Tổng giảm · ${vnd(r['totalDiscount'])}"),
-      Text(
-        "Tổng cộng · ${vnd(r['total'])}",
-        style: Theme.of(context).textTheme.titleLarge,
+      piCard(
+        color: Theme.of(context).colorScheme.primaryContainer,
+        child: Text(
+          "Tổng cộng · ${vnd(r['total'])}",
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
       ),
       if (!review) ...[
         if (edit) ...[
@@ -586,6 +592,8 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
         const Text('Hủy hóa đơn không phải là hoàn tiền.'),
       if (discount)
         Wrap(
+          spacing: PiBrand.gap,
+          runSpacing: PiBrand.gap,
           children: [
             for (final e in const {
               'FIXED': 'Số tiền',
@@ -629,10 +637,9 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       title: const Text('Hóa đơn nội bộ'),
     ),
     body: SafeArea(
-      child: SingleChildScrollView(
+      child: PiScrollView(
         key: ValueKey(section),
-        padding: const EdgeInsets.all(16),
-        child: Column(
+        child: PiColumn(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (loading) const LinearProgressIndicator(),

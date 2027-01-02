@@ -393,9 +393,8 @@ class _PreviewState extends State<_Preview> {
         title: Text(selected ? 'Xem trước' : 'Chia sẻ báo cáo'),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+        child: PiScrollView(
+          child: PiColumn(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!selected) ...[
@@ -418,7 +417,8 @@ class _PreviewState extends State<_Preview> {
                   'Chi tiết cần đăng nhập và có quyền xem. Dữ liệu có thể thay đổi.',
                 ),
                 Wrap(
-                  spacing: 10,
+                  spacing: PiBrand.gap,
+                  runSpacing: PiBrand.gap,
                   children: [
                     FilledButton(
                       onPressed: busy ? null : () => perform(),
@@ -464,8 +464,8 @@ class ReportProblem extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(24),
+      child: PiList(
+        padding: const EdgeInsets.all(PiBrand.inset),
         children: [
           if (invalid)
             const Text(

@@ -1,3 +1,6 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -211,7 +214,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
     Map<String, String> options,
     String? value,
     ValueChanged<String?> change,
-  ) => DropdownButtonFormField<String>(
+  ) => piSelectField<String>(
     initialValue: value,
     key: ValueKey('$title$value'),
     isExpanded: true,
@@ -223,7 +226,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
     ],
     onChanged: (v) => setState(() => change(v == '' ? null : v)),
   );
-  Widget filterPanel() => ExpansionTile(
+  Widget filterPanel() => piExpansion(
     title: const Text('Bộ lọc'),
     children: [
       for (final c in [from, through, search])
@@ -274,7 +277,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
       FilledButton(onPressed: () => load(), child: const Text('Áp dụng')),
     ],
   );
-  Widget snapshot(Json r) => Column(
+  Widget snapshot(Json r) => PiColumn(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
@@ -292,7 +295,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
     if (r['signedAt'] != null) Text("Ký lúc ${historyTime(r['signedAt'])}"),
     for (final k in fields.keys.skip(5))
       if (r[k] != null) Text('${fields[k]} · ${r[k]}'),
-    const Divider(),
+    const Divider(height: 0),
     const Text('Quan sát tại lần khám · không phản ánh tình trạng hiện tại'),
     ToothChart(r['dentition'], rows(r, 'findings'), null),
     for (final f in rows(r, 'findings'))
@@ -317,28 +320,25 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
         ].nonNulls.join(' · '),
       ),
     for (final p in rows(r, 'procedures'))
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Text(
-            [
-              p['serviceCode'],
-              p['serviceName'],
-              status(p['status']),
-              historyTime(
-                p['completedAt'] ??
-                    p['cancelledAt'] ??
-                    p['startedAt'] ??
-                    p['createdAt'],
-              ),
-              targets(p),
-              for (final id in p['diagnosisIds'])
-                'Chẩn đoán #${int.parse(id.split(':').last) + 1}',
-              p['clinicalNotes'],
-              p['outcomeNotes'],
-              p['cancellationReason'],
-            ].nonNulls.join(' · '),
-          ),
+      piCard(
+        child: Text(
+          [
+            p['serviceCode'],
+            p['serviceName'],
+            status(p['status']),
+            historyTime(
+              p['completedAt'] ??
+                  p['cancelledAt'] ??
+                  p['startedAt'] ??
+                  p['createdAt'],
+            ),
+            targets(p),
+            for (final id in p['diagnosisIds'])
+              'Chẩn đoán #${int.parse(id.split(':').last) + 1}',
+            p['clinicalNotes'],
+            p['outcomeNotes'],
+            p['cancellationReason'],
+          ].nonNulls.join(' · '),
         ),
       ),
     for (final a in rows(r, 'addenda'))
@@ -354,7 +354,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
       'Quyết định do bác sĩ ghi nhận, không phải chữ ký điện tử. Không suy diễn tiến độ quá khứ.',
     ),
     for (final r in rows(p, 'revisions')) ...[
-      const Divider(),
+      const Divider(height: 0),
       Text(
         "Bản ${r['number']} · ${r['title']} · ${status(r['status'])}${r['id'] == p['effectiveRevisionId'] ? ' · Có hiệu lực' : ''}",
       ),
@@ -426,7 +426,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
       'FINDING' => kinds[desc] ?? desc,
       _ => desc,
     };
-    return Card(
+    return piCard(
       child: ListTile(
         key: ValueKey<String>(e['key']),
         onTap: () => load(entry: e),
@@ -484,14 +484,13 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
                   ),
                 ),
               )
-            : SingleChildScrollView(
+            : PiScrollView(
                 key: ValueKey((
                   'page',
                   detail?['id'],
                   entries.firstOrNull?['key'],
                 )),
-                padding: const EdgeInsets.all(16),
-                child: Column(
+                child: PiColumn(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
@@ -512,7 +511,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
                           "Hồ sơ ký gần nhất · ${historyTime(page!['lastSigned'])}",
                         ),
                       if (latest != null) ...[
-                        const Divider(),
+                        const Divider(height: 0),
                         const Text('Lần khám gần nhất · thông tin lịch sử'),
                         snapshot(latest!),
                         for (final d in rows(latest!, 'diagnoses').take(3))
@@ -539,12 +538,13 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
                             ),
                           ),
                       ],
-                      const Divider(),
+                      const Divider(height: 0),
                       const Text(
                         'Dòng thời gian · chẩn đoán và quan sát theo ngày khám',
                       ),
                       Wrap(
-                        spacing: 6,
+                        spacing: PiBrand.gap,
+                        runSpacing: PiBrand.gap,
                         children: [
                           for (final k in [
                             'VISIT',
@@ -574,7 +574,7 @@ class _HistoryState extends State<History> with WidgetsBindingObserver {
                           load();
                         },
                       ),
-                      ExpansionTile(
+                      piExpansion(
                         title: Text(
                           tooth == null ? 'Chọn răng' : 'Răng $tooth',
                         ),

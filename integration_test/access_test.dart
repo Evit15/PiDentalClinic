@@ -117,10 +117,20 @@ void main() {
     }
 
     await signIn('receptionist');
+    await press('Yêu cầu liên kết');
+    await tap(find.textContaining('Android Adult ·').first);
+    await press('Từ chối vì thiếu giấy tờ');
+    await wait(find.text('Từ chối vì thiếu giấy tờ?'));
+    await press('Quay lại');
+    await back();
     await approve(0);
     await signIn('family');
     await press(personal);
     await wait(find.text('Hồ sơ · Android Adult'));
+    await press('Liên kết hồ sơ bệnh nhân');
+    await wait(find.text('Gửi yêu cầu'));
+    expect(find.byType(TextFormField), findsWidgets);
+    await press('Quay lại');
     await press('Android Adult');
     await wait(find.text('Hồ sơ · Android Adult'));
     await back();

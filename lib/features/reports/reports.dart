@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -274,25 +276,24 @@ class _DashboardState extends ConsumerState<_Dashboard> {
     await load();
   }
 
-  Widget section(String label, List<Widget> children) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.titleMedium),
-          const Divider(),
-          ...children,
-        ],
-      ),
+  Widget section(String label, List<Widget> children) => piCard(
+    child: PiColumn(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.titleMedium),
+        const Divider(height: 0),
+        ...children,
+      ],
     ),
   );
   Widget metric(String label, Object value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
+    padding: const EdgeInsets.symmetric(
+      vertical: (PiBrand.listGap - PiBrand.gap) / 2,
+    ),
     child: Row(
+      spacing: PiBrand.gap,
       children: [
         Expanded(child: Text(label)),
-        const SizedBox(width: 12),
         Flexible(
           child: Text(
             '$value',
@@ -505,6 +506,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
         for (final Json item in items)
           groupCard(item, filterable: view != 'outstanding'),
         Row(
+          spacing: PiBrand.gap,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             TextButton(
@@ -568,9 +570,8 @@ class _DashboardState extends ConsumerState<_Dashboard> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+        child: PiScrollView(
+          child: PiColumn(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
@@ -579,7 +580,8 @@ class _DashboardState extends ConsumerState<_Dashboard> {
               ),
               const Text('Quản lý nội bộ · Không dùng cho kế toán hoặc thuế.'),
               Wrap(
-                spacing: 8,
+                spacing: PiBrand.gap,
+                runSpacing: PiBrand.gap,
                 children: [
                   for (final key in widget.access.views)
                     ChoiceChip(
@@ -595,7 +597,8 @@ class _DashboardState extends ConsumerState<_Dashboard> {
               ),
               if (view != 'outstanding')
                 Wrap(
-                  spacing: 8,
+                  spacing: PiBrand.gap,
+                  runSpacing: PiBrand.gap,
                   children: [
                     for (final e in periods.entries)
                       ChoiceChip(
@@ -605,7 +608,7 @@ class _DashboardState extends ConsumerState<_Dashboard> {
                       ),
                   ],
                 ),
-              const SizedBox(height: 12),
+
               if (!['finance', 'outstanding'].contains(view))
                 SwitchListTile(
                   title: const Text('Gộp theo tuần'),

@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
 import 'package:material_ui/material_ui.dart';
 
 const reasons = {
@@ -21,12 +23,12 @@ Future<String?> confirmChange(
       builder: (context, update) => AlertDialog(
         title: Text(title),
         scrollable: true,
-        content: Column(
+        content: PiColumn(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(message),
             if (requiredReason)
-              DropdownButtonFormField<String>(
+              piSelectField<String>(
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Lý do'),
                 items: [

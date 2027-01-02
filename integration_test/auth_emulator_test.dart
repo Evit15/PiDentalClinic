@@ -139,7 +139,16 @@ void main() {
       isNot(current),
     );
     await switchTo('admin', 'Quản trị phòng khám');
+    await tap(find.text('Xem mã tài khoản'));
+    await waitFor('Mã tài khoản');
+    await tap(find.text('Đóng'));
+    await tap(find.text('Lịch sử phân quyền'));
+    await waitFor('Lịch sử phân quyền');
+    await tap(find.byType(BackButton));
     await tap(find.text('Quản lý thành viên'));
+    await tap(find.byTooltip('Thêm thành viên'));
+    await waitFor('Tiếp tục');
+    await tap(find.text('Hủy'));
     await tester.enterText(find.byType(TextField), 'doctor');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();

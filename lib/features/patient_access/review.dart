@@ -1,3 +1,4 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../roles/roles.dart';
@@ -76,7 +77,7 @@ class _ReviewState extends State<Review> {
         selected != null &&
         checks.containsAll(labels.keys) &&
         (!requiredId || RegExp(r'^\d{12}$').hasMatch(cccd.text));
-    return Column(
+    return PiColumn(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Tài khoản: ${request.data['requesterId']}'),
@@ -238,7 +239,7 @@ class _TrailState extends State<Trail> {
       'PATIENT_ACCESS_REVOKED': 'Thu hồi quyền',
       'PATIENT_ACCESS_RELINQUISHED': 'Từ bỏ quyền',
     };
-    return Column(
+    return PiColumn(
       children: [
         TextButton(
           onPressed: () => next(1),
@@ -253,7 +254,7 @@ class _TrailState extends State<Trail> {
                 return const LinearProgressIndicator();
               }
               final row = snapshot.requireData;
-              return Column(
+              return PiColumn(
                 children: [
                   for (final Json e in row['items'])
                     ListTile(

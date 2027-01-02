@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### v0.22.1 — PiDental identity and UI design system
+
+- Applied the approved Nha khoa Pi identity, light palette, typography, focus and control styling across Android and responsive staff Web. Added official launcher, splash, favicon and login assets.
+- Prioritized queue counts, chart selection, patient actions and invoice amounts while retaining clinical markers, financial states and role-specific operations.
+- Standardized Android fields, actions and filters at 8 dp, records at 12 dp, sections, gutters and card padding at 16 dp. Added compact layout tests and consistent dropdown states over the official dental pattern.
+- Restored the dental pattern around solid examination fields and tooth charts, kept draft and signing actions clear of the keyboard, and added the permanent synthetic cross-screen audit with an offline gallery. Corrected mobile WebKit select heights and Web spacing.
+- Kept the 8 px gap during Web button presses. Expanded synthetic checks for Android pickers, modal isolation, staff histories and canceling native confirmations.
+- Added a read-only release status command with historical ICT estimates, checkpoint usage and optional five-second terminal watch.
+- Added double-scale Flutter semantics and contrast tests and isolated Web brand, focus and target checks. See [design and verification](docs/releases/v0.22.1.md).
+
 ### v0.21.0 — Development and Production isolation
 
 - Separated Firebase projects, Android flavors, Web settings, report links, API sessions, runtime secrets and PostgreSQL targets. Added keyless ADC validation and restricted persistent database tooling.

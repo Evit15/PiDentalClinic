@@ -1,0 +1,49 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiDental · Kiểm tra giao diện</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui;color:#102b4e;background:#f4f8fc}header{background:#102b4e;color:white;padding:28px 5vw}header small{color:#66cad8;font-weight:700;letter-spacing:.09em}h1{margin:.3em 0}h2{font-size:19px;margin:.4em 0}p{margin:.5em 0}nav{background:white;padding:12px 5vw;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #c8e9ef}input,button,select,a{font:inherit;color:#1268b3;max-width:100%}input,select,button{min-height:48px;border:1px solid #71859a;padding:8px 12px;border-radius:8px;background:white}button[aria-pressed=true]{background:#1268b3;color:white}main,aside{margin:20px 5vw}main,.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,345px),1fr));gap:16px}article{background:white;border:1px solid #dbe6ef;border-radius:12px;overflow-wrap:anywhere;padding:16px;min-width:0}article small{display:block;color:#52677d}img{max-width:100%;height:340px;object-fit:contain;display:block;margin:12px auto}strong{font-size:13px;background:#c8e9ef;padding:5px 10px;display:inline-block;border-radius:25px}strong[data-s=FAIL]{color:#992924;background:#ffe8e5}strong[data-s=PASS]{background:#dcf5e9;color:#164e44}details{margin:12px 0}summary{cursor:pointer;font-weight:650}.pair{display:flex;gap:8px}.pair a{width:50%}.pair img{height:220px}pre{white-space:pre-wrap;overflow-wrap:anywhere}a:focus-visible,button:focus-visible{outline:3px solid #1268b3;outline-offset:3px}
+</style>
+<header><small>PI DENTAL CLINIC &nbsp; / &nbsp; QA</small><h1>Kiểm tra giao diện</h1><div id="summary"></div></header>
+<nav id="filters"><input type="search" aria-label="Tìm màn hình" placeholder="Tên, đường dẫn, vai trò"><select aria-label="Nền tảng"><option value="">Tất cả nền tảng</option><option>Android</option><option>Web</option></select></nav>
+<aside><p id="count" aria-live="polite"></p><details><summary>Phạm vi và giới hạn</summary><p>Đơn vị đếm là tuyến, màn hình con hoặc vị trí gọi hộp thoại. Đã ghé khi có mẫu chạy. PASS cần phép đo điều khiển và ảnh, Web cần đủ năm cấu hình. Không suy rộng sang mọi vai trò hay trạng thái. Cảnh báo có thể do chuyển trang, cắt chữ có chủ đích hoặc mục tiêu chạm mở rộng. Không chụp thông tin đăng nhập và bảo mật Web.</p><p>Android đo kích thước, khoảng cách, màu nền, lề, trường chọn và tràn chữ. Web đo thêm tương phản, họa tiết và chiều rộng tài liệu. Trạng thái được ghi riêng khi quan sát thấy. Chỉ dùng dữ liệu giả.</p><a href="inventory.json">Dữ liệu và kiểm tra mã nguồn</a></details>
+<details id="compare" hidden><summary>Trước và sau · Hồ sơ khám</summary><div class="pairs"></div></details></aside>
+<main></main>
+<script>
+const data=/*DATA*/;
+const $=s=>document.querySelector(s);
+function add(parent,tag,text){const el=document.createElement(tag);if(text)el.textContent=text;parent.append(el);return el}
+function picture(parent,path,title){const a=add(parent,'a',title);a.href=path;a.target='_blank';const img=add(a,'img');img.loading='lazy';img.alt=title;img.src=path}
+const stats=data.stats;
+$('#summary').textContent=stats.total+' mục · '+stats.visited+' đã ghé · '+stats.verified+' đạt ('+(100*stats.verified/stats.total).toFixed(1)+'%) · '+stats.flagged+' có tín hiệu cần kiểm tra';
+let filter='Tất cả';
+for(const status of ['Tất cả','PASS','FAIL','NEEDS REVIEW','NOT VERIFIED']){
+ const b=add($('nav'),'button',status+' · '+(stats.statuses[status]??(status==='Tất cả'?stats.total:0)));
+ b.dataset.filter=status;b.onclick=()=>{filter=status;render()}
+}
+function render(){
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
+ const root=$('main');root.replaceChildren();
+ for(const s of data.screens){
+  if(filter!=='Tất cả'&&filter!==s.status||$('select').value&&$('select').value!==s.platform||![s.name,s.role,s.route,s.source].join(' ').toLowerCase().includes($('input').value.toLowerCase()))continue;
+  const card=add(root,'article');add(card,'strong',s.status).dataset.s=s.status;
+  add(card,'h2',s.name);add(card,'small',[s.platform,s.route,s.role].join(' · '));
+  add(card,'p',s.reason);add(card,'small',s.source);
+  const samples=s.observations;
+  if(!samples.length)continue;
+  const menu=add(card,'select');menu.setAttribute('aria-label','Mẫu '+s.name);
+  samples.forEach((o,i)=>{add(menu,'option',[i+1,o.engine,o.viewport,o.role,...(o.states||[])].filter(Boolean).join(' · ')).value=i});
+  const view=add(card,'div');
+  menu.onchange=()=>{view.replaceChildren();const o=samples[menu.value];if(o.image)picture(view,o.image,'Mở ảnh gốc');else add(view,'p','Không có ảnh cho mẫu này');
+  if(!o.dialog)add(view,'small',o.controls+' điều khiển · '+(o.scroll?'Có thể cuộn':'Không ghi nhận cuộn')+' · '+(o.issues.join(', ')||'Không có cảnh báo trong mẫu'))};
+  menu.selectedIndex=Math.max(0,samples.findIndex(o=>o.image&&!o.states.includes('loading')));menu.onchange();
+ }
+ $('#count').textContent=root.children.length+' mục phù hợp';
+}
+$('select').onchange=render;$('input').oninput=render;render();
+if(data.pairs){$('#compare').hidden=false;
+for(const name of [...data.pairs,'android-record.png']){
+ const card=add($('.pairs'),'article');add(card,'h2',name.replace('.png',''));const pair=add(card,'div');pair.className='pair';
+ if(data.pairs.includes(name))picture(pair,'../../ui221/'+name,'Trước');
+ picture(pair,'../../ui221/after/'+name,'Sau');
+}}
+</script></html>

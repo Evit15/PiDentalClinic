@@ -1,3 +1,6 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -236,6 +239,7 @@ class _State extends ConsumerState<_Catalog> {
   }
 
   Widget pager(int n, void Function(int) go) => Row(
+    spacing: PiBrand.gap,
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       IconButton(
@@ -253,10 +257,10 @@ class _State extends ConsumerState<_Catalog> {
   );
   Widget listing() => RefreshIndicator(
     onRefresh: () => load(refresh: true),
-    child: ListView(
+    child: PiList(
       key: ValueKey((groups, page)),
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(PiBrand.inset),
       children: [
         TextField(
           controller: search,
@@ -281,8 +285,7 @@ class _State extends ConsumerState<_Catalog> {
           },
         ),
         if (!groups) ...[
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
+          piSelectField<String>(
             key: ValueKey(filter),
             isExpanded: true,
             initialValue: filter ?? '',
@@ -323,11 +326,11 @@ class _State extends ConsumerState<_Catalog> {
               label: Text(groups ? 'Thêm nhóm dịch vụ' : 'Thêm dịch vụ'),
             ),
         ],
-        const SizedBox(height: 12),
+
         if (items.isEmpty && !busy && error == null)
           const Center(child: Text('Không có kết quả')),
         for (final row in items)
-          Card(
+          piCard(
             child: ListTile(
               onTap: busy ? null : () => open(row),
               title: Text(row.name),
@@ -346,15 +349,15 @@ class _State extends ConsumerState<_Catalog> {
   String summary(CatalogItem row) => row is Service
       ? '${row.code} · ${row.categoryName}\n${formatVnd(row.price)}${row.minutes == null ? '' : ' · ${row.minutes} phút'}\n${row.status}'
       : [row.status, ?row.description].join('\n');
-  Widget detail(CatalogItem item) => ListView(
-    padding: const EdgeInsets.all(20),
+  Widget detail(CatalogItem item) => PiList(
+    padding: const EdgeInsets.all(PiBrand.inset),
     children: [
       Text(item.name, style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 12),
+
       Text(summary(item), style: Theme.of(context).textTheme.titleMedium),
       if (item is Service && item.description != null) Text(item.description!),
       if (item is ServiceCategory) Text('Thứ tự: ${item.sortOrder}'),
-      const Divider(height: 32),
+      const Divider(height: 0),
       if (editor && !item.archived)
         FilledButton(
           onPressed: busy ? null : edit,
@@ -469,7 +472,7 @@ class _State extends ConsumerState<_Catalog> {
           ],
         ),
         body: SafeArea(
-          child: Column(
+          child: PiColumn(
             children: [
               if (busy) const LinearProgressIndicator(),
               if (error != null)
@@ -482,7 +485,7 @@ class _State extends ConsumerState<_Catalog> {
                 ),
               Expanded(
                 child: history != null
-                    ? ListView(
+                    ? PiList(
                         children: [
                           ...history!.map(entry),
                           if (more || historyPage > 1)

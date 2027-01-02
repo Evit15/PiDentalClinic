@@ -1,3 +1,5 @@
+import { Select } from "./select";
+import { Feedback } from "./brand";
 import { useState, useRef } from "react";
 import { request } from "./api";
 import type { Data } from "./domain";
@@ -241,7 +243,7 @@ export function Clinical({
           </button>
         ))}
       </div>
-      <p role="status">{message}</p>
+      <Feedback>{message}</Feedback>
       {tab === "Khám" && (
         <>
           <form
@@ -278,7 +280,7 @@ export function Clinical({
               </div>
               <label>
                 Dị ứng
-                <select
+                <Select
                   aria-label="Dị ứng"
                   value={allergy}
                   onChange={(e) => {
@@ -295,7 +297,7 @@ export function Clinical({
                       {x}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {allergies.map((a, i) => (
                 <div key={i} className="inline">
@@ -348,7 +350,7 @@ export function Clinical({
               </label>
               <label>
                 Bộ răng
-                <select
+                <Select
                   aria-label="Bộ răng"
                   value={type}
                   onChange={(e) => {
@@ -359,7 +361,7 @@ export function Clinical({
                   <option value="PERMANENT">Vĩnh viễn</option>
                   <option value="PRIMARY">Răng sữa</option>
                   <option value="MIXED">Hỗn hợp</option>
-                </select>
+                </Select>
               </label>
               <p>
                 Bên phải bệnh nhân ở bên trái sơ đồ. Dấu • thể hiện răng đã ghi
@@ -396,7 +398,7 @@ export function Clinical({
               </div>
               <label>
                 Răng FDI
-                <select
+                <Select
                   aria-label="Răng FDI"
                   value={tooth}
                   onChange={(e) => pick(Number(e.target.value))}
@@ -405,12 +407,12 @@ export function Clinical({
                   {values.map((n) => (
                     <option key={n}>{n}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               {tooth > 0 && (
                 <label>
                   Thêm ghi nhận
-                  <select
+                  <Select
                     aria-label="Thêm ghi nhận"
                     value=""
                     onChange={(e) => {
@@ -424,7 +426,7 @@ export function Clinical({
                         {x}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               {findings.map((f, i) => {
@@ -438,7 +440,7 @@ export function Clinical({
                     {!["SOUND", "NOT_ASSESSED", "MISSING"].includes(f.kind) && (
                       <label>
                         Mặt răng
-                        <select
+                        <Select
                           aria-label="Mặt răng"
                           value={f.surface || ""}
                           onChange={(e) =>
@@ -451,7 +453,7 @@ export function Clinical({
                               {surfaces[k]}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                     )}
                     <label>
@@ -499,7 +501,7 @@ export function Clinical({
                     </label>
                     <label>
                       Răng chẩn đoán
-                      <select
+                      <Select
                         aria-label="Răng chẩn đoán"
                         value={d.tooth || ""}
                         onChange={(e) =>
@@ -510,7 +512,7 @@ export function Clinical({
                         {values.map((n) => (
                           <option key={n}>{n}</option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <label>
                       Mã chẩn đoán
@@ -608,7 +610,7 @@ export function Clinical({
             >
               <label>
                 Thủ thuật cần đính chính
-                <select
+                <Select
                   aria-label="Thủ thuật cần đính chính"
                   name="procedureId"
                 >
@@ -618,7 +620,7 @@ export function Clinical({
                       {i + 1} · {p.serviceName}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Lý do bổ sung
@@ -703,7 +705,7 @@ export function Clinical({
                 <>
                   <label>
                     Dịch vụ thực hiện
-                    <select
+                    <Select
                       aria-label="Dịch vụ thực hiện"
                       required
                       name="serviceId"
@@ -728,7 +730,7 @@ export function Clinical({
                             {s.name}
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   </label>
                   <Targets
                     type={type}
@@ -772,7 +774,7 @@ export function Clinical({
                 <>
                   <label>
                     Lý do hủy
-                    <select
+                    <Select
                       aria-label="Lý do hủy"
                       name="cancellationReason"
                       required
@@ -786,7 +788,7 @@ export function Clinical({
                       </option>
                       <option value="DOCUMENTATION_ERROR">Lỗi ghi nhận</option>
                       <option value="OTHER">Khác</option>
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Giải thích
@@ -856,25 +858,25 @@ export function Clinical({
             </label>
             <label>
               Mặt
-              <select aria-label="Mặt" name="surface">
+              <Select aria-label="Mặt" name="surface">
                 <option value="">Tất cả</option>
                 {Object.entries(surfaces).map(([k, x]) => (
                   <option key={k} value={k}>
                     {x}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Dịch vụ
-              <select aria-label="Dịch vụ" name="service">
+              <Select aria-label="Dịch vụ" name="service">
                 <option value="">Tất cả</option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {Object.entries({
               kind: "VISIT SIGNED ADDENDUM DIAGNOSIS FINDING PROCEDURE PLAN REVISION PROPOSE ACCEPT DECLINE PROGRESS COMPLETE CANCEL WITHDRAW",
@@ -884,14 +886,14 @@ export function Clinical({
             }).map(([k, options], i) => (
               <label key={k}>
                 {["Sự kiện", "Hồ sơ", "Thủ thuật", "Kế hoạch"][i]}
-                <select name={k}>
+                <Select name={k}>
                   <option value="">Tất cả</option>
                   {options.split(" ").map((x) => (
                     <option key={x} value={x}>
                       {states[x] || x}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ))}
             <button>Lọc lịch sử</button>

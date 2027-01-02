@@ -1,3 +1,6 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
+
 import '../auth/auth_repository.dart';
 
 import 'dart:convert';
@@ -117,6 +120,8 @@ class _Editor extends State<PlanEditor> {
   Widget order(List<Json> list, Json row, {required bool removable}) {
     final index = list.indexOf(row);
     return Wrap(
+      spacing: PiBrand.gap,
+      runSpacing: PiBrand.gap,
       children: [
         for (final delta in [-1, 1])
           IconButton(
@@ -163,11 +168,10 @@ class _Editor extends State<PlanEditor> {
       appBar: AppBar(title: const Text('Soạn kế hoạch')),
       body: AbsorbPointer(
         absorbing: busy,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+        child: PiScrollView(
           child: Form(
             key: form,
-            child: Column(
+            child: PiColumn(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 field(draft, 'title', 'Tên kế hoạch'),
@@ -182,54 +186,51 @@ class _Editor extends State<PlanEditor> {
                     ),
                   ),
                 for (final f in phases)
-                  Card(
+                  piCard(
                     key: ObjectKey(f),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        children: [
-                          order(phases, f, removable: rows(f, 'items').isEmpty),
-                          field(f, 'name', 'Tên giai đoạn', max: 120),
-                          field(
-                            f,
-                            'description',
-                            'Mô tả',
-                            optional: true,
-                            max: 500,
-                          ),
-                          field(
-                            f,
-                            'instructions',
-                            'Hướng dẫn',
-                            optional: true,
-                            max: 500,
-                          ),
-                          for (final i in rows(f, 'items'))
-                            Column(
-                              key: ObjectKey(i),
-                              children: [
-                                ListTile(
-                                  title: Text(i['serviceName']),
-                                  subtitle: Text(
-                                    "${i['quantity']} · ${i['rationale']}",
-                                  ),
-                                  onTap: () => edit(f, i),
+                    child: PiColumn(
+                      children: [
+                        order(phases, f, removable: rows(f, 'items').isEmpty),
+                        field(f, 'name', 'Tên giai đoạn', max: 120),
+                        field(
+                          f,
+                          'description',
+                          'Mô tả',
+                          optional: true,
+                          max: 500,
+                        ),
+                        field(
+                          f,
+                          'instructions',
+                          'Hướng dẫn',
+                          optional: true,
+                          max: 500,
+                        ),
+                        for (final i in rows(f, 'items'))
+                          PiColumn(
+                            key: ObjectKey(i),
+                            children: [
+                              ListTile(
+                                title: Text(i['serviceName']),
+                                subtitle: Text(
+                                  "${i['quantity']} · ${i['rationale']}",
                                 ),
-                                order(
-                                  rows(f, 'items'),
-                                  i,
-                                  removable:
-                                      i['execution'] == null ||
-                                      i['execution']['status'] == 'PLANNED',
-                                ),
-                              ],
-                            ),
-                          OutlinedButton(
-                            onPressed: () => edit(f),
-                            child: const Text('Thêm hạng mục'),
+                                onTap: () => edit(f, i),
+                              ),
+                              order(
+                                rows(f, 'items'),
+                                i,
+                                removable:
+                                    i['execution'] == null ||
+                                    i['execution']['status'] == 'PLANNED',
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        OutlinedButton(
+                          onPressed: () => edit(f),
+                          child: const Text('Thêm hạng mục'),
+                        ),
+                      ],
                     ),
                   ),
                 TextButton(
@@ -290,11 +291,10 @@ class _ItemState extends State<_Item> {
     );
     return Scaffold(
       appBar: AppBar(title: const Text('Hạng mục điều trị')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: PiScrollView(
         child: Form(
           key: form,
-          child: Column(
+          child: PiColumn(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
@@ -324,7 +324,7 @@ class _ItemState extends State<_Item> {
                     );
                   }
                   final rows = s.requireData;
-                  return Column(
+                  return PiColumn(
                     children: [
                       if (rows.items.isEmpty)
                         const Text('Không có dịch vụ phù hợp'),
@@ -375,6 +375,8 @@ class _ItemState extends State<_Item> {
               for (final t in teeth) ...[
                 Text("Mặt răng ${t['tooth']}"),
                 Wrap(
+                  spacing: PiBrand.gap,
+                  runSpacing: PiBrand.gap,
                   children: [
                     for (final e in surfaces.entries)
                       if (e.key !=
@@ -416,7 +418,7 @@ class _ItemState extends State<_Item> {
                   ),
               field(draft, 'rationale', 'Chỉ định', max: 1000),
               field(draft, 'quantity', 'Số lượng', number: true, max: 3),
-              DropdownButtonFormField<String>(
+              piSelectField<String>(
                 initialValue: draft['priority'],
                 decoration: const InputDecoration(labelText: 'Ưu tiên'),
                 items: [

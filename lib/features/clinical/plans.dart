@@ -1,3 +1,6 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -163,7 +166,7 @@ class _PlansState extends State<Plans> {
         content: SingleChildScrollView(
           child: Form(
             key: form,
-            child: Column(
+            child: PiColumn(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text("${r['title']} · Bản ${r['number']}"),
@@ -172,7 +175,7 @@ class _PlansState extends State<Plans> {
                   const Text(
                     'Bác sĩ ghi nhận ý kiến của bệnh nhân. Không phải chữ ký điện tử hay văn bản đồng thuận.',
                   ),
-                  DropdownButtonFormField<String>(
+                  piSelectField<String>(
                     initialValue: 'IN_PERSON',
                     items: const [
                       DropdownMenuItem(
@@ -259,10 +262,10 @@ class _PlansState extends State<Plans> {
     final changed =
         prior == null ||
         jsonEncode(itemInput(i)) != jsonEncode(itemInput(prior));
-    return Column(
+    return PiColumn(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
+        const Divider(height: 0),
         Text(
           "${i['serviceCode']} · ${i['serviceName']}",
           style: Theme.of(context).textTheme.titleMedium,
@@ -320,7 +323,8 @@ class _PlansState extends State<Plans> {
         ],
         if (editable && !['COMPLETED', 'CANCELLED'].contains(status))
           Wrap(
-            spacing: 6,
+            spacing: PiBrand.gap,
+            runSpacing: PiBrand.gap,
             children: [
               if (status == 'PLANNED') action(r, 'START', i),
               if (status == 'DEFERRED')
@@ -345,7 +349,7 @@ class _PlansState extends State<Plans> {
         for (final f in rows(prior, 'phases'))
           for (final i in rows(f, 'items')) i['logicalId']: i,
     };
-    final body = Column(
+    final body = PiColumn(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -366,23 +370,17 @@ class _PlansState extends State<Plans> {
             "Bác sĩ ghi nhận · ${labels[decision['outcome']]} · ${decision['method'] == 'PHONE' ? 'Điện thoại' : 'Trực tiếp'} · ${date(decision['createdAt'])} ${decision['reason'] ?? ''} ${decision['note'] ?? ''}",
           ),
         for (final f in rows(r, 'phases'))
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    f['name'],
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (f['description'] != null) Text(f['description']),
-                  if (f['instructions'] != null) Text(f['instructions']),
-                  if (active) Text(summary(f['progress'])),
-                  for (final i in rows(f, 'items'))
-                    item(r, i, active, live && active, old[i['logicalId']]),
-                ],
-              ),
+          piCard(
+            child: PiColumn(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(f['name'], style: Theme.of(context).textTheme.titleMedium),
+                if (f['description'] != null) Text(f['description']),
+                if (f['instructions'] != null) Text(f['instructions']),
+                if (active) Text(summary(f['progress'])),
+                for (final i in rows(f, 'items'))
+                  item(r, i, active, live && active, old[i['logicalId']]),
+              ],
             ),
           ),
         if (live && r['status'] == 'DRAFT') ...[
@@ -400,7 +398,7 @@ class _PlansState extends State<Plans> {
     );
     return active || pending
         ? body
-        : ExpansionTile(
+        : piExpansion(
             title: Text(
               "Lịch sử · Bản ${r['number']} · ${labels[r['status']]}",
             ),
@@ -431,7 +429,7 @@ class _PlansState extends State<Plans> {
           action(active!, 'COMPLETE'),
         action(active ?? revs.first, 'CANCEL'),
       ],
-      ExpansionTile(
+      piExpansion(
         title: const Text('Nhật ký'),
         children: [
           for (final e in rows(p, 'events'))
@@ -451,7 +449,7 @@ class _PlansState extends State<Plans> {
       FilledButton(onPressed: () => edit(), child: const Text('Tạo kế hoạch')),
     if (rows(data, 'plans').isEmpty) const Text('Chưa có kế hoạch điều trị'),
     for (final p in rows(data, 'plans'))
-      Card(
+      piCard(
         child: ListTile(
           title: Text(p['title']),
           subtitle: Text(
@@ -500,10 +498,9 @@ class _PlansState extends State<Plans> {
     ),
     body: AbsorbPointer(
       absorbing: busy,
-      child: SingleChildScrollView(
+      child: PiScrollView(
         key: ValueKey(plan?['id']),
-        padding: const EdgeInsets.all(16),
-        child: Column(
+        child: PiColumn(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (busy) const LinearProgressIndicator(),

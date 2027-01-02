@@ -1,3 +1,4 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/schedule.dart';
@@ -35,10 +36,13 @@ class Intervals extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => PiColumn(
     children: [
       for (var i = 0; i < rows.length; i++)
-        Row(
+        Wrap(
+          spacing: PiBrand.gap,
+          runSpacing: PiBrand.gap,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             TextButton(
               onPressed: () => pick(context, i, true),
@@ -62,6 +66,8 @@ class Intervals extends StatelessWidget {
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       Wrap(
+        spacing: PiBrand.gap,
+        runSpacing: PiBrand.gap,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (rows.isEmpty) const Text('Không làm việc'),
@@ -117,7 +123,7 @@ Future<Set<int>?> copyDays(BuildContext context, int source) {
       builder: (context, update) => AlertDialog(
         title: const Text('Sao chép sang'),
         content: SingleChildScrollView(
-          child: Column(
+          child: PiColumn(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < 7; i++)

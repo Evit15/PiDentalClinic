@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+
 import '../../notifications/inbox.dart';
 import '../../reports/reports.dart';
 import '../../billing/billing.dart';
@@ -32,20 +34,18 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+          child: PiScrollView(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
+              child: PiColumn(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 34,
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    child: const Icon(Icons.local_hospital_outlined, size: 36),
+                  Image.asset(
+                    'lib/brand/logo.png',
+                    width: 220,
+                    excludeFromSemantics: true,
                   ),
-                  const SizedBox(height: 24),
+                  const PiBreak(),
                   Text(
                     'Nha khoa Pi',
                     style: theme.textTheme.headlineLarge?.copyWith(
@@ -53,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
                       color: colors.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 8),
+
                   if (session.isLoading)
                     const LinearProgressIndicator()
                   else if (user != null) ...[
@@ -98,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
                         icon: const Icon(Icons.fact_check_outlined),
                         label: const Text('Yêu cầu liên kết'),
                       ),
-                    const SizedBox(height: 24),
+                    const PiBreak(),
                     OutlinedButton.icon(
                       onPressed: actions.signOut,
                       icon: const Icon(Icons.logout),
@@ -122,7 +122,7 @@ class HomeScreen extends ConsumerWidget {
                       style: theme.textTheme.bodyLarge,
                     ),
                     if (session.hasError) ...[
-                      const SizedBox(height: 16),
+                      const PiBreak(),
                       Text(switch (session.error) {
                         AuthFailure.network =>
                           'Không thể kết nối. Hãy kiểm tra mạng.',
@@ -140,7 +140,7 @@ class HomeScreen extends ConsumerWidget {
                           child: const Text('Thử kết nối lại'),
                         ),
                     ],
-                    const SizedBox(height: 24),
+                    const PiBreak(),
                     if (session.error == AuthFailure.logout)
                       FilledButton(
                         onPressed: actions.signOut,
@@ -154,7 +154,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                   ],
                   if (kDebugMode) ...[
-                    const SizedBox(height: 32),
+                    const PiBreak(),
                     const _DevelopmentStatus(),
                   ],
                 ],
@@ -186,21 +186,21 @@ class _DevelopmentStatus extends ConsumerWidget {
       Connectivity.ready => 'Đã kết nối máy chủ và cơ sở dữ liệu.',
     };
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(PiBrand.inset),
       decoration: BoxDecoration(
         color: ready ? colors.primaryContainer : colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
+      child: PiColumn(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            spacing: PiBrand.gap,
             children: [
               Icon(
                 ready ? Icons.check_circle_outline : Icons.info_outline,
                 color: colors.primary,
               ),
-              const SizedBox(width: 12),
               Expanded(child: Text(message)),
             ],
           ),

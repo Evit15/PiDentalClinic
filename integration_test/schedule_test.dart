@@ -1,3 +1,5 @@
+import 'picker_checks.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,8 +122,14 @@ void main() {
     await denied('PUT', '$api/$other/weekly-schedule');
     await press('Lịch làm việc');
     await wait(find.text('doctor (Tôi)'));
+    await tap(find.textContaining(RegExp(r'^\d{4}-\d{2}-\d{2} – ')).first);
+    await cancelPicker(t, DatePickerDialog);
     await press(edit);
     await tap(add.first);
+    await tap(find.text('08:00').first);
+    await cancelPicker(t, TimePickerDialog);
+    await tap(find.byTooltip('Sao chép').first);
+    await cancelPicker(t, AlertDialog);
     await tap(add.first);
     await press('Lưu');
     await wait(find.text('08:00 – 12:00'));
@@ -163,6 +171,12 @@ void main() {
     await press('Lưu');
     await wait(find.textContaining('Thứ ba ·'));
     expect(find.text('08:00 – 12:00'), findsNWidgets(2));
+    await press('Ngoại lệ lịch làm việc');
+    await wait(find.text('Ngoại lệ lịch làm việc'));
+    await back();
+    await press('Lịch sử thay đổi');
+    await wait(find.text('Cập nhật lịch tuần').first);
+    await back();
     await press('Cài đặt lịch khám');
     await press('30 phút');
     await press('Xác nhận');

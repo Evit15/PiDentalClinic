@@ -1,3 +1,4 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,10 +16,10 @@ class RoleHome extends ConsumerWidget {
     final actions = ref.read(accessProvider.notifier);
     final access = state.value ?? Access.empty;
     final clinic = access.clinic;
-    return Column(
+    return PiColumn(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(height: 28),
+        const Divider(height: 0),
         if (state.isLoading)
           const LinearProgressIndicator()
         else if (state.hasError)
@@ -26,8 +27,7 @@ class RoleHome extends ConsumerWidget {
         else ...[
           if (clinic != null) ...[
             if (access.clinics.length > 1)
-              DropdownButton<String>(
-                isExpanded: true,
+              piDropdown<String>(
                 value: clinic.id,
                 items: [
                   for (final c in access.clinics)
@@ -40,8 +40,7 @@ class RoleHome extends ConsumerWidget {
             else
               Text(clinic.name, style: Theme.of(context).textTheme.labelLarge),
             if (clinic.roles.length > 1)
-              DropdownButton<Role>(
-                isExpanded: true,
+              piDropdown<Role>(
                 value: access.role,
                 items: [
                   for (final role in clinic.roles)
@@ -67,7 +66,6 @@ class RoleHome extends ConsumerWidget {
               'Bạn chưa được cấp quyền sử dụng phòng khám. Vui lòng liên hệ quản trị viên.',
             )
           else if (access.admin) ...[
-            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => context.go('/members'),
               icon: const Icon(Icons.people_outline),
@@ -128,7 +126,7 @@ class Denied extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Center(
-      child: Column(
+      child: PiColumn(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text('Bạn không có quyền truy cập.'),
@@ -300,11 +298,11 @@ class _MembersState extends ConsumerState<MembersPage> {
         ],
       ),
       body: SafeArea(
-        child: Column(
+        child: PiColumn(
           children: [
             if (!detail && !widget.audit)
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(PiBrand.inset),
                 child: TextField(
                   textInputAction: TextInputAction.search,
                   decoration: const InputDecoration(
@@ -328,7 +326,7 @@ class _MembersState extends ConsumerState<MembersPage> {
                   }
                   if (snap.hasError) {
                     return Center(
-                      child: Column(
+                      child: PiColumn(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(errorText(snap.error)),
@@ -353,7 +351,7 @@ class _MembersState extends ConsumerState<MembersPage> {
 
   Widget listing(Json result) {
     final items = result['items'] as List;
-    return ListView(
+    return PiList(
       children: [
         if (items.isEmpty) const Center(child: Text('Không có kết quả.')),
         for (final Json m in items)
@@ -376,6 +374,7 @@ class _MembersState extends ConsumerState<MembersPage> {
               onTap: () => context.go('/members/${m['id']}'),
             ),
         Row(
+          spacing: PiBrand.gap,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton(
@@ -408,8 +407,8 @@ class _MembersState extends ConsumerState<MembersPage> {
     final active = member['status'] == 'ACTIVE';
     final roles = parseRoles(member);
     final email = member['user']['email'];
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return PiList(
+      padding: const EdgeInsets.all(PiBrand.inset),
       children: [
         Text(email, style: Theme.of(context).textTheme.titleLarge),
         Text(statusLabel(member['status'])),

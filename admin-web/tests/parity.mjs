@@ -37,9 +37,8 @@ export async function parity({ base, initial, google, submit, signal, wait }) {
       .split("x")
       .map(Number);
     const mobile = width < 1000;
-    browser = await (engine === "webkit" ? webkit : chromium).launch(
-      mobile ? {} : { channel: "chrome" },
-    );
+    // Always use isolated Playwright engines, independent of installed personal browsers.
+    browser = await (engine === "webkit" ? webkit : chromium).launch();
     const pass = randomUUID();
     async function visit(identity) {
       const page = await browser.newPage({

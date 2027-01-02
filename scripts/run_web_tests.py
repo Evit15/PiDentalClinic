@@ -63,6 +63,9 @@ def profile(workspace, device, engine, size, target, attempt):
     if os.getenv('APP_ENV') not in (None, 'test'):
         raise RuntimeError('Disposable Web configuration required')
     env.update(APP_ENV='test',NODE_ENV='test',WEB_ENGINE=engine, WEB_SIZE=size, WEB_DEVICE=device, WEB_RUN=name)
+    if os.getenv('PI_UI_AUDIT') == '1':
+        import ui_audit
+        env['PI_UI_FOLDER'] = str(ui_audit.output())
     group = f'staff-{device}-{engine}'
     with tracker.timed('browser-tests', group=group, reason='retry' if attempt else os.getenv('RELEASE_REASON'),
                        engine=engine, viewport=size, target=target,

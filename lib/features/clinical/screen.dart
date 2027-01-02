@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
 import 'package:go_router/go_router.dart';
 
 import 'plans.dart';
@@ -176,10 +178,8 @@ class _ClinicalState extends State<ClinicalScreen> {
     dirty = true;
     message = null;
   });
-  Widget title(String s) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 6),
-    child: Text(s, style: Theme.of(context).textTheme.titleMedium),
-  );
+  Widget title(String s) =>
+      Text(s, style: Theme.of(context).textTheme.titleMedium);
   Widget field(
     Json row,
     String key,
@@ -209,7 +209,7 @@ class _ClinicalState extends State<ClinicalScreen> {
     bool optional = false,
   }) {
     if (signed) return Text('$label · ${items[row[key]] ?? "—"}');
-    return DropdownButtonFormField<String>(
+    return piSelectField<String>(
       initialValue: row[key]?.toString() ?? (optional ? '' : null),
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
@@ -230,21 +230,18 @@ class _ClinicalState extends State<ClinicalScreen> {
     );
   }
 
-  Widget group(List<Json> rows, Json row, List<Widget> children) => Card(
+  Widget group(List<Json> rows, Json row, List<Widget> children) => piCard(
     key: ObjectKey(row),
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ...children,
-          if (!signed)
-            TextButton(
-              onPressed: () => edit(() => rows.remove(row)),
-              child: const Text('Xóa mục'),
-            ),
-        ],
-      ),
+    child: PiColumn(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...children,
+        if (!signed)
+          TextButton(
+            onPressed: () => edit(() => rows.remove(row)),
+            child: const Text('Xóa mục'),
+          ),
+      ],
     ),
   );
   Widget form(RecordData r) {
@@ -252,150 +249,140 @@ class _ClinicalState extends State<ClinicalScreen> {
         allergies = r.rows('allergies'),
         findings = r.rows('findings'),
         diagnoses = r.rows('diagnoses');
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 60),
-        child: Column(
-          key: ObjectKey(r),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            title(
-              "${widget.visit.data['patient']} · ${widget.visit.data['code']}",
+    return PiScrollView(
+      child: PiColumn(
+        key: ObjectKey(r),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          title(
+            "${widget.visit.data['patient']} · ${widget.visit.data['code']}",
+          ),
+          Text('Phiên bản ${d['version']}'),
+          if (signed) Text('Đã ký · ${r.signedAt} · ${r.author}'),
+          const PiBreak(),
+          title('Tiền sử bệnh'),
+          for (final k in fields.keys.take(5)) field(d, k, fields[k]!),
+          const PiBreak(),
+          title('Dị ứng'),
+          choice(d, 'allergyStatus', 'Tình trạng dị ứng', allergyOptions),
+          if (!signed && d['allergyStatus'] != null)
+            CheckboxListTile(
+              title: const Text('Xác nhận tình trạng dị ứng'),
+              value: d['allergyConfirmed'],
+              onChanged: (v) => edit(() => d['allergyConfirmed'] = v),
             ),
-            Text('Phiên bản ${d['version']}'),
-            if (signed) Text('Đã ký · ${r.signedAt} · ${r.author}'),
-            title('Tiền sử bệnh'),
-            for (final k in fields.keys.take(5)) field(d, k, fields[k]!),
-            title('Dị ứng'),
-            choice(d, 'allergyStatus', 'Tình trạng dị ứng', allergyOptions),
-            if (!signed && d['allergyStatus'] != null)
-              CheckboxListTile(
-                title: const Text('Xác nhận tình trạng dị ứng'),
-                value: d['allergyConfirmed'],
-                onChanged: (v) => edit(() => d['allergyConfirmed'] = v),
-              ),
-            for (final a in allergies)
-              group(allergies, a, [
-                field(a, 'substance', 'Chất gây dị ứng', max: 120),
-                field(a, 'reaction', 'Phản ứng', max: 300),
-              ]),
-            if (!signed &&
-                d['allergyStatus'] == 'KNOWN' &&
-                allergies.length < 12)
-              OutlinedButton(
-                onPressed: () => edit(() => allergies.add({})),
-                child: const Text('Thêm dị ứng'),
-              ),
-            title('Khám lâm sàng'),
-            for (final k in fields.keys.skip(5).take(6))
-              field(d, k, fields[k]!),
-            title('Sơ đồ răng'),
-            choice(d, 'dentition', 'Bộ răng', modes),
-            ToothChart(
-              d['dentition'],
-              findings,
-              signed || findings.length >= 104
-                  ? null
-                  : (n) => edit(
-                      () => findings.add({'tooth': n, 'kind': 'NOT_ASSESSED'}),
-                    ),
+          for (final a in allergies)
+            group(allergies, a, [
+              field(a, 'substance', 'Chất gây dị ứng', max: 120),
+              field(a, 'reaction', 'Phản ứng', max: 300),
+            ]),
+          if (!signed && d['allergyStatus'] == 'KNOWN' && allergies.length < 12)
+            OutlinedButton(
+              onPressed: () => edit(() => allergies.add({})),
+              child: const Text('Thêm dị ứng'),
             ),
-            if (findings.isEmpty) const Text('Chưa ghi nhận tình trạng răng'),
-            for (final f in findings)
-              group(findings, f, [
-                title("Răng ${f['tooth']}"),
-                choice(f, 'kind', 'Tình trạng răng', kinds),
-                choice(f, 'surface', 'Mặt răng', surfaces, optional: true),
-                field(f, 'grade', 'Mức độ', max: 40),
-                field(f, 'notes', 'Ghi chú răng', max: 300),
-              ]),
-            title('Chẩn đoán'),
-            field(d, 'assessment', fields['assessment']!),
-            for (final a in diagnoses)
-              group(diagnoses, a, [
-                field(
-                  a,
-                  'description',
-                  a == diagnoses.first
-                      ? 'Chẩn đoán chính'
-                      : 'Chẩn đoán bổ sung',
-                  max: 300,
-                ),
-                choice(a, 'tooth', 'Răng liên quan', {
-                  for (final n in arches('MIXED').expand((a) => a)) '$n': '$n',
-                }, optional: true),
-                field(a, 'code', 'Mã phân loại', max: 40),
-                field(a, 'notes', 'Ghi chú chẩn đoán', max: 300),
-                if (signed && a['uncertain'])
-                  const Text('Chưa xác định / hoãn chẩn đoán'),
-                if (!signed)
-                  CheckboxListTile(
-                    value: a['uncertain'],
-                    title: const Text('Chưa xác định / hoãn chẩn đoán'),
-                    onChanged: (v) => edit(() => a['uncertain'] = v),
+          const PiBreak(),
+          title('Khám lâm sàng'),
+          for (final k in fields.keys.skip(5).take(6)) field(d, k, fields[k]!),
+          const PiBreak(),
+          title('Sơ đồ răng'),
+          choice(d, 'dentition', 'Bộ răng', modes),
+          ToothChart(
+            d['dentition'],
+            findings,
+            signed || findings.length >= 104
+                ? null
+                : (n) => edit(
+                    () => findings.add({'tooth': n, 'kind': 'NOT_ASSESSED'}),
                   ),
-              ]),
-            if (!signed && diagnoses.length < 16)
-              OutlinedButton(
-                onPressed: () =>
-                    edit(() => diagnoses.add({'uncertain': false})),
-                child: const Text('Thêm chẩn đoán'),
-              ),
-            for (final k in fields.keys.skip(12)) field(d, k, fields[k]!),
-            ProcedureList(
-              r,
-              dirty || widget.catalog == null ? null : procedure,
-            ),
-            if (!signed)
-              const Text(
-                'Kiểm tra toàn bộ hồ sơ và lưu bản nháp trước khi ký.',
-              ),
-            if (signed) ...[
-              title('Bổ sung hồ sơ'),
-              if (r.procedures.isNotEmpty)
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Thủ thuật liên quan',
-                  ),
-                  items: [
-                    const DropdownMenuItem(
-                      value: '',
-                      child: Text('Toàn hồ sơ'),
-                    ),
-                    for (final p in r.procedures)
-                      DropdownMenuItem(
-                        value: p['id'],
-                        child: Text("${p['serviceName']} · ${p['id']}"),
-                      ),
-                  ],
-                  onChanged: (v) =>
-                      edit(() => addition['procedureId'] = v == '' ? null : v),
-                ),
-              for (final a in r.addenda)
-                Card(
-                  child: ListTile(
-                    title: Text(a['reason']),
-                    subtitle: Text(
-                      "${a['content']}\n${a['createdAt']} · ${a['authorId']}",
-                    ),
-                  ),
-                ),
+          ),
+          if (findings.isEmpty) const Text('Chưa ghi nhận tình trạng răng'),
+          for (final f in findings)
+            group(findings, f, [
+              title("Răng ${f['tooth']}"),
+              choice(f, 'kind', 'Tình trạng răng', kinds),
+              choice(f, 'surface', 'Mặt răng', surfaces, optional: true),
+              field(f, 'grade', 'Mức độ', max: 40),
+              field(f, 'notes', 'Ghi chú răng', max: 300),
+            ]),
+          const PiBreak(),
+          title('Chẩn đoán'),
+          field(d, 'assessment', fields['assessment']!),
+          for (final a in diagnoses)
+            group(diagnoses, a, [
               field(
-                addition,
-                'reason',
-                'Lý do bổ sung',
+                a,
+                'description',
+                a == diagnoses.first ? 'Chẩn đoán chính' : 'Chẩn đoán bổ sung',
                 max: 300,
-                writable: true,
               ),
-              field(addition, 'content', 'Nội dung bổ sung', writable: true),
-              FilledButton(
-                onPressed: () => run('addenda'),
-                child: const Text('Ký bổ sung'),
+              choice(a, 'tooth', 'Răng liên quan', {
+                for (final n in arches('MIXED').expand((a) => a)) '$n': '$n',
+              }, optional: true),
+              field(a, 'code', 'Mã phân loại', max: 40),
+              field(a, 'notes', 'Ghi chú chẩn đoán', max: 300),
+              if (signed && a['uncertain'])
+                const Text('Chưa xác định / hoãn chẩn đoán'),
+              if (!signed)
+                CheckboxListTile(
+                  value: a['uncertain'],
+                  title: const Text('Chưa xác định / hoãn chẩn đoán'),
+                  onChanged: (v) => edit(() => a['uncertain'] = v),
+                ),
+            ]),
+          if (!signed && diagnoses.length < 16)
+            OutlinedButton(
+              onPressed: () => edit(() => diagnoses.add({'uncertain': false})),
+              child: const Text('Thêm chẩn đoán'),
+            ),
+          for (final k in fields.keys.skip(12)) field(d, k, fields[k]!),
+          ProcedureList(r, dirty || widget.catalog == null ? null : procedure),
+          if (!signed)
+            const Text('Kiểm tra toàn bộ hồ sơ và lưu bản nháp trước khi ký.'),
+          if (signed) ...[
+            const PiBreak(),
+            title('Bổ sung hồ sơ'),
+            if (r.procedures.isNotEmpty)
+              piSelectField<String>(
+                initialValue: addition['procedureId'] ?? '',
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Thủ thuật liên quan',
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Toàn hồ sơ')),
+                  for (final p in r.procedures)
+                    DropdownMenuItem(
+                      value: p['id'],
+                      child: Text("${p['serviceName']} · ${p['id']}"),
+                    ),
+                ],
+                onChanged: (v) =>
+                    edit(() => addition['procedureId'] = v == '' ? null : v),
               ),
-            ],
+            for (final a in r.addenda)
+              piCard(
+                child: ListTile(
+                  title: Text(a['reason']),
+                  subtitle: Text(
+                    "${a['content']}\n${a['createdAt']} · ${a['authorId']}",
+                  ),
+                ),
+              ),
+            field(
+              addition,
+              'reason',
+              'Lý do bổ sung',
+              max: 300,
+              writable: true,
+            ),
+            field(addition, 'content', 'Nội dung bổ sung', writable: true),
+            FilledButton(
+              onPressed: () => run('addenda'),
+              child: const Text('Ký bổ sung'),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -463,10 +450,14 @@ class _ClinicalState extends State<ClinicalScreen> {
       ),
       body: AbsorbPointer(
         absorbing: busy,
-        child: Column(
+        child: PiColumn(
           children: [
             if (busy) const LinearProgressIndicator(),
-            if (message != null) Text(message!, textAlign: TextAlign.center),
+            if (message != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: PiBrand.inset),
+                child: Text(message!, textAlign: TextAlign.center),
+              ),
             if (record == null && !busy && !denied)
               TextButton(
                 onPressed: () => run('open'),
@@ -487,20 +478,24 @@ class _ClinicalState extends State<ClinicalScreen> {
             else if (record != null)
               Expanded(child: form(record!)),
             if (operation == null && record != null && !signed)
-              SafeArea(
-                top: false,
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => run('draft'),
-                      child: const Text('Lưu bản nháp'),
-                    ),
-                    FilledButton(
-                      onPressed: dirty ? null : () => run('sign'),
-                      child: const Text('Ký xác nhận'),
-                    ),
-                  ],
+              SizedBox(
+                width: double.infinity,
+                child: PiActionBar(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: PiBrand.gap,
+                    runSpacing: PiBrand.gap,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => run('draft'),
+                        child: const Text('Lưu bản nháp'),
+                      ),
+                      FilledButton(
+                        onPressed: dirty ? null : () => run('sign'),
+                        child: const Text('Ký xác nhận'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],

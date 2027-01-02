@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -117,25 +119,22 @@ class _FormState extends State<CatalogForm> {
     int max = 150,
     String? Function(String)? validate,
     int lines = 1,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: TextFormField(
-      initialValue: value,
-      enabled: !busy,
-      maxLines: lines,
-      keyboardType: numeric ? TextInputType.number : TextInputType.text,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
-      validator: (v) => (v ?? '').runes.length > max
-          ? 'Tối đa $max ký tự'
-          : validate?.call(v ?? ''),
-      onChanged: (v) {
-        change(v);
-        dirty = true;
-      },
+  }) => TextFormField(
+    initialValue: value,
+    enabled: !busy,
+    maxLines: lines,
+    keyboardType: numeric ? TextInputType.number : TextInputType.text,
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
     ),
+    validator: (v) => (v ?? '').runes.length > max
+        ? 'Tối đa $max ký tự'
+        : validate?.call(v ?? ''),
+    onChanged: (v) {
+      change(v);
+      dirty = true;
+    },
   );
   @override
   Widget build(BuildContext context) {
@@ -155,9 +154,8 @@ class _FormState extends State<CatalogForm> {
         body: SafeArea(
           child: Form(
             key: form,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
+            child: PiScrollView(
+              child: PiColumn(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   field(
@@ -178,7 +176,7 @@ class _FormState extends State<CatalogForm> {
                           : 'Nhập số từ 0 đến 999999',
                     )
                   else ...[
-                    DropdownButtonFormField<String>(
+                    piSelectField<String>(
                       initialValue: widget.choices.any((r) => r.id == category)
                           ? category
                           : null,
@@ -205,7 +203,7 @@ class _FormState extends State<CatalogForm> {
                             },
                       validator: (v) => v == null ? 'Chọn nhóm dịch vụ' : null,
                     ),
-                    const SizedBox(height: 16),
+
                     field(
                       'Giá niêm yết (VND) *',
                       price,

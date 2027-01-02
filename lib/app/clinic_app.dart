@@ -1,3 +1,4 @@
+import '../brand/theme.dart';
 import '../features/notifications/inbox.dart';
 import '../features/notifications/push.dart';
 import '../features/notifications/settings.dart';
@@ -179,6 +180,7 @@ final _routerProvider = Provider((ref) {
         builder: (_, _) => Scaffold(
           body: Center(
             child: Column(
+              spacing: PiBrand.gap,
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text('Không thể tải báo cáo.'),
@@ -295,10 +297,18 @@ class ClinicApp extends ConsumerWidget {
       locale: const Locale('vi', 'VN'),
       supportedLocales: const [Locale('vi', 'VN')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF006A65),
-        scaffoldBackgroundColor: const Color(0xFFF5F9F8),
+      theme: PiBrand.theme(),
+      builder: (context, child) => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          image: DecorationImage(
+            image: ExactAssetImage('lib/brand/pattern.png', scale: 3),
+            fit: BoxFit.none,
+            alignment: Alignment.topLeft,
+            repeat: ImageRepeat.repeat,
+          ),
+        ),
+        child: child,
       ),
     );
   }

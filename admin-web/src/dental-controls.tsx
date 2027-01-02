@@ -1,3 +1,4 @@
+import { Select } from "./select";
 import { useState } from "react";
 import { arches, faces, surfaces, type Target } from "./dental";
 export function Targets({
@@ -49,7 +50,7 @@ export function Targets({
       ))}
       <label>
         Số FDI
-        <select value={tooth} onChange={(e) => set(e.target.value)}>
+        <Select value={tooth} onChange={(e) => set(e.target.value)}>
           <option value="">Chọn răng</option>
           {arches(type)
             .flat()
@@ -57,7 +58,7 @@ export function Targets({
             .map((n) => (
               <option key={n}>{n}</option>
             ))}
-        </select>
+        </Select>
       </label>
       <button
         type="button"

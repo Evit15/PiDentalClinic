@@ -281,6 +281,8 @@ class _FinanceState extends ConsumerState<FinancePanel> {
         Text('Đảo toàn bộ ${vnd(limit)}'),
       if (external)
         Wrap(
+          spacing: PiBrand.gap,
+          runSpacing: PiBrand.gap,
           children: [
             for (final e in paymentMethods.entries)
               ChoiceChip(
@@ -316,7 +318,7 @@ class _FinanceState extends ConsumerState<FinancePanel> {
     final kind = e['kind'] as String;
     final eligible = e['remaining'] != null && e['remaining'] != '0';
     return [
-      const Divider(),
+      const Divider(height: 0),
       Text('${e["number"]} · ${paymentLabels[kind]} · ${vnd(e["amount"])}'),
       Text(
         '${date(e["postedAt"])} · ${paymentMethods[e["method"]] ?? "Nội bộ"} ${e["reference"] ?? ""} ${e["invoice"]?["number"] ?? ""}',
@@ -353,10 +355,10 @@ class _FinanceState extends ConsumerState<FinancePanel> {
     if (access == null || !access.billing) return const SizedBox.shrink();
     ref.watch(financeProvider(widget.patient));
     final i = invoice;
-    return Column(
+    return PiColumn(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Divider(),
+        const Divider(height: 0),
         Text(
           'Tài chính · ${widget.name}',
           style: Theme.of(context).textTheme.titleLarge,
@@ -402,6 +404,8 @@ class _FinanceState extends ConsumerState<FinancePanel> {
             ],
             button(paymentLabels['DEPOSIT']!, () => start('DEPOSIT')),
             Wrap(
+              spacing: PiBrand.gap,
+              runSpacing: PiBrand.gap,
               children: [
                 if (i != null)
                   button('Giao dịch hóa đơn', () => select('invoice')),

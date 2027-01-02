@@ -1,3 +1,5 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
+import 'package:pi_dental_clinic/brand/select.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -34,80 +36,76 @@ class ProcedureList extends StatelessWidget {
   final RecordData record;
   final void Function(String, Json?)? onAction;
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => PiColumn(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text('Thủ thuật nha khoa', style: Theme.of(context).textTheme.titleLarge),
       if (record.procedures.isEmpty) const Text('Chưa có thủ thuật'),
       for (final p in record.procedures)
-        Card(
+        piCard(
           key: ValueKey(p['id']),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: PiColumn(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "${p['serviceCode']} · ${p['serviceName']}",
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(states[p['status']]!),
+              Text("Bác sĩ · ${record.doctor}"),
+              for (final a in {
+                'createdAt': 'Tạo',
+                'startedAt': 'Bắt đầu',
+                'completedAt': 'Hoàn tất',
+                'cancelledAt': 'Hủy',
+              }.entries)
+                if (p[a.key] != null) Text("${a.value} · ${p[a.key]}"),
+              for (final Json tooth in p['teeth'])
                 Text(
-                  "${p['serviceCode']} · ${p['serviceName']}",
-                  style: Theme.of(context).textTheme.titleMedium,
+                  "Răng ${tooth['tooth']} · ${(tooth['surfaces'] as List).map((v) => surfaces[v]).join(', ')}",
                 ),
-                Text(states[p['status']]!),
-                Text("Bác sĩ · ${record.doctor}"),
-                for (final a in {
-                  'createdAt': 'Tạo',
-                  'startedAt': 'Bắt đầu',
-                  'completedAt': 'Hoàn tất',
-                  'cancelledAt': 'Hủy',
-                }.entries)
-                  if (p[a.key] != null) Text("${a.value} · ${p[a.key]}"),
-                for (final Json tooth in p['teeth'])
-                  Text(
-                    "Răng ${tooth['tooth']} · ${(tooth['surfaces'] as List).map((v) => surfaces[v]).join(', ')}",
-                  ),
-                for (final d in record.rows('diagnoses'))
-                  if (p['diagnosisIds'].contains(record.diagnosisId(d)))
-                    Text("Chẩn đoán · ${d['description']}"),
-                if (p['clinicalNotes'] != null)
-                  Text("Ghi nhận · ${p['clinicalNotes']}"),
-                if (p['outcomeNotes'] != null)
-                  Text("Kết quả · ${p['outcomeNotes']}"),
-                if (p['cancellationReason'] != null)
-                  Text(
-                    "${reasons[p['cancellationReason']]} · ${p['explanation'] ?? ''}",
-                  ),
-                ExpansionTile(
-                  title: const Text('Lịch sử thủ thuật'),
+              for (final d in record.rows('diagnoses'))
+                if (p['diagnosisIds'].contains(record.diagnosisId(d)))
+                  Text("Chẩn đoán · ${d['description']}"),
+              if (p['clinicalNotes'] != null)
+                Text("Ghi nhận · ${p['clinicalNotes']}"),
+              if (p['outcomeNotes'] != null)
+                Text("Kết quả · ${p['outcomeNotes']}"),
+              if (p['cancellationReason'] != null)
+                Text(
+                  "${reasons[p['cancellationReason']]} · ${p['explanation'] ?? ''}",
+                ),
+              piExpansion(
+                title: const Text('Lịch sử thủ thuật'),
+                children: [
+                  for (final Json e in p['events'])
+                    ListTile(
+                      title: Text(
+                        "${actions[e['action']]} · ${e['serviceName']}",
+                      ),
+                      subtitle: Text("${e['createdAt']} · v${e['version']}"),
+                    ),
+                ],
+              ),
+              if (!record.signed && p['status'] != 'CANCELLED')
+                Wrap(
+                  spacing: PiBrand.gap,
+                  runSpacing: PiBrand.gap,
                   children: [
-                    for (final Json e in p['events'])
-                      ListTile(
-                        title: Text(
-                          "${actions[e['action']]} · ${e['serviceName']}",
-                        ),
-                        subtitle: Text("${e['createdAt']} · v${e['version']}"),
+                    for (final op in [
+                      'EDIT',
+                      if (p['status'] == 'DRAFT') 'START',
+                      if (p['status'] != 'COMPLETED') ...['COMPLETE', 'CANCEL'],
+                    ])
+                      TextButton(
+                        onPressed: onAction == null
+                            ? null
+                            : () => onAction!(op, p),
+                        child: Text(actions[op]!),
                       ),
                   ],
                 ),
-                if (!record.signed && p['status'] != 'CANCELLED')
-                  Wrap(
-                    children: [
-                      for (final op in [
-                        'EDIT',
-                        if (p['status'] == 'DRAFT') 'START',
-                        if (p['status'] != 'COMPLETED') ...[
-                          'COMPLETE',
-                          'CANCEL',
-                        ],
-                      ])
-                        TextButton(
-                          onPressed: onAction == null
-                              ? null
-                              : () => onAction!(op, p),
-                          child: Text(actions[op]!),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       if (!record.signed)
@@ -213,9 +211,8 @@ class _Editor extends State<ProcedureEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(16),
-    child: Column(
+  Widget build(BuildContext context) => PiScrollView(
+    child: PiColumn(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -258,7 +255,7 @@ class _Editor extends State<ProcedureEditor> {
                 );
               }
               final rows = s.requireData;
-              return Column(
+              return PiColumn(
                 children: [
                   if (rows.items.isEmpty)
                     const Text('Không có dịch vụ phù hợp'),
@@ -311,6 +308,8 @@ class _Editor extends State<ProcedureEditor> {
           for (final t in teeth) ...[
             Text("Mặt răng ${t['tooth']}"),
             Wrap(
+              spacing: PiBrand.gap,
+              runSpacing: PiBrand.gap,
               children: [
                 for (final e in surfaces.entries)
                   if (e.key != (t['tooth'] % 10 <= 3 ? 'OCCLUSAL' : 'INCISAL'))
@@ -345,7 +344,7 @@ class _Editor extends State<ProcedureEditor> {
           field('outcomeNotes', 'Kết quả thủ thuật'),
         ],
         if (widget.action == 'CANCEL') ...[
-          DropdownButtonFormField<String>(
+          piSelectField<String>(
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Lý do hủy thủ thuật'),
             items: [

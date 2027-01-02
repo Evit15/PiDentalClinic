@@ -22,3 +22,7 @@ During normal drills compare all entries against trusted originals in isolated m
 ## D-10 targets
 
 Operational logs 30 days. Security audit target 12 months subject to legal and privacy review. No automatic deletion of clinical or financial audit records. Back up each release and each credential change, verify every backup, rehearse every three months. Database RPO one hour and RTO four hours. Machine RTO eight hours. These are targets. Neither an iCloud ZIP nor a historical six-hour Neon setting establishes them. Verify actual recovery coverage, point-in-time restore, reconciliation and timed replacement before activation. No paid resources approved. Preserve [B07](INFRASTRUCTURE.md) server-side binding and frozen PG17 state.
+
+### Temporary iCloud synchronization exception · v0.22.1 onward
+
+Check upload status once. When remote iCloud synchronization alone is unavailable, record **PENDING — OPERATOR WILL RESOLVE** and continue local finalization. Preserve the approved local ZIP and prior generations. Do not wait for sync, repeatedly retry, remove files or buy storage. Creation or verification by the approved hook, allowlist completeness, CRC and isolated restoration remain mandatory. Never report remote upload as successful without evidence.

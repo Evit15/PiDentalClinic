@@ -1,3 +1,5 @@
+import { Select } from "./select";
+import { Feedback } from "./brand";
 import { useState, useRef, useEffect } from "react";
 import { request } from "./api";
 import type { WorkspaceProps } from "./workspace";
@@ -314,7 +316,17 @@ export function Billing({
   }
   function button(k: string, l?: Line, e?: Entry) {
     return (
-      <button key={k} onClick={() => start(k, l, e)}>
+      <button
+        key={k}
+        className={
+          ["PAYMENT", "ISSUE"].includes(k)
+            ? "primary"
+            : ["CANCEL", "REMOVE"].includes(k)
+              ? "danger"
+              : "secondary"
+        }
+        onClick={() => start(k, l, e)}
+      >
         {k === "DISCOUNT" && l ? "Giảm giá dòng" : commands[k] || entries[k]}
       </button>
     );
@@ -438,7 +450,7 @@ export function Billing({
     <section className="workspace">
       <h1>Thu ngân</h1>
       <p>Chứng từ nội bộ · VND · Giờ Việt Nam</p>
-      <p role="status">{message}</p>
+      <Feedback>{message}</Feedback>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         {pending ? (
@@ -476,7 +488,7 @@ export function Billing({
               <>
                 <label>
                   Nguồn thu
-                  <select
+                  <Select
                     key={choice}
                     name={action === "PROCEDURE" ? "procedureId" : "serviceId"}
                     required
@@ -493,7 +505,7 @@ export function Billing({
                         {s.eligible === false && "Đã tính"}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <div className="inline">
                   <button
@@ -541,7 +553,7 @@ export function Billing({
             {action === "DISCOUNT" && (
               <label>
                 Loại giảm
-                <select
+                <Select
                   name="discountKind"
                   required
                   onChange={(e) => setMethod(e.target.value)}
@@ -550,7 +562,7 @@ export function Billing({
                   <option value="NONE">Bỏ giảm</option>
                   <option value="FIXED">VND</option>
                   <option value="BPS">Điểm cơ bản (100 = 1%)</option>
-                </select>
+                </Select>
               </label>
             )}
             {(action === "OVERRIDE" ||
@@ -593,14 +605,14 @@ export function Billing({
             {external && (
               <label>
                 Phương thức
-                <select
+                <Select
                   name="method"
                   required
                   onChange={(e) => setMethod(e.target.value)}
                 >
                   <option value="">Chọn</option>
                   <Options map={methods} />
-                </select>
+                </Select>
               </label>
             )}
             {external && requiresReference(method) && (
@@ -669,7 +681,7 @@ export function Billing({
                   </label>
                   <label>
                     Trạng thái
-                    <select
+                    <Select
                       name="status"
                       defaultValue={String(query.status || "")}
                     >
@@ -677,7 +689,7 @@ export function Billing({
                       <option value="DRAFT">Nháp</option>
                       <option value="ISSUED">Đã phát hành</option>
                       <option value="CANCELLED">Đã hủy</option>
-                    </select>
+                    </Select>
                   </label>
                 </>
               )}
@@ -936,23 +948,23 @@ export function Billing({
                   </label>
                   <label>
                     Loại
-                    <select
+                    <Select
                       name="kind"
                       defaultValue={String(hQuery.kind || "")}
                     >
                       <option value="">Tất cả</option>
                       <Options map={entries} />
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Phương thức
-                    <select
+                    <Select
                       name="method"
                       defaultValue={String(hQuery.method || "")}
                     >
                       <option value="">Tất cả</option>
                       <Options map={methods} />
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Từ ngày

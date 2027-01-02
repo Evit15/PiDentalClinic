@@ -11,6 +11,25 @@ import 'package:pi_dental_clinic/features/reports/reports.dart';
 import 'auth_emulator_test.dart' show EmulatorRepository;
 import 'emulator.dart';
 
+// Exercise a recoverable membership outage before the existing warm link.
+class _SharingRepository extends EmulatorRepository {
+  _SharingRepository(super.api);
+  bool offline = false;
+
+  @override
+  Future<Object?> request(
+    String method,
+    String path, [
+    Map<String, Object?>? data,
+  ]) async {
+    if (offline && method == 'GET' && path == 'clinics') {
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      throw http.ClientException('Synthetic offline fixture');
+    }
+    return super.request(method, path, data);
+  }
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Protected report intents and chooser cancellation', (
@@ -20,7 +39,7 @@ void main() {
     final restored = await auth.authStateChanges().first != null;
     final client = http.Client();
     addTearDown(client.close);
-    final repo = EmulatorRepository(ProfileApi(client, Uri.parse(testOrigin)))
+    final repo = _SharingRepository(ProfileApi(client, Uri.parse(testOrigin)))
       ..identity = 'admin';
     final container = ProviderContainer(
       overrides: [repositoryProvider.overrideWithValue(repo)],
@@ -103,7 +122,11 @@ void main() {
       }
       await wait(share);
     }
+    repo.offline = true;
     debugPrint('PI_WARM');
+    await wait(find.text('Không thể tải báo cáo.'));
+    repo.offline = false;
+    await tap(find.text('Thử lại'));
     await wait(find.text('Lịch hẹn trong kỳ'));
     expect(find.textContaining('2026-01-03 – 2026-01-04'), findsWidgets);
     expect(find.text('Clinic A'), findsWidgets);

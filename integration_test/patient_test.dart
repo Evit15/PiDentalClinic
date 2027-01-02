@@ -1,3 +1,5 @@
+import 'picker_checks.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -111,6 +113,8 @@ void main() {
     await search('kiem thu sao');
     await press(first);
     await press('Chỉnh sửa');
+    await tap(find.byKey(const ValueKey('dateOfBirth')));
+    await cancelPicker(t, DatePickerDialog);
     await enter('phoneNumber', phone);
     await press('Lưu');
     await wait(find.text(phone));

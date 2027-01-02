@@ -1,3 +1,4 @@
+import { Select } from "./select";
 import { useEffect, useState } from "react";
 import { request } from "./api";
 import { compatible, type Target } from "./dental";
@@ -393,14 +394,14 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
               {!p && (
                 <label>
                   Lần khám gốc
-                  <select aria-label="Lần khám gốc" name="originId">
+                  <Select aria-label="Lần khám gốc" name="originId">
                     <option value="">Không chọn</option>
                     {visits.map((x) => (
                       <option key={x.id} value={x.id}>
                         {when(x.createdAt)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               <label>
@@ -481,7 +482,7 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
                         <article key={j}>
                           <label>
                             Dịch vụ kế hoạch
-                            <select
+                            <Select
                               aria-label="Dịch vụ kế hoạch"
                               required
                               value={w.serviceId}
@@ -501,7 +502,7 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
                                   {s.name}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </label>
                           <label>
                             Số lượng
@@ -518,7 +519,7 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
                           </label>
                           <label>
                             Ưu tiên
-                            <select
+                            <Select
                               aria-label="Ưu tiên"
                               value={w.priority}
                               onChange={(e) =>
@@ -528,7 +529,7 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
                               <option value="LOW">Thấp</option>
                               <option value="NORMAL">Thường</option>
                               <option value="HIGH">Cao</option>
-                            </select>
+                            </Select>
                           </label>
                           <label>
                             Ngày dự kiến
@@ -667,11 +668,11 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
                 <>
                   <label>
                     Hình thức
-                    <select aria-label="Hình thức" required name="method">
+                    <Select aria-label="Hình thức" required name="method">
                       <option value="">Chọn</option>
                       <option value="IN_PERSON">Trực tiếp</option>
                       <option value="PHONE">Điện thoại</option>
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Ghi chú quyết định
@@ -683,7 +684,7 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
                 <>
                   <label>
                     Thủ thuật phù hợp
-                    <select
+                    <Select
                       aria-label="Thủ thuật phù hợp"
                       required
                       name="procedureId"
@@ -702,7 +703,7 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
                             </option>
                           )),
                       )}
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Đơn vị thực hiện
@@ -722,14 +723,14 @@ export function Plans({ root, initial, services, run, leave, change }: Props) {
               {item && cmd.action === "UNLINK" && (
                 <label>
                   Đã gắn
-                  <select aria-label="Đã gắn" name="procedureId" required>
+                  <Select aria-label="Đã gắn" name="procedureId" required>
                     <option value="">Chọn</option>
                     {item.execution.links.map((l) => (
                       <option key={l.procedureId} value={l.procedureId}>
                         {when(l.procedure.completedAt)} × {l.units}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
             </>

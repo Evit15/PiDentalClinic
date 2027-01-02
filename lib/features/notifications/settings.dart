@@ -1,3 +1,4 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,8 +64,8 @@ class NoticeSettings extends ConsumerWidget {
                   child: const Text('Thử lại'),
                 ),
               ),
-              data: (rows) => ListView(
-                padding: const EdgeInsets.all(16),
+              data: (rows) => PiList(
+                padding: const EdgeInsets.all(PiBrand.inset),
                 children: [
                   const Text(
                     'Thông báo trên điện thoại là tùy chọn. Bạn vẫn xem được lịch sử trong ứng dụng.',

@@ -1,3 +1,4 @@
+import 'package:pi_dental_clinic/brand/layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pi_dental_clinic/features/clinical/record.dart';
@@ -80,6 +81,7 @@ void main() {
   Future<void> show(WidgetTester t, FakeRecords api) async {
     await t.pumpWidget(
       MaterialApp(
+        theme: PiBrand.theme(),
         home: ClinicalScreen(
           api,
           DailyVisit({
@@ -102,6 +104,35 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('Record spacing and unobscured actions on a compact screen', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await show(t, FakeRecords());
+    final rect = t.getRect;
+    final version = rect(find.text('Phiên bản 1'));
+    expect(version.top - rect(find.text('Test · Test')).bottom, 8);
+    expect(rect(find.text('Tiền sử bệnh')).top - version.bottom, 16);
+    final inputs = find.byType(TextField);
+    final first = rect(inputs.first);
+    expect(first.left, 16);
+    expect(first.right, 344);
+    expect(rect(inputs.at(1)).top - first.bottom, 8);
+    expect(t.widget<Scaffold>(find.byType(Scaffold)).backgroundColor, isNull);
+    t.view.viewInsets = const FakeViewPadding(bottom: 270);
+    await t.pumpAndSettle();
+    await t.ensureVisible(inputs.last);
+    await t.pumpAndSettle();
+    final bar = rect(find.byType(PiActionBar));
+    expect(bar.bottom, lessThanOrEqualTo(470));
+    expect(rect(inputs.last).bottom, lessThanOrEqualTo(bar.top));
+    for (final label in ['Lưu bản nháp', 'Ký xác nhận']) {
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    expect(t.takeException(), isNull);
+  });
   testWidgets('denial and retry hide clinical content', (t) async {
     final api = FakeRecords()..failure = AuthFailure.network;
     await show(t, api);

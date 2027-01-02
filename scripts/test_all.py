@@ -416,7 +416,10 @@ def checkpoint():
         raise KeyboardInterrupt
 
 
+audit_active = False
+
 def android_copy():
+    global audit_active
     # Build in a private workspace so Google Services never sees development
     # config and flutter test can uninstall only our dedicated package.
     app = work/'mobile'
@@ -427,6 +430,10 @@ def android_copy():
             '*.jks', '*.keystore', 'key.properties', 'GeneratedPluginRegistrant.java'))
     for file in ('pubspec.yaml', 'pubspec.lock', 'analysis_options.yaml'):
         shutil.copy(ROOT/file, app)
+    if os.getenv('PI_UI_AUDIT') == '1':
+        import ui_audit
+        ui_audit.instrument(app)
+        audit_active = True
     identity = app/'lib/core/environment.dart'
     product = "appFlavor == 'prod' ? 'production' : 'development'"
     check(identity.read_text().count(product) == 1, 'Unexpected flavor identity')
@@ -579,6 +586,9 @@ def scenario(adb, key, markers, timeout):
             check(payments_seen,'Missing Android payment verification')
             check(billing_seen,'Missing Android billing verification')
             check(history_seen,'Missing Android history verification')
+        if audit_active:
+            import ui_audit
+            ui_audit.collect(adb('get-serialno').strip(), PACKAGE, key)
         print('PASS Android', marker)
 
     if key == 'parity':
@@ -821,6 +831,8 @@ def batch(args,cfg):
     checkpoint()
     evidence = runner.Evidence(args,runner.fingerprint(run),cfg)
     d = evidence.data
+    if os.getenv('PI_UI_AUDIT') == '1':
+        os.environ['PI_UI_BATCH'] = env['PI_UI_BATCH'] = d['id']
     try:
         with tempfile.TemporaryDirectory(prefix='pi-tests-') as directory:
             work = Path(directory)

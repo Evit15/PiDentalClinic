@@ -16,6 +16,9 @@ Apply the most restrictive matching row to the lowest valid remaining percentage
 | At most 5% | SAFE_STOP | Start no new implementation. Prioritize completing database integrity verification. Preserve valid changes, persist progress and handoff, then stop safely. |
 | Stale or no valid metrics | MILESTONE_FALLBACK | Continue checkpointing at each meaningful milestone. Never infer available headroom. |
 
+
+**Permanent early stop from v0.22.1.** Above 5% and at or below 10% remaining, complete only small, safe tasks. If all remaining work requires substantial implementation, builds or regression, immediately finalize the checkpoint and handoff, preserve tracker history and return control to the operator. Report outstanding tasks, current usage and the expected reset time if known. Do not spend usage to reach 5%, stay in Working state waiting for a reset or repeatedly poll while idle. At or below 5%, mandatory SAFE_STOP takes precedence. All existing thresholds and required integrity checks remain unchanged.
+
 At each checkpoint keep PROGRESS.md as the evidence record and docs/SESSION_HANDOFF.md as the short resume pointer. Capture completed scope, current acceptance gates, results and blockers, working tree and staged changes, service and emulator state, migration ID, approval and actual database status, and the exact next action. Link to docs/INFRASTRUCTURE.md for configuration. Maintain these rules and the inventory when policy or confirmed infrastructure changes. Never store credentials, patient data, raw session content or logs. Metadata may lag and a hard limit can arrive before a final save. Checkpoint proactively, including before risky work.
 
 Reuse valid evidence. Do not repeat completed work, applied migrations or passed tests unless inputs or environment changed, evidence is incomplete, or final release verification requires it. After any migration interruption inspect actual state before deciding what remains. Run `python3 -B scripts/test_check_codex_usage.py` when changing the checker and during future release verification. See [usage accounting](docs/TESTING.md#codex-usage-checks).
@@ -145,6 +148,14 @@ At the first command initialize or resume the same release via [tracking instruc
 
 For v0.17.0 and later read and reuse [R01–R40 and reporting D-06/D-09](docs/BUSINESS_RULES.md#approved-reporting-policies--v0170), [access](docs/PERMISSIONS.md#reporting-access) and the [metric dictionary](docs/REPORT_METRICS.md) without reconfirmation.
 
+### Permanent lightweight release planning
+
+At release creation and existing checkpoints maintain the execution plan table in the same specification as the acceptance ledger. Follow [lightweight status](docs/TESTING.md#lightweight-status). Assign each remaining task a comparable tracker category and fallback planning range in minutes, or ? if unbounded. Group only genuinely concurrent tasks in the same wave. Include outstanding implementation, verification, remediation, acceptance review, backup, cleanup and both commits exactly once. Update the plan after completion, failure or scope change. Prefer observed comparable durations. Label planning estimates, confidence, known work and the number of unestimated tasks. Never invent historical data. Keep the command read-only, standard library only and compatible with Python 3.9.
+
+### Permanent lightweight release status
+
+Maintain the acceptance ledger in docs/releases/vX.Y.Z.md at existing milestones and checkpoints only. Use the Gate, Scope and Evidence table format in v0.22.1 with stable IDs and explicit PASS, Pending, FAIL or BLOCKED evidence. Record blockers and outstanding work there and in the handoff. Run `python3 -B scripts/release_status.py --release vX.Y.Z` for a read-only local snapshot. Interactive `--watch` redraws in place every five seconds until Ctrl+C, interruption or tracker completion. Redirected output is a single plain snapshot. No background agent, AI calls, extra tracking events or usage checks for status. Report the equal-weight task fraction (gates plus two commits), counts, remaining list, active elapsed times, last recorded usage, blockers and historical execution and ICT ETA ranges. Use UNKNOWN for unsupported estimates. This never replaces the live usage checker, safety stops, acceptance evidence or release authorization.
+
 ## Permanent two-stage finalization and Android registration
 
 From v0.17.1 follow [release execution](docs/TESTING.md#release-execution) automatically. Commit the verified implementation and sanitized execution report first, then commit the sanitized final Markdown separately after cleanup. Never commit journals or operational state. No repeated approval. Follow [workflow registration](docs/TESTING.md#workflow-registration) for every Android scenario. Preserve independent fixtures and complete end-to-end coverage.
@@ -172,3 +183,11 @@ Every release must use release_tracker.py run commit so backup_credentials.py cr
 ## v0.22.0 boundary
 
 Only the approved recovered signing fixture may use the restored upload password. Verify APK and AAB independently. Follow [gates](docs/releases/v0.22.0.md). Same-origin Cloud Run Web approved for design only. Stop after the two local commits. Do not begin v0.22.1 automatically.
+
+### Temporary iCloud synchronization exception · v0.22.1 onward
+
+Check upload status once. When remote iCloud synchronization alone is unavailable, record **PENDING — OPERATOR WILL RESOLVE** and continue local finalization. Preserve the approved local ZIP and prior generations. Do not wait for sync, repeatedly retry, remove files or buy storage. Creation or verification by the approved hook, allowlist completeness, CRC and isolated restoration remain mandatory. Never report remote upload as successful without evidence.
+
+## Permanent UI release audit from v0.22.1
+
+For every UI release and affected maintenance change, follow [automated UI audit](docs/TESTING.md#automated-ui-audit) alongside DEC-11. Inventory all existing screens, nested views, roles, states and dialogs. Use synthetic isolated journeys, widget and DOM measurements and a private local filterable gallery. Review findings and fix actionable inconsistencies before acceptance. Report visited, verified, flagged, corrected, judgment required and unreachable counts with reasons and denominators. A screenshot alone never proves a pass. Preserve previous evidence separately. Never capture secrets, MFA, QR, real accounts, external consoles or patient data. Keep private screenshots and HTML out of Git.

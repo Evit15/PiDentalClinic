@@ -7,7 +7,92 @@ import 'package:pi_dental_clinic/features/notifications/inbox.dart';
 import 'package:pi_dental_clinic/features/notifications/push.dart';
 import 'package:pi_dental_clinic/features/notifications/settings.dart';
 
+import 'package:pi_dental_clinic/features/auth/session.dart';
+import 'package:timezone/data/latest.dart' as tz;
+
+import 'booking_test.dart' show BookingFixture, row;
+
+const _id = '00000000-0000-4000-8000-000000000123';
+
+class _NoticeFixture extends BookingFixture {
+  @override
+  Future<Object?> request(
+    String method,
+    String path, [
+    Map<String, dynamic>? data,
+  ]) async {
+    if (path.endsWith('/destination')) {
+      return {
+        'id': _id,
+        'version': 1,
+        'resourceId': _id,
+        'clinicId': _id,
+        'audience': 'personal',
+        'kind': 'confirmed',
+      };
+    }
+    if (path.contains('/detail/')) return {...row, 'id': _id};
+    if (path.endsWith('/read')) return {};
+    throw StateError('Unexpected fixture request');
+  }
+}
+
 void main() {
+  testWidgets('Scope loss redacts an open appointment dialog at 320 dp', (
+    tester,
+  ) async {
+    tz.initializeTimeZones();
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var active = true;
+    final container = ProviderContainer(
+      overrides: [
+        repositoryProvider.overrideWithValue(_NoticeFixture()),
+        noticeScope.overrideWith(
+          (ref) => active
+              ? (
+                  user: (email: 'fixture@example.test', displayName: null),
+                  clinic: null,
+                  role: null,
+                )
+              : null,
+        ),
+        inboxProvider(
+          null,
+        ).overrideWith((ref) async => {'items': [], 'unread': 0, 'next': null}),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Inbox(openId: _id)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Thông tin lịch hẹn'), findsOneWidget);
+    active = false;
+    container.invalidate(noticeScope);
+    await tester.pumpAndSettle();
+    expect(find.text('Thông tin lịch hẹn'), findsNothing);
+    expect(find.text('Đóng'), findsNothing);
+    final warning = find.text('Không thể mở thông báo.');
+    expect(warning, findsOneWidget);
+    expect(
+      const Rect.fromLTWH(
+        0,
+        0,
+        320,
+        568,
+      ).contains(tester.getRect(warning).bottomRight),
+      isTrue,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('small inbox recovers from a failed initial request', (
     tester,
   ) async {
